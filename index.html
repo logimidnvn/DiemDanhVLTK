@@ -502,7 +502,7 @@ function tachCot(items) {
   const layCot = (rest, hX2) => { // lấy số gần vị trí 1 cột cho sẵn (hệ số, cấp độ), không phải số cuối dòng
     if (hX2 == null) return ['', rest];
     let bi = -1, bd = Infinity;
-    rest.forEach((c, k) => { if (/^\d+([.,]\d+)?$/.test(c.t)) { const kc = Math.abs(c.x - hX2); if (kc < bd) { bd = kc; bi = k; } } });
+    rest.forEach((c, k) => { if (/^\d+([.,]\d+)?$/.test(c.t) || c.t === '-') { const kc = Math.abs(c.x - hX2); if (kc < bd) { bd = kc; bi = k; } } });
     if (bi >= 0 && bd < 40) return [rest[bi].t.replace(',', '.'), rest.slice(0, bi).concat(rest.slice(bi + 1))];
     return ['', rest];
   };
@@ -512,7 +512,8 @@ function tachCot(items) {
     const stt = row[0].t; let rest = row.slice(1), heso = '', cap = '';
     [heso, rest] = layCot(rest, hX); [cap, rest] = layCot(rest, cX);
     if (!heso) { const cuoi = rest[rest.length - 1]; if (cuoi && /^\d+([.,]\d+)?$/.test(cuoi.t) && cuoi.x > bIngame && (pX == null || cuoi.x < pX)) { heso = cuoi.t.replace(',', '.'); rest = rest.slice(0, -1); } }
-    const bPhai = pX != null ? pX : Infinity, hetPhai = pX != null ? pX + 70 : -1; // cột môn phái hẹp, chỉ lấy gần vị trí tiêu đề để khỏi dính bảng số liệu khác bên phải
+    const ranhPhai = pX != null ? (hX != null ? hX - 20 : pX) : Infinity; // ranh ingame/môn phái neo theo cột Hệ số (hX) vì giá trị Môn Phái nhiều khi tràn sang trái so với tiêu đề
+    const bPhai = ranhPhai, hetPhai = pX != null ? ranhPhai + 150 : -1; // cột môn phái, chỉ lấy trong khoảng vừa đủ để khỏi dính bảng số liệu khác bên phải
     const zalo = rest.filter(c => c.x < bIngame).map(c => c.t).join(' '), ingame = rest.filter(c => c.x >= bIngame && c.x < bPhai).map(c => c.t).join(' '), phai = pX != null ? rest.filter(c => c.x >= bPhai && c.x < hetPhai).map(c => c.t).join(' ') : '';
     if ((zalo || ingame) && ingame !== '-') list.push({ stt, zalo, ingame, heso, cap, phai });
   }
@@ -549,22 +550,20 @@ async function veKhaoSat() {
   const t = S.ksSub || 'file';
   if (t === 'form') { const [phu, than] = await veKhaoSatForm(); return [phu, h`${seg([['file', 'Từ file'], ['form', 'Từ Google Form']], t, 'ksSub', 'Nguồn danh sách')}${than}`]; }
   return ['Đọc STT, Tên Zalo, Tên Ingame, Hệ số từ file để thêm hoặc cập nhật thành viên', h`${seg([['file', 'Từ file'], ['form', 'Từ Google Form']], t, 'ksSub', 'Nguồn danh sách')}
-  <div class="box"><p>Chọn file Excel (.xlsx), PDF hoặc ảnh chụp bảng thành viên/chấm công của bang. Ảnh có thể chọn nhiều tấm cùng lúc (ví dụ chụp nhiều trang). App đọc xong cho xem trước để sửa lại chỗ chưa đúng, chưa ghi gì cho tới khi bạn xác nhận.</p>
-  <label class="btn main big" style="margin-top:10px">${ic('anh', 22, 2.2)}Chọn file<input class="an" type="file" id="fks" accept=".xlsx,.xls,.pdf,image/*" multiple></label></div>
-  <div id="ksxem"></div>`, false, () => { const e = $('#fks'); if (e) e.onchange = e2 => { const fs = [...e2.target.files]; if (fs.length) docFileKS(fs); }; }];
+  <div class="box"><p>Chọn file Excel (.xlsx) hoặc PDF danh sách thành viên/chấm công của bang. App đọc xong cho xem trước để sửa lại chỗ chưa đúng, chưa ghi gì cho tới khi bạn xác nhận.</p>
+  <label class="btn main big" style="margin-top:10px">${ic('anh', 22, 2.2)}Chọn file<input class="an" type="file" id="fks" accept=".xlsx,.xls,.pdf"></label></div>
+  <div id="ksxem"></div>
+  <details style="margin-top:14px"><summary style="min-height:44px;cursor:pointer">Xoá toàn bộ danh sách để nạp lại từ đầu</summary><p class="sub">Dùng khi danh sách đang rối, muốn bỏ hết và nạp file mới hoàn toàn sạch. Không ảnh hưởng công đã chấm các tuần trước. Chỉ tài khoản chủ làm được.</p><button class="btn chu" data-a="xoaDS">Xoá toàn bộ danh sách bang</button></details>`, false, () => { const e = $('#fks'); if (e) e.onchange = e2 => { const fs = [...e2.target.files]; if (fs.length) docFileKS(fs); }; }];
 }
 async function docFileKS(fs) {
-  $('#ksxem').innerHTML = out(h`<p class="sub">Đang đọc ${fs.length > 1 ? fs.length + ' ảnh...' : fs[0].name + '...'}</p>`);
+  const f = fs[0], ten = f.name.toLowerCase();
+  $('#ksxem').innerHTML = out(h`<p class="sub">Đang đọc ${f.name}...</p>`);
   try {
-    const anh = fs.filter(f => /^image\//.test(f.type));
     let list;
-    if (fs.length > 1 && anh.length === fs.length) list = await docAnhKS(anh);
-    else { const f = fs[0], ten = f.name.toLowerCase();
-      if (/\.(xlsx|xls)$/.test(ten)) list = await docExcelKS(f);
-      else if (f.type === 'application/pdf' || /\.pdf$/.test(ten)) list = await docPdfKS(f);
-      else if (/^image\//.test(f.type)) list = await docAnhKS([f]);
-      else { $('#ksxem').innerHTML = out(h`<p class="bad">Chỉ đọc được file Excel, PDF hoặc ảnh.</p>`); return; } }
-    if (!list.length) { $('#ksxem').innerHTML = out(h`<p class="bad">Không đọc được dòng nào từ file này. Thử file khác hoặc ảnh rõ hơn.</p>`); return; }
+    if (/\.(xlsx|xls)$/.test(ten)) list = await docExcelKS(f);
+    else if (f.type === 'application/pdf' || /\.pdf$/.test(ten)) list = await docPdfKS(f);
+    else { $('#ksxem').innerHTML = out(h`<p class="bad">Chỉ đọc được file Excel (.xlsx) hoặc PDF.</p>`); return; }
+    if (!list.length) { $('#ksxem').innerHTML = out(h`<p class="bad">Không đọc được dòng nào từ file này. Kiểm tra file có đúng bảng danh sách không, hoặc thử file khác.</p>`); return; }
     S.ksList = list; xemTruocKS();
   } catch (e) { $('#ksxem').innerHTML = out(h`<p class="bad">${e.message || 'Đọc file lỗi'}</p>`); }
 }
@@ -576,19 +575,24 @@ function xemTruocKS() {
   $('#ksKt').onclick = () => xacNhanKS(false);
 }
 async function xacNhanKS(xacNhan) {
-  const list = S.ksList.filter(r => String(r.stt || '').trim() || String(r.ingame || '').trim()).map(r => ({ stt: Number(r.stt), ingame: r.ingame, zalo: r.zalo, heSo: r.heso, phai: r.phai, cap: r.cap }));
-  const r = await goi('napDanhSach', { list: list, xacNhan: xacNhan });
-  if (!xacNhan) {
-    const ls = r.list || { capNhat: [], doiStt: [], moi: [] };
-    $('#ksxem').insertAdjacentHTML('beforeend', out(h`<div class="box" style="margin-top:10px">${r.loi.length > 0 && h`<div>${r.loi.map(l => h`<p class="bad">${l}</p>`)}</div>`}
-    ${ls.capNhat.length > 0 && h`<p class="sub">Cập nhật ${ls.capNhat.length} người đã có: ${ls.capNhat.slice(0, 6).map(c => c.stt + '.' + c.ingame).join(', ')}${ls.capNhat.length > 6 ? '…' : ''}</p>`}
-    ${ls.doiStt && ls.doiStt.length > 0 && h`<p class="sub">Đổi số thứ tự ${ls.doiStt.length} người (do dồn số): ${ls.doiStt.slice(0, 6).map(c => c.ingame + ' (' + c.sttCu + '→' + c.sttMoi + ')').join(', ')}${ls.doiStt.length > 6 ? '…' : ''}</p>`}
-    ${ls.moi.length > 0 && h`<p class="sub">Thêm mới ${ls.moi.length} người: ${ls.moi.slice(0, 6).map(c => c.stt + '.' + c.ingame).join(', ')}${ls.moi.length > 6 ? '…' : ''}</p>`}
-    ${(ls.capNhat.length + (ls.doiStt || []).length + ls.moi.length) > 0 && h`<button class="btn main big" id="ksXn" style="margin-top:8px">Xác nhận ghi ${ls.capNhat.length + (ls.doiStt || []).length + ls.moi.length} người</button>`}</div>`));
-    const b = $('#ksXn'); if (b) b.onclick = () => xacNhanKS(true);
-  } else {
-    bao('Đã cập nhật ' + (r.capNhat || 0) + ', đổi số ' + (r.doiStt || 0) + ', thêm ' + (r.them || 0) + ' người'); S.ksList = null; den('tv'); chuong();
-  }
+  const nut = $(xacNhan ? '#ksXn' : '#ksKt'); if (nut) nut.disabled = true;
+  try {
+    const list = S.ksList.filter(r => String(r.stt || '').trim() || String(r.ingame || '').trim()).map(r => ({ stt: Number(r.stt), ingame: r.ingame, zalo: r.zalo, heSo: r.heso, phai: r.phai, cap: r.cap }));
+    if (!list.length) { bao('Chưa có dòng nào để kiểm tra'); return; }
+    const r = await goi('napDanhSach', { list: list, xacNhan: xacNhan });
+    if (!xacNhan) {
+      const ls = r.list || { capNhat: [], doiStt: [], moi: [] }, loi = r.loi || [], tong = ls.capNhat.length + (ls.doiStt || []).length + ls.moi.length;
+      $('#ksxem').insertAdjacentHTML('beforeend', out(h`<div class="box" style="margin-top:10px">${loi.length > 0 && h`<div>${loi.map(l => h`<p class="bad">${l}</p>`)}</div>`}
+      ${ls.capNhat.length > 0 && h`<p class="sub">Cập nhật ${ls.capNhat.length} người đã có: ${ls.capNhat.slice(0, 6).map(c => c.stt + '.' + c.ingame).join(', ')}${ls.capNhat.length > 6 ? '…' : ''}</p>`}
+      ${ls.doiStt && ls.doiStt.length > 0 && h`<p class="sub">Đổi số thứ tự ${ls.doiStt.length} người (do dồn số): ${ls.doiStt.slice(0, 6).map(c => c.ingame + ' (' + c.sttCu + '→' + c.sttMoi + ')').join(', ')}${ls.doiStt.length > 6 ? '…' : ''}</p>`}
+      ${ls.moi.length > 0 && h`<p class="sub">Thêm mới ${ls.moi.length} người: ${ls.moi.slice(0, 6).map(c => c.stt + '.' + c.ingame).join(', ')}${ls.moi.length > 6 ? '…' : ''}</p>`}
+      ${!loi.length && !tong && h`<p class="sub">Không có gì khác với danh sách hiện tại, không cần ghi lại.</p>`}
+      ${tong > 0 && h`<button class="btn main big" id="ksXn" style="margin-top:8px">Xác nhận ghi ${tong} người</button>`}</div>`));
+      const b = $('#ksXn'); if (b) b.onclick = () => xacNhanKS(true);
+    } else {
+      bao('Đã cập nhật ' + (r.capNhat || 0) + ', đổi số ' + (r.doiStt || 0) + ', thêm ' + (r.them || 0) + ' người'); S.ksList = null; den('tv'); chuong();
+    }
+  } catch (e) { bao(e.message || 'Có lỗi, chưa ghi gì'); } finally { if (nut) nut.disabled = false; }
 }
 /* ---------- lương ---------- */
 /** Sửa trong bảng đầy đủ: S.nb giữ các ô đã đổi, chỉ ghi khi bấm Lưu */
@@ -871,6 +875,7 @@ const A = {
     await goi('luuLichGui', { id: L._id || undefined, loai: L.loai, thu: L.thu, gio: L.gio, active: L.active }); S.lg = null; bao('Đã lưu lịch gửi'); den('botzalo');
   },
   xoaLichGui: async v => { if (!await hoi('Xoá lịch gửi này?', h`<p>Không ảnh hưởng công, lương đã có.</p>`, 'Xoá', 'red')) return; await goi('xoaLichGui', { id: v }); S.lg = null; bao('Đã xoá lịch gửi'); den('botzalo'); },
+  xoaDS: async () => { if (!await hoi('Xoá toàn bộ danh sách bang?', h`<p>Toàn bộ thành viên của bang đang chọn sẽ mất hết, để nạp lại danh sách mới từ đầu. Công và lương các tuần trước vẫn giữ nguyên.</p>`, 'Xoá hết', 'red')) return; const r = await goi('xoaDanhSach'); S.ksList = null; const e = $('#ksxem'); if (e) e.innerHTML = ''; bao('Đã xoá ' + (r.soLuong || 0) + ' người, nạp lại danh sách mới đi'); },
   xemTin: async (v, d) => { const r = S.tk.rows.find(y => y.stt === +v), m = (d && d.k) || (S.tk.coLuong ? 'LUONG' : 'CONG7'); S.xt = r.stt; if (dlg.open) { dlg.close(); await new Promise(k => setTimeout(k, 60)); } await hoi(r.stt + '. ' + r.ten, h`<div class="loc">${Object.keys(TEN_TIN).filter(k => r.tin[k]).map(k => h`<button type="button" aria-pressed="${k === m ? 'true' : 'false'}" data-a="doiTin" data-v="${k}">${TEN_TIN[k]}</button>`)}</div><p class="tin" id="tin">${r.tin[m]}</p><button type="button" class="btn main" data-a="chepTin1">Chép tin</button>`, ''); },
   doiTin: v => { $('#tin').textContent = S.tk.rows.find(y => y.stt === S.xt).tin[v]; dlg.querySelectorAll('.loc button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v)); }, chepTin1: () => chep($('#tin').textContent),
   lai: () => ve(), chuong: async () => { await chuong(); ve(); }, chep: (v) => chep(v),
