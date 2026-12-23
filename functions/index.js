@@ -18,9 +18,11 @@ const zalo = require("./zalo");
 initializeApp();
 const db = getFirestore();
 
-/** Boc onRequest de tu dong cho phep goi tu trinh duyet (CORS) - frontend (GitHub Pages / artifact test) goi API khac domain nen can cai nay. */
-function onRequest(handler) {
-  return onRequestGoc((req, res) => {
+/** Boc onRequest de tu dong cho phep goi tu trinh duyet (CORS) - frontend (GitHub Pages / artifact test) goi API khac domain nen can cai nay.
+ * opts (tuy chon): { secrets: [...] } - ten cac Secret Manager secret can duoc bom vao process.env.<TEN> luc chay (vd ZALO_BOT_TOKEN, RELAY_SECRET).
+ * Tao bang: firebase functions:secrets:set TEN (nhap gia tri khi duoc hoi, KHONG dua vao file/commit). */
+function onRequest(handler, opts) {
+  return onRequestGoc(opts || {}, (req, res) => {
     res.set("Access-Control-Allow-Origin", "*");
     res.set("Access-Control-Allow-Methods", "GET,POST,OPTIONS");
     res.set("Access-Control-Allow-Headers", "Content-Type");
@@ -120,7 +122,7 @@ exports.api = onRequest(async (req, res) => {
   } catch (e) {
     res.status(400).json({ ok: false, error: e.message });
   }
-});
+}, { secrets: ["ZALO_BOT_TOKEN"] });
 
 exports.hello = onRequest(async (req, res) => {
   try {
@@ -454,7 +456,7 @@ exports.zaloRelay = onRequest(async (req, res) => {
   } catch (e) {
     res.json({ ok: false, code: "LOI", message: String(e.message) });
   }
-});
+}, { secrets: ["ZALO_BOT_TOKEN", "RELAY_SECRET"] });
 
 // Giu "am" ham dispatcher 'api' (gui 1 request vo hai moi 5 phut) de tranh cold-start lam cham trang,
 // khong can tra tien minInstances. Chay mien phi trong han muc Cloud Scheduler + Cloud Functions.
