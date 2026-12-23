@@ -207,7 +207,7 @@ function tinhLuong(o) {
   const rows = o.members.map(m => {
     let hs = m.heSo !== '' && m.heSo != null ? Number(m.heSo) : null; if (hs == null) hs = tim('VAI_TRO', m.vaiTro); if (hs == null) hs = tim('PHAI', m.phai); if (hs == null) hs = 1;
     const goc = o.loai.reduce((a, l) => a + (m.loai[l] || 0), 0), bac = bacThuong(rOn, goc);
-    const r = { stt: m.stt, goc: goc, heSo: hs, theoLoai: o.loai.map(l => tron((m.loai[l] || 0) * hs, 2)), thuong: tron(bac * (nhan ? hs : 1), 2) };
+    const r = { stt: m.stt, goc: goc, heSo: hs, theoLoai: o.loai.map(l => tron((m.loai[l] || 0) * hs, 2)), thuong: tron(bac * (nhan ? hs : 1), 2), bac: tron(bac, 2) };
     r.quyDoi = tron(r.theoLoai.reduce((a, x) => a + x, 0), 2); r.tong = tron(r.quyDoi + r.thuong, 2);
     r.kimRieng = on ? tron(kOn.filter(k => k.Loai === 'RIENG' && Number(k.STT) === m.stt).reduce((a, k) => a + Number(k.So_Kim), 0), 2) : 0;
     return r;

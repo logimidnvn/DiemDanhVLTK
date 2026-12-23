@@ -6,38 +6,59 @@ const dbio = require('./db');
 const payroll = require('./payroll');
 const { xemLuongTuan } = require('./luong');
 
-/** Xem du lieu 1 tuan (chua cot/rows cham cong) de ve man hinh Cham cong + Duyet. q: { guild, date } */
+/** Xem du lieu 1 tuan (ca cot/rows cham cong lan so lieu luong) de ve man hinh Cham cong + Luong. q: { guild, date } */
 async function xem(guildId, date) {
   const week = logic.tuanCua(date, 'END');
-  const [events, daChot, rows, chot] = await Promise.all([
+  const [events, daChot, chamRows, chot, roster] = await Promise.all([
     dbio.layLichHoatDong(guildId),
     payroll.daKhoaTuan(guildId, week.sheet),
     dbio.layChamCongTuan(guildId, week.sheet),
-    dbio.layTuanChot(guildId, week.sheet)
+    dbio.layTuanChot(guildId, week.sheet),
+    dbio.layRoster(guildId)
   ]);
 
   // Cot = tung o "Event_ID@ngay" cho 7 ngay cua tuan, voi moi hoat dong lich vao dung thu do (ca dang tat, de giu cot lich su)
-  const cot = [];
+  // evLoai di kem cot, cung chi muc, de FE to mau theo loai cong cua tung hoat dong (vd c-PLD, c-CTC...)
+  const cot = [], evLoai = [];
   for (let i = 0; i < 7; i++) {
     const d = logic.congNgay(week.start, i), thu = logic.thuCua(d);
-    events.filter(e => Number(e.Thu) === thu).forEach(e => cot.push(e.Event_ID + '@' + d));
+    events.filter(e => Number(e.Thu) === thu).forEach(e => { cot.push(e.Event_ID + '@' + d); evLoai.push(e.Loai_Cong || ''); });
   }
 
   const bySTT = {};
-  rows.filter(r => r.Status === 'OK').forEach(r => {
+  chamRows.filter(r => r.Status === 'OK').forEach(r => {
     const i = cot.indexOf(r.Event_ID + '@' + r.Date);
     if (i < 0) return;
     const a = bySTT[r.STT] = bySTT[r.STT] || Array(cot.length).fill(0);
     a[i] = (a[i] || 0) + 1;
   });
-  const phatMap = (chot && chot.Da_Phat_STT) || {};
-  const rowsOut = Object.keys(bySTT).map(Number).sort((a, b) => a - b)
-    .map(stt => ({ stt, cham: bySTT[stt], daPhat: !!phatMap[stt] }));
 
-  const review = rows.filter(r => r.Status === 'NEED_REVIEW')
+  // Tuan da chot -> dung so da dong bang trong tuan_chot; chua chot -> tinh truc tiep tu cham_cong hien tai.
+  const payrollInfo = (daChot && chot && chot.payroll) ? chot.payroll : await xemLuongTuan(guildId, week.sheet);
+  const phatMap = (chot && chot.Da_Phat_STT) || {};
+  const payrollByStt = {}; (payrollInfo.rows || []).forEach(r => { payrollByStt[r.stt] = r; });
+  const rosterByStt = {}; roster.forEach(r => { rosterByStt[Number(r.STT)] = r; });
+
+  const rowsOut = Object.keys(bySTT).map(Number).sort((a, b) => a - b).map(stt => {
+    const p = payrollByStt[stt] || {};
+    const ten = (rosterByStt[stt] || {}).Ingame_Canonical || ('STT ' + stt);
+    return Object.assign({ ten }, p, { stt, cham: bySTT[stt], daPhat: !!phatMap[stt] });
+  });
+
+  const review = chamRows.filter(r => r.Status === 'NEED_REVIEW')
     .map(r => ({ Log_ID: r._id, Event_ID: r.Event_ID, Date: r.Date, Raw_Text: r.Raw_Text, Reason: r.Reason, Suggest_STT: r.Suggest_STT }));
 
-  return { ok: true, daChot, week, events, cot, rows: rowsOut, review, images: [] };
+  const trong = daChot ? [] : await payroll.cotTrong(guildId, week.sheet);
+
+  return {
+    ok: true, daChot, week, events, cot, evLoai,
+    dsLoai: payrollInfo.dsLoai || [], loai: payrollInfo.loai || [],
+    cachChia: payrollInfo.theoLoai ? 'THEO_LOAI' : 'TONG',
+    tinhLuong: !!payrollInfo.on, coSheet: true,
+    kim: payrollInfo.kim || [], trong,
+    gia: payrollInfo.gia || [], tong: payrollInfo.tong || {},
+    rows: rowsOut, review, images: []
+  };
 }
 
 /** Tong ket thang: cong cac tuan co Chu nhat roi vao thang nay. q: { guild, thang } (thang dang 'YYYY-MM') */

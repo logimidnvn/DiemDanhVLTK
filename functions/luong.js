@@ -3,6 +3,9 @@
 const logic = require('./logic_thuan');
 const dbio = require('./db');
 
+// Danh sach loai cong mac dinh khi bang chua cau hinh Danh_Sach_Loai (khop voi LOP cung hardcode ben frontend).
+const MA_LOAI_MAC_DINH = ['PLD', 'QUA', 'BOSS', 'MB', 'VTT', 'CTC'];
+
 /**
  * guilds/{id}/lich_hoat_dong/{eventId}: them field Loai_Cong (vd 'PLD','CTC'...) de biet 1 luot cham cong tinh vao loai nao.
  * guilds/{id}/he_so_cong, /muc_thuong, /kim: tuong duong He_So_Cong, Bonus_Work_Rules, Kim_Config cu.
@@ -16,7 +19,7 @@ async function xemLuongTuan(guildId, week) {
     layDanhSach(guildId, 'muc_thuong'),
     layDanhSach(guildId, 'kim')
   ]);
-  const loaiDanhSach = cfg.Danh_Sach_Loai || [];
+  const loaiDanhSach = (cfg.Danh_Sach_Loai && cfg.Danh_Sach_Loai.length) ? cfg.Danh_Sach_Loai : MA_LOAI_MAC_DINH;
   const eventMap = {};
   (await layDanhSach(guildId, 'lich_hoat_dong')).forEach(e => { eventMap[e._id] = e; });
 
@@ -37,7 +40,12 @@ async function xemLuongTuan(guildId, week) {
     return { stt, phai: r.Phai || '', vaiTro: r.Vai_Tro || '', heSo: r.He_So, loai: congTheoStt[stt] };
   });
 
-  return logic.tinhLuong({ members, loai: loaiDanhSach, heSo, rules, kim, cfg, week });
+  const ketQua = logic.tinhLuong({ members, loai: loaiDanhSach, heSo, rules, kim, cfg, week });
+  // Danh sach kim rieng cua dung tuan nay, kem Kim_ID de FE go duoc (nut "Go" trong man hinh Luong).
+  const kimTuan = kim.filter(k => k.Week_Sheet === week).map(k => Object.assign({ Kim_ID: k._id }, k));
+  // dsLoai: {ma, ten} cho FE hien thi ten loai cong (vd dropdown chon loai hoat dong, nhom quy thuong...).
+  const dsLoai = loaiDanhSach.map(ma => ({ ma, ten: cfg['Ten_Loai_' + ma] || ma }));
+  return Object.assign({}, ketQua, { loai: loaiDanhSach, dsLoai, kim: kimTuan });
 }
 
 /** Doc 1 collection con cua bang, tra ve mang kem _id (document id) */
