@@ -9,6 +9,21 @@ const { xemLuongTuan } = require('./luong');
 const CACH_CHIA_HOP_LE = ['TONG', 'THEO_LOAI'];
 const THU_TU_TEN_HOP_LE = ['INGAME_ZALO', 'ZALO_INGAME'];
 const KHOA_BAT_TAT = ['Tinh_Luong', 'Bonus_Multiply_By_Factor', 'Chi_Tiet_Nhan_He_So', 'Thuong_Tru_Quy'];
+const CT_NGUOI_CHOI_HOP_LE = ['TAT', 'TONG', 'CHI_TIET'];
+
+/** Che do hien thi cong thuc tinh luong o trang xem cua nguoi choi (nhap ma rieng, khong dang nhap):
+ * TAT = chi hien so tien, khong giai thich; TONG = hien tom tat cong + he so + gia; CHI_TIET = hien ca
+ * theo tung loai hoat dong. Moi bang tu chon, mac dinh TONG. q: { guild } */
+async function xemCheDoCTNguoiChoi(q) {
+  const cfg = await dbio.cauHinh(q.guild);
+  return { ok: true, che_do: cfg.Hien_Thi_CT_Nguoi_Choi || 'TONG' };
+}
+async function doiCheDoCTNguoiChoi(q) {
+  const v = String(q.che_do || '');
+  if (CT_NGUOI_CHOI_HOP_LE.indexOf(v) < 0) throw new Error('Chế độ không hợp lệ: ' + v);
+  await dbio.datCauHinh(q.guild, 'Hien_Thi_CT_Nguoi_Choi', v);
+  return { ok: true };
+}
 
 /** Xem cong thuc dang dung cua 1 bang (man hinh cai dat, moi nguoi tu cap TINH_LUONG tro len deu xem duoc). q: { guild } */
 async function xemCongThuc(q) {
@@ -102,4 +117,4 @@ async function xemCachTinh(q) {
   };
 }
 
-module.exports = { xemCongThuc, doiCongThuc, caiLuong, xemThuTuAnh, doiThuTuAnh, luuMoc, xemCachTinh };
+module.exports = { xemCongThuc, doiCongThuc, caiLuong, xemThuTuAnh, doiThuTuAnh, luuMoc, xemCachTinh, xemCheDoCTNguoiChoi, doiCheDoCTNguoiChoi };
