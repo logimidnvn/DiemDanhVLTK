@@ -165,8 +165,8 @@ dialog{width:min(520px,calc(100vw - 32px));padding:24px}dialog:has(.luoi){width:
 .ring span{position:relative;z-index:1;font-size:9.5px;color:var(--m);margin-top:1px}
 .ring-info{flex:1;display:flex;flex-direction:column;gap:6px}
 .ring-info .lbl{font-size:13px;color:var(--m)}
-.weekpills{display:flex;gap:5px}
-.wp{flex:1;height:7px;border-radius:99px;background:var(--l)}
+.weekpills{display:grid;grid-template-columns:repeat(7,1fr);align-items:center;gap:5px}
+.wp{width:100%;height:7px;border-radius:99px;background:var(--l)}
 .wp.full{background:var(--ok)}
 .wp.miss{background:var(--r)}
 .wp.half{background:linear-gradient(90deg,var(--ok) 50%,var(--r) 50%)}
