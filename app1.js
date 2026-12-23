@@ -148,13 +148,14 @@ async function veCham() {
   if (!ds.some(k => k.e.Event_ID === S.ev)) { const q = kha.filter(k => k.st !== 'sau'); S.ev = (kha.find(k => k.st === 'cho') || q[q.length - 1] || kha[0] || ds[0] || { e: {} }).e.Event_ID; } // chọn sẵn việc đang thiếu, bỏ qua hoạt động đang tắt
   const E = id => x.events.find(e => e.Event_ID === id) || { Gio: '', Ten_Hoat_Dong: id }, anh = x.images.filter(i => i.Date === S.ngay && i.Status !== 'PROCESSING');
   let gan = ''; if (!ds.length) for (let i = 1; i < 8 && !gan; i++) { const d = cong(S.ngay, -i); if (x.events.some(e => batJs(e.Active) && +e.Thu === thu(d))) gan = d; }
+  const T = x.review.length > 0 && co('CHAM_CONG') ? (S.tv = await goi('dsThanhVien', { week: x.week.sheet })) : null;
   return [phuNgay(ds), h`${boLoc()}
-  ${x.review.length > 0 && co('CHAM_CONG') && h`<a class="btn red wide" id="banduyet" href="#duyet">${ic('duyet', 20, 2.2)}Duyệt ${x.review.length} tên chưa chắc</a>`}
+  ${duyetBlock(x, T)}
   ${x.daChot && h`<div class="box">Tuần này đã chốt, không chấm thêm được.</div>`}
   ${ds.length ? h`<div class="dsev" id="dsev">${ds.map(oHd)}</div>` : h`<div class="box"><h2 style="font-size:19px;font-weight:800">${thuDai(S.ngay)} bang nghỉ</h2>${gan && h`<p class="sub" style="font-size:15px;margin:6px 0 14px">Ngày gần nhất có hoạt động là ${thuDai(gan)}, ${ngan(gan)}.</p><button class="btn wide" data-a="toi" data-v="${gan}">Xem ${thuDai(gan)}, ${ngan(gan)}</button>`}</div>`}
   ${(() => { const d = kha.find(k => k.e.Event_ID === S.ev && k.st === 'xong'); return d && co('CHAM_CONG') && h`<div class="g2"><button class="btn sm nhat" data-a="kqKiemTra">${ic('duyet', 20, 2.2)}Kiểm tra ${d.n} người đã chấm</button><button class="btn sm chu" data-a="xoaCongHD" data-v="${S.ev}" style="color:var(--r)">Xoá công đã chấm của "${d.e.Ten_Hoat_Dong}"</button></div>`; })()}
   ${(() => { const kq = ketQuaCham(); return kq && h`<div class="box" style="display:flex;flex-direction:column;gap:8px"><p><b class="ok">Đã chấm công cho ${kq.granted} người</b>${kq.review ? h`, ${kq.review} dòng chưa khớp ai` : ''}.</p>
-  ${kq.review > 0 && h`<div class="ds">${(kq.review_list || []).slice(0, 10).map(l => h`<div class="row"><span>"${l.raw}"</span><span class="sub bad">${l.reason || 'Không khớp ai'}</span></div>`)}</div><p class="sub">Những dòng này chưa cộng công, có thể gõ sai tên hoặc người đó chưa có trong Bang. Vào Duyệt để xử lý, hoặc chấm tay riêng cho họ.</p>${kq.review_list && kq.review_list.length > 10 && h`<p class="sub">Và ${kq.review - 10} dòng khác, xem hết ở Duyệt.</p>`}`}</div>`; })()}
+  ${kq.review > 0 && h`<p class="sub">Những dòng này chưa cộng công, có thể gõ sai tên hoặc người đó chưa có trong Bang. Danh sách cần duyệt đã hiện ở trên, chọn đúng người ngay tại đó.</p>`}</div>`; })()}
   <div id="cat"></div><div id="kqa" style="display:flex;flex-direction:column;gap:10px"></div>
   ${anh.length > 0 && h`<details class="xo"><summary>${anh.length} ảnh đã gửi trong ngày</summary>${anh.map(i => h`<div class="row"><span><strong>${tenHd(E(i.Event_ID))}</strong><span class="sub ${i.Status === 'ERROR' ? 'bad' : ''}">${i.Status === 'ERROR' ? 'Đọc lỗi, gửi lại ảnh này' : String(i.Note).replace('OK', 'Nhận')} · ${i.By}</span></span>${i.Status === 'DONE' && !x.daChot && h`<button class="btn sm" data-a="chuyen" data-v="${i.Dedupe_Key}" data-e="${i.Event_ID}">Chuyển</button>`}</div>`)}</details>`}
   <button class="btn sm chu" data-a="chonNgay" style="align-self:center">Chọn ngày khác</button>`, false, () => { if (S.files.length) veCat(); }, mo && nutAnh()];
@@ -228,8 +229,8 @@ async function chamAnh() {
   }
   if (nut) { nut.disabled = false; nut.closest('.card').remove(); }
   chuong();
-  const x = await taiX(), m = $('#dsev'), hd = $('.hd'); if (S.t !== 'cham' || !m || S.ngay !== ngay) return; const ds2 = hoatDong(x, ngay), sau = !cho && ds2.find(k => k.st === 'cho'); if (sau && xong) S.ev = sau.e.Event_ID; m.innerHTML = out(ds2.map(oHd)); $('#phu').textContent = phuNgay(ds2); if (hd) { hd.innerHTML = out(cho ? h`<a class="btn main big" href="#duyet">Duyệt ${cho} tên</a>` : nutAnh()); hd.hidden = false; }
-  const ban = $('#banduyet'); if (x.review.length > 0 && co('CHAM_CONG')) { const banHtml = out(h`<a class="btn red wide" id="banduyet" href="#duyet">${ic('duyet', 20, 2.2)}Duyệt ${x.review.length} tên chưa chắc</a>`); if (ban) ban.outerHTML = banHtml; else m.insertAdjacentHTML('beforebegin', banHtml); } else if (ban) ban.remove();
+  const x = await taiX(), m = $('#dsev'), hd = $('.hd'); if (S.t !== 'cham' || !m || S.ngay !== ngay) return; const ds2 = hoatDong(x, ngay), sau = !cho && ds2.find(k => k.st === 'cho'); if (sau && xong) S.ev = sau.e.Event_ID; m.innerHTML = out(ds2.map(oHd)); $('#phu').textContent = phuNgay(ds2); if (hd) { hd.innerHTML = out(cho ? h`<button type="button" class="btn main big" data-a="scrollDuyet">Duyệt ${cho} tên</button>` : nutAnh()); hd.hidden = false; }
+  const wrap = $('#duyetwrap'); if (x.review.length > 0 && co('CHAM_CONG')) { const T = S.tv && S.tv.week === x.week.sheet ? S.tv : (S.tv = await goi('dsThanhVien', { week: x.week.sheet })); const wrapHtml = out(duyetBlock(x, T)); if (wrap) wrap.outerHTML = wrapHtml; else m.insertAdjacentHTML('beforebegin', wrapHtml); } else if (wrap) wrap.remove();
 }
 async function veKiemTen() {
   const K = S.kt; if (!K || K.g !== S.g) { setTimeout(() => den('cham')); return ['', XUONG]; }
@@ -242,16 +243,28 @@ async function veKiemTen() {
   ${moi.length > 0 && h`<div class="ds"><h2 style="padding-top:12px">Nhận đúng ${moi.length} người</h2>${moi.map(s => nguoi(s))}</div>`}
   ${daCo.length > 0 && h`<div class="ds"><h2 style="padding-top:12px">Đã có công, không cộng thêm</h2>${daCo.map(s => nguoi(s, 'đã có'))}</div>`}`, false, null, so1 ? h`<button class="btn main big" data-a="ktCong">${ic('xong', 22, 2.6)}Cộng công cho ${so1} người</button>` : h`<button class="btn big" data-a="danTen">Sửa danh sách</button>`];
 }
-async function veDuyet() {
-  const x = await taiX(), T = await goi('dsThanhVien', { week: x.week.sheet }); S.tv = T; const n = x.review.length;
-  if (!n) return ['Tuần ' + ngan(x.week.start) + ' đến ' + ngan(x.week.end), h`${tuan(x)}<div class="none"><p style="color:var(--ok)">${ic('xong', 44, 2.4)}</p><p style="font-size:17px;font-weight:700;color:var(--i)">Không còn tên nào chờ duyệt</p></div>`, false, null, h`<a class="btn big" href="#cham">Về Chấm công</a>`];
-  S.di = Math.min(S.di, n - 1); const r = x.review[S.di], e = x.events.find(v => v.Event_ID === r.Event_ID) || { Gio: '', Ten_Hoat_Dong: '' }, L = T.list.filter(t => !t.roiBang), tim = s => L.find(t => t.stt === +s), sm = (String(r.Raw_Text).match(/^\D{0,3}0*(\d{1,4})(?!\d)/) || [])[1];
-  const ung = [tim(r.Suggest_STT), tim(sm)].filter((t, i, a) => t && a.indexOf(t) === i); if (S.dl !== r.Log_ID) { S.dl = r.Log_ID; S.chon = ung[0] ? ung[0].stt : 0; } const c = tim(S.chon); if (c && !ung.includes(c)) ung.unshift(c);
-  return [tenHd(e) + ', ' + thuDai(r.Date) + ' ' + ngan(r.Date), h`<div style="display:flex;align-items:center;gap:12px"><progress max="${n}" value="${S.di + 1}" aria-label="Tên thứ ${S.di + 1} trên ${n}" style="flex:1;height:8px;accent-color:var(--p)"></progress><b class="sub">${S.di + 1} / ${n}</b>${n > 1 && h`<button class="btn sm" data-a="sau">Để sau</button>`}</div>
-  <div class="box"><p class="sub">Tên trong ảnh</p><p style="font-size:23px;line-height:1.3;font-weight:800;margin-top:4px;overflow-wrap:anywhere">${r.Raw_Text}</p><p class="bad" style="font-size:15px;margin-top:8px">${r.Reason}</p></div>
-  <div class="dsev">${ung.map(t => h`<button class="ung" aria-pressed="${t.stt === S.chon ? 'true' : 'false'}" data-a="chonUng" data-v="${t.stt}"><b>${t.stt}</b><span><strong>${t.ingame}</strong><span class="sub">${[t.zalo, t.stt === +sm ? 'số khớp' : t.stt === +r.Suggest_STT ? 'tên gần giống' : ''].filter(Boolean).join(' · ')}</span></span>${ic('xong', 24, 2.6)}</button>`)}<div class="g2"><button class="btn" data-a="chonKhac">Tìm người khác</button><button class="btn" data-a="boTen" data-v="${r.Log_ID}">Bỏ tên này</button></div>
-  <button class="btn wide" data-a="themDuyet" data-v="${r.Log_ID}">${ic('tv', 20, 2.2)}Thêm người mới vào bang</button></div>`, false, null,
-  h`<label class="ck" style="justify-content:space-between;font-size:15px;font-weight:600">Nhớ cách viết này cho lần sau<input class="tg" type="checkbox" role="switch" id="hoc" ${S.hoc === false ? '' : 'checked'}></label>${c ? h`<button class="btn main big" data-a="dung" data-v="${r.Log_ID}" data-s="${c.stt}">${ic('xong', 22, 2.6)}Đúng, là ${c.ingame}</button>` : h`<button class="btn main big" data-a="chonKhac">Chọn người</button>`}`];
+/* Trang Duyệt đã gộp thẳng vào Chấm công (xem duyetItem/duyetBlock bên dưới) - không còn là trang riêng. */
+function duyetItem(x, T, r) {
+  const e = x.events.find(v => v.Event_ID === r.Event_ID) || { Gio: '', Ten_Hoat_Dong: '' }, L = T.list.filter(t => !t.roiBang), tim = s => L.find(t => t.stt === +s);
+  const sm = (String(r.Raw_Text).match(/^\D{0,3}0*(\d{1,4})(?!\d)/) || [])[1];
+  const ung = [tim(r.Suggest_STT), tim(sm)].filter((t, i, a) => t && a.indexOf(t) === i);
+  if (!(r.Log_ID in S.duyetChon)) S.duyetChon[r.Log_ID] = ung[0] ? ung[0].stt : 0;
+  const chon = S.duyetChon[r.Log_ID]; let c = tim(chon); if (c && !ung.includes(c)) ung.unshift(c);
+  const hoc = S.duyetHoc[r.Log_ID] !== false;
+  return h`<div class="box" style="border:1px solid var(--l);display:flex;flex-direction:column;gap:10px">
+  <div><p class="sub">${tenHd(e)}, ${thuDai(r.Date)} ${ngan(r.Date)}</p><p style="font-size:18px;line-height:1.3;font-weight:800;margin-top:2px;overflow-wrap:anywhere">${r.Raw_Text}</p><p class="bad" style="font-size:14px;margin-top:6px">${r.Reason}</p></div>
+  <div class="dsev">${ung.map(t => h`<button type="button" class="ung" aria-pressed="${t.stt === chon ? 'true' : 'false'}" data-a="duyetUng" data-v="${r.Log_ID}" data-s="${t.stt}"><b>${t.stt}</b><span><strong>${t.ingame}</strong><span class="sub">${[t.zalo, t.stt === +sm ? 'số khớp' : t.stt === +r.Suggest_STT ? 'tên gần giống' : ''].filter(Boolean).join(' · ')}</span></span>${ic('xong', 24, 2.6)}</button>`)}</div>
+  <label class="ck" style="font-size:14px;min-height:36px">Nhớ cách viết này cho lần sau<input class="tg" type="checkbox" role="switch" data-hoc-duyet="${r.Log_ID}" ${hoc ? 'checked' : ''}></label>
+  <div class="g2"><button class="btn sm" data-a="duyetKhac" data-v="${r.Log_ID}">Tìm người khác</button><button class="btn sm" data-a="boTen" data-v="${r.Log_ID}">Bỏ tên này</button></div>
+  ${c ? h`<button class="btn main" data-a="dung" data-v="${r.Log_ID}" data-s="${c.stt}">${ic('xong', 20, 2.4)}Đúng, là ${c.ingame}</button>` : h`<button class="btn nhat wide" data-a="themDuyet" data-v="${r.Log_ID}">${ic('tv', 18, 2)}Thêm người mới vào bang</button>`}
+  </div>`;
+}
+function duyetBlock(x, T) {
+  if (!x.review.length || !T || !co('CHAM_CONG')) return '';
+  return h`<div class="box" style="border:2px solid var(--r);display:flex;flex-direction:column;gap:12px" id="duyetwrap">
+  <strong class="bad" style="font-size:17px;display:flex;align-items:center;gap:8px">${ic('duyet', 20, 2.2)}${x.review.length} tên chưa chắc, cần duyệt</strong>
+  <p class="sub" style="margin-top:-8px">Gõ sai tên hoặc Bang chưa có người này. Chọn đúng người, hoặc bỏ qua.</p>
+  ${x.review.map(r => duyetItem(x, T, r))}</div>`;
 }
 function doanTen(raw) {
   let s = String(raw || '').replace(/\s+/g, ' ').trim();
