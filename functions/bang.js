@@ -1,6 +1,7 @@
 // Quan ly bang hoi (guild): tao moi, sua, liet ke. Doc 'guilds/{id}' la metadata cua 1 bang.
 'use strict';
 const dbio = require('./db');
+const logic = require('./logic_thuan');
 
 function idHopLe(id) {
   const s = String(id == null ? '' : id).trim();
@@ -13,15 +14,33 @@ function tenHopLe(t) {
   return s;
 }
 
-/** Tao bang hoi moi. Chi tai khoan CHU goi duoc. q: { id, ten } */
+/** Sinh ma bang tu ten, viet hoa khong dau, them so neu trung (vd TEST -> TEST, TEST2, TEST3...) */
+function sinhIdTuTen(ten, dsIdDaCo) {
+  const goc = logic.boDau(ten).toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 20) || 'BANG';
+  let id = goc, n = 2;
+  while (dsIdDaCo.includes(id)) { id = goc + n; n++; }
+  return id;
+}
+
+/** Tao bang hoi moi. Chi tai khoan CHU goi duoc. q: { id?, ten, saoChepTu? }.
+ * Khong truyen id thi tu sinh ma tu ten. saoChepTu: id 1 bang co san de chep cau_hinh + lich_hoat_dong sang bang moi. */
 async function taoBangHoi(nguoiGoi, q) {
   if (!nguoiGoi.chu) throw new Error('Chỉ tài khoản chủ mới tạo được bang hội');
-  const id = idHopLe(q.id);
   const ten = tenHopLe(q.ten);
   const ds = await dbio.moiBang();
-  if (ds.some(b => b.id === id)) throw new Error('Mã bang hội đã tồn tại: ' + id);
+  const dsId = ds.map(b => b.id);
+  let id;
+  if (q.id) {
+    id = idHopLe(q.id);
+    if (dsId.includes(id)) throw new Error('Mã bang hội đã tồn tại: ' + id);
+  } else {
+    id = sinhIdTuTen(ten, dsId);
+  }
   const data = { ten, active: true, taoLuc: new Date().toISOString(), taoBoi: nguoiGoi.id };
   await dbio.ghiBang(id, data);
+  if (q.saoChepTu && dsId.includes(q.saoChepTu)) {
+    await dbio.chepCauHinhVaLich(q.saoChepTu, id);
+  }
   return { ok: true, id, ten };
 }
 
