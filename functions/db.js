@@ -1,0 +1,140 @@
+// Lop doc/ghi Firestore - thay the cho doc()/them()/sua() cua Sheets trong Code.gs goc.
+// Schema: guilds/{guildId}/thanh_vien/{stt}, /lich_hoat_dong/{eventId}, /cham_cong/{logId}
+'use strict';
+const { getFirestore, FieldValue } = require('firebase-admin/firestore');
+
+function db() { return getFirestore(); }
+
+/** Doc toan bo roster cua 1 bang, tra ve dang giong doc(ss,'Roster_Mapping') cu */
+async function layRoster(guildId) {
+  const snap = await db().collection('guilds').doc(guildId).collection('thanh_vien').get();
+  return snap.docs.map(d => Object.assign({ STT: Number(d.id) }, d.data()));
+}
+
+/** Doc 1 hoat dong (Event_Schedule cu) */
+async function layHoatDong(guildId, eventId) {
+  const d = await db().collection('guilds').doc(guildId).collection('lich_hoat_dong').doc(eventId).get();
+  return d.exists ? Object.assign({ Event_ID: eventId }, d.data()) : null;
+}
+
+/** Vo hieu cac dong cham_cong cu cung Event_ID + Date, status OK/NEED_REVIEW -> VOID/REJECTED */
+async function voHieuChamCongCu(guildId, eventId, date, by) {
+  const col = db().collection('guilds').doc(guildId).collection('cham_cong');
+  const snap = await col.where('Event_ID', '==', eventId).where('Date', '==', date)
+    .where('Status', 'in', ['OK', 'NEED_REVIEW']).get();
+  const batch = db().batch();
+  snap.docs.forEach(d => {
+    const old = d.data();
+    batch.update(d.ref, { Status: old.Status === 'OK' ? 'VOID' : 'REJECTED', Reviewed_By: by, Reviewed_At: new Date().toISOString() });
+  });
+  if (snap.size) await batch.commit();
+  return snap.size;
+}
+
+/** Ghi nhieu dong cham_cong moi cung luc (batch, giong sua() da toi uu truoc do) */
+async function ghiChamCong(guildId, rows) {
+  const col = db().collection('guilds').doc(guildId).collection('cham_cong');
+  const batch = db().batch();
+  rows.forEach(r => batch.set(col.doc(), r));
+  if (rows.length) await batch.commit();
+}
+
+/** Danh sach toan bo bang (active + an), doc tu collection 'guilds' (giong moiBang() cu doc tu PropertiesService) */
+async function moiBang() {
+  const snap = await db().collection('guilds').get();
+  return snap.docs.map(d => Object.assign({ id: d.id }, d.data()));
+}
+async function dsBangActive() { return (await moiBang()).filter(b => b.active !== false).map(b => b.id); }
+
+/** User theo id (username), doc 'users/{id}' */
+async function layUser(id) {
+  const d = await db().collection('users').doc(id).get();
+  return d.exists ? Object.assign({ id: id }, d.data()) : null;
+}
+async function ghiUser(u) {
+  const { id } = u, rest = Object.assign({}, u); delete rest.id;
+  await db().collection('users').doc(id).set(rest, { merge: false });
+}
+
+/** Cau hinh bang (Guild_Config cu), doc 'guilds/{id}/cau_hinh/config' - 1 doc duy nhat chua moi key */
+async function cauHinh(guildId) {
+  const d = await db().collection('guilds').doc(guildId).collection('cau_hinh').doc('config').get();
+  return d.exists ? d.data() : {};
+}
+async function datCauHinh(guildId, k, v) {
+  await db().collection('guilds').doc(guildId).collection('cau_hinh').doc('config').set({ [k]: v }, { merge: true });
+}
+
+/** Ghi/xoa 1 thanh vien (doc id = STT, dang chuoi) */
+async function ghiThanhVien(guildId, stt, data) {
+  await db().collection('guilds').doc(guildId).collection('thanh_vien').doc(String(stt)).set(data, { merge: false });
+}
+async function suaThanhVien(guildId, stt, patch) {
+  await db().collection('guilds').doc(guildId).collection('thanh_vien').doc(String(stt)).set(patch, { merge: true });
+}
+async function xoaThanhVien(guildId, stt) {
+  await db().collection('guilds').doc(guildId).collection('thanh_vien').doc(String(stt)).delete();
+}
+/** Xoa toan bo collection con (dung cho xoaDanhSach) - Firestore khong co "xoa ca bang" 1 lenh, phai xoa tung doc */
+async function xoaCaCollection(guildId, ten) {
+  const snap = await db().collection('guilds').doc(guildId).collection(ten).get();
+  const batch = db().batch();
+  snap.docs.forEach(d => batch.delete(d.ref));
+  if (snap.size) await batch.commit();
+  return snap.size;
+}
+/** Cap nhat 1 field STT trong moi doc cua 1 collection con khop dieu kien (dung khi doi STT) */
+async function doiSttTrongCollection(guildId, ten, sttCu, sttMoi) {
+  const col = db().collection('guilds').doc(guildId).collection(ten);
+  const snap = await col.where('STT', '==', sttCu).get();
+  const batch = db().batch();
+  snap.docs.forEach(d => batch.update(d.ref, { STT: sttMoi }));
+  if (snap.size) await batch.commit();
+  return snap.size;
+}
+
+/** Toan bo lich hoat dong cua 1 bang (giong layRoster nhung doc lich_hoat_dong) */
+async function layLichHoatDong(guildId) {
+  const snap = await db().collection('guilds').doc(guildId).collection('lich_hoat_dong').get();
+  return snap.docs.map(d => Object.assign({ Event_ID: d.id }, d.data()));
+}
+/** Dem so dong cham_cong Status=OK khop Event_ID+Date */
+async function demChamCongOK(guildId, eventId, date) {
+  const snap = await db().collection('guilds').doc(guildId).collection('cham_cong')
+    .where('Event_ID', '==', eventId).where('Date', '==', date).where('Status', '==', 'OK').get();
+  return snap.size;
+}
+/** So dong Status=NEED_REVIEW trong 1 tuan */
+async function demChoDuyet(guildId, week) {
+  const snap = await db().collection('guilds').doc(guildId).collection('cham_cong')
+    .where('Week_Sheet', '==', week).where('Status', '==', 'NEED_REVIEW').get();
+  return snap.size;
+}
+/** Doc / ghi trang thai chot cua 1 tuan: guilds/{g}/tuan_chot/{week} */
+async function layTuanChot(guildId, week) {
+  const d = await db().collection('guilds').doc(guildId).collection('tuan_chot').doc(week).get();
+  return d.exists ? d.data() : null;
+}
+async function ghiTuanChot(guildId, week, data) {
+  await db().collection('guilds').doc(guildId).collection('tuan_chot').doc(week).set(data, { merge: true });
+}
+
+/** Mau tin nhan (Zalo): guilds/{g}/mau_tin/{id} */
+async function layMauTin(guildId) {
+  const snap = await db().collection('guilds').doc(guildId).collection('mau_tin').get();
+  return snap.docs.map(d => Object.assign({ ID: d.id }, d.data()));
+}
+async function ghiMauTin(guildId, id, data) {
+  await db().collection('guilds').doc(guildId).collection('mau_tin').doc(id).set(data, { merge: true });
+}
+async function xoaMauTinDoc(guildId, id) {
+  await db().collection('guilds').doc(guildId).collection('mau_tin').doc(id).delete();
+}
+
+/** Da co tai khoan CHU nao chua (dung de khoa khoiTaoChu sau lan dau) */
+async function coChuNaoChua() {
+  const snap = await db().collection('users').where('chu', '==', true).limit(1).get();
+  return !snap.empty;
+}
+
+module.exports = { db, layRoster, layHoatDong, voHieuChamCongCu, ghiChamCong, FieldValue, moiBang, dsBangActive, layUser, ghiUser, cauHinh, datCauHinh, ghiThanhVien, suaThanhVien, xoaThanhVien, xoaCaCollection, doiSttTrongCollection, layLichHoatDong, demChamCongOK, demChoDuyet, layTuanChot, ghiTuanChot, layMauTin, ghiMauTin, xoaMauTinDoc, coChuNaoChua };
