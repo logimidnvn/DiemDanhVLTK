@@ -75,6 +75,11 @@ async function ghiUser(u) {
   const { id } = u, rest = Object.assign({}, u); delete rest.id;
   await db().collection('users').doc(id).set(rest, { merge: false });
 }
+/** Toan bo tai khoan trong he thong (dung cho man hinh Quan ly tai khoan) */
+async function layTatCaUser() {
+  const snap = await db().collection('users').get();
+  return snap.docs.map(d => Object.assign({ id: d.id }, d.data()));
+}
 
 /** Cau hinh bang (Guild_Config cu), doc 'guilds/{id}/cau_hinh/config' - 1 doc duy nhat chua moi key */
 async function cauHinh(guildId) {
@@ -163,4 +168,4 @@ async function coChuNaoChua() {
   return !snap.empty;
 }
 
-module.exports = { db, layRoster, layHoatDong, voHieuChamCongCu, ghiChamCong, FieldValue, moiBang, dsBangActive, ghiBang, suaBang, chepCauHinhVaLich, layUser, ghiUser, cauHinh, datCauHinh, ghiThanhVien, suaThanhVien, xoaThanhVien, xoaCaCollection, doiSttTrongCollection, layLichHoatDong, demChamCongOK, demChoDuyet, layChamCongTuan, layTuanChot, ghiTuanChot, layMauTin, ghiMauTin, xoaMauTinDoc, coChuNaoChua };
+module.exports = { db, layRoster, layHoatDong, voHieuChamCongCu, ghiChamCong, FieldValue, moiBang, dsBangActive, ghiBang, suaBang, chepCauHinhVaLich, layUser, ghiUser, layTatCaUser, cauHinh, datCauHinh, ghiThanhVien, suaThanhVien, xoaThanhVien, xoaCaCollection, doiSttTrongCollection, layLichHoatDong, demChamCongOK, demChoDuyet, layChamCongTuan, layTuanChot, ghiTuanChot, layMauTin, ghiMauTin, xoaMauTinDoc, coChuNaoChua };
