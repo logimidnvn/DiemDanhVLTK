@@ -1,7 +1,7 @@
 'use strict';
  // Sheets đôi khi trả Active dạng chữ "TRUE"/"FALSE" thay vì boolean thật, phải nhận cả hai
 const tenHd = e => e.Ten_Hoat_Dong + ' ' + gio(e.Gio), dangChon = () => S.x.events.find(e => e.Event_ID === S.ev);
-const oHd = k => h`<button class="hdg ${lop(k.e.Loai)}" aria-pressed="${k.e.Event_ID === S.ev ? 'true' : 'false'}" ${k.st === 'tat' ? new Raw('disabled aria-disabled="true" style="opacity:.55"') : new Raw(`data-a="chonEv" data-v="${k.e.Event_ID}"`)}><span class="gi ${k.st === 'xong' ? 'd' : ''}">${gio(k.e.Gio)}</span><span><strong>${k.e.Ten_Hoat_Dong}</strong><span class="sub ${k.st === 'xong' ? 'ok' : k.st === 'cho' ? 'bad' : ''}">${k.st === 'xong' ? k.n + ' người' + (k.r ? ', ' + k.r + ' tên chờ duyệt' : '') : k.st === 'tat' ? 'Đang tắt' : k.st === 'cho' ? 'Đang chờ ảnh' : 'Chưa tới giờ'}</span></span>${k.st === 'xong' && !k.r && h`<span class="ok" style="display:flex">${ic('xong', 24, 2.6)}</span>`}</button>`;
+const oHd = k => h`<button class="hdg ${lop(k.e.Loai_Cong)}" aria-pressed="${k.e.Event_ID === S.ev ? 'true' : 'false'}" ${k.st === 'tat' ? new Raw('disabled aria-disabled="true" style="opacity:.55"') : new Raw(`data-a="chonEv" data-v="${k.e.Event_ID}"`)}><span class="gi ${k.st === 'xong' ? 'd' : ''}">${gio(k.e.Gio)}</span><span><strong>${k.e.Ten_Hoat_Dong}</strong><span class="sub ${k.st === 'xong' ? 'ok' : k.st === 'cho' ? 'bad' : ''}">${k.st === 'xong' ? k.n + ' người' + (k.r ? ', ' + k.r + ' tên chờ duyệt' : '') : k.st === 'tat' ? 'Đang tắt' : k.st === 'cho' ? 'Đang chờ ảnh' : 'Chưa tới giờ'}</span></span>${k.st === 'xong' && !k.r && h`<span class="ok" style="display:flex">${ic('xong', 24, 2.6)}</span>`}</button>`;
 const nutAnh = () => { const e = dangChon(); return e && h`<button class="btn main big" data-a="danTen">${ic('cham', 22, 2.2)}Chấm Công</button>`; };
 const ketQuaCham = () => { const kq = S.ketQua; return kq && kq.g === S.g && kq.ev === S.ev && kq.ngay === S.ngay ? kq : null; };
 const phuNgay = ds => { const dc = ds.filter(k => k.st !== 'tat'), con = dc.filter(k => k.st !== 'xong').length; return thuDai(S.ngay) + ', ' + ngan(S.ngay) + '. ' + (!dc.length ? 'Lịch không có hoạt động.' : con ? 'Còn ' + con + ' trên ' + dc.length + ' hoạt động chưa chấm.' : 'Đã chấm đủ ' + dc.length + ' hoạt động.'); };
@@ -87,7 +87,7 @@ const nhomQ = (x, l, sel) => h`<fieldset class="nhomq"><legend>${l}</legend>${x.
 /* ---------- cài đặt ---------- */
 
 
-const formEv = (x, e = {}) => h`${o('gio', 'Giờ', e.Gio || '21:00', 'type="time" required')}${o('ten', 'Tên hoạt động', e.Ten_Hoat_Dong || '', 'required maxlength="30"')}<label class="f">Loại công<select name="loai">${x.dsLoai.map(l => h`<option value="${l.ma}" ${l.ma === e.Loai ? 'selected' : ''}>${l.ten}</option>`)}</select></label>`;
+const formEv = (x, e = {}) => h`${o('gio', 'Giờ', e.Gio || '21:00', 'type="time" required')}${o('ten', 'Tên hoạt động', e.Ten_Hoat_Dong || '', 'required maxlength="30"')}<label class="f">Loại công<select name="loai">${x.dsLoai.map(l => h`<option value="${l.ma}" ${l.ma === e.Loai_Cong ? 'selected' : ''}>${l.ten}</option>`)}</select></label>`;
 
 
 
@@ -167,6 +167,7 @@ const A = {
   dungMaTimDuoc: v => vaoCaNhan(v, true),
   tuanCaNhan: v => doiTuanCaNhan(+v),
   ctToggle: () => { const b = $('#ctBox'), c = $('#ctCar'); if (!b) return; b.hidden = !b.hidden; if (c) c.style.transform = b.hidden ? '' : 'rotate(180deg)'; },
+  hdToggle: (v, d, b) => { const t = b.closest('.tile'); if (t) t.classList.toggle('open'); },
   dong: () => dlg.close(), tg: v => { S.files = []; S.tg = v === 'tuan' || v === 'thang' ? v : ''; S.ngay = v === 'qua' ? cong(homNay(), -1) : homNay(); ve(); }, toi: (v, d) => { S.files = []; S.tg = ''; S.ngay = v; if (d.e) S.ev = d.e; scrollTo(0, 0); ve(); },
   chonNgay: async () => { const r = await hoi('Chọn ngày', o('d', 'Ngày cần xem hoặc chấm bù', S.ngay, 'type="date" required'), 'Xem'); if (r) A.toi(r.d, {}); }, xemTuan: v => { S.ngay = cong(v, 6) > homNay() ? homNay() : cong(v, 6); den('luong'); },
   scrollDuyet: () => { const w = $('#duyetwrap'); if (w) w.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, duyetUng: (v, d) => { S.duyetChon[v] = +d.s; ve(); }, duyetKhac: async v => { const s = await chonNguoi('Đây là ai?'); if (s) { S.duyetChon[v] = s; ve(); } }, kl: v => { S.kl = v; ve(); }, mau: v => { nho.ghi('vl_mau', v, true); apMau(); ve(); }, vt: v => { S.vt = v; ve(); },
