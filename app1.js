@@ -92,7 +92,7 @@ async function veCham() {
   const E = id => x.events.find(e => e.Event_ID === id) || { Gio: '', Ten_Hoat_Dong: id }, anh = x.images.filter(i => i.Date === S.ngay && i.Status !== 'PROCESSING');
   let gan = ''; if (!ds.length) for (let i = 1; i < 8 && !gan; i++) { const d = cong(S.ngay, -i); if (x.events.some(e => batJs(e.Active) && +e.Thu === thu(d))) gan = d; }
   return [phuNgay(ds), h`${boLoc()}
-  ${choDuyet() > 0 && cap() >= CAP.CHAM_CONG && h`<a class="btn red wide" id="banduyet" href="#duyet">${ic('duyet', 20, 2.2)}Duyệt ${choDuyet()} tên chưa chắc</a>`}
+  ${x.review.length > 0 && cap() >= CAP.CHAM_CONG && h`<a class="btn red wide" id="banduyet" href="#duyet">${ic('duyet', 20, 2.2)}Duyệt ${x.review.length} tên chưa chắc</a>`}
   ${x.daChot && h`<div class="box">Tuần này đã chốt, không chấm thêm được.</div>`}
   ${ds.length ? h`<div class="dsev" id="dsev">${ds.map(oHd)}</div>` : h`<div class="box"><h2 style="font-size:19px;font-weight:800">${thuDai(S.ngay)} bang nghỉ</h2>${gan && h`<p class="sub" style="font-size:15px;margin:6px 0 14px">Ngày gần nhất có hoạt động là ${thuDai(gan)}, ${ngan(gan)}.</p><button class="btn wide" data-a="toi" data-v="${gan}">Xem ${thuDai(gan)}, ${ngan(gan)}</button>`}</div>`}
   ${(() => { const d = kha.find(k => k.e.Event_ID === S.ev && k.st === 'xong'); return d && cap() >= CAP.CHAM_CONG && h`<div class="g2"><button class="btn sm nhat" data-a="kqKiemTra">${ic('duyet', 20, 2.2)}Kiểm tra ${d.n} người đã chấm</button><button class="btn sm chu" data-a="xoaCongHD" data-v="${S.ev}" style="color:var(--r)">Xoá công đã chấm của "${d.e.Ten_Hoat_Dong}"</button></div>`; })()}
@@ -172,6 +172,7 @@ async function chamAnh() {
   if (nut) { nut.disabled = false; nut.closest('.card').remove(); }
   chuong();
   const x = await taiX(), m = $('#dsev'), hd = $('.hd'); if (S.t !== 'cham' || !m || S.ngay !== ngay) return; const ds2 = hoatDong(x, ngay), sau = !cho && ds2.find(k => k.st === 'cho'); if (sau && xong) S.ev = sau.e.Event_ID; m.innerHTML = out(ds2.map(oHd)); $('#phu').textContent = phuNgay(ds2); if (hd) { hd.innerHTML = out(cho ? h`<a class="btn main big" href="#duyet">Duyệt ${cho} tên</a>` : nutAnh()); hd.hidden = false; }
+  const ban = $('#banduyet'); if (x.review.length > 0 && cap() >= CAP.CHAM_CONG) { const banHtml = out(h`<a class="btn red wide" id="banduyet" href="#duyet">${ic('duyet', 20, 2.2)}Duyệt ${x.review.length} tên chưa chắc</a>`); if (ban) ban.outerHTML = banHtml; else m.insertAdjacentHTML('beforebegin', banHtml); } else if (ban) ban.remove();
 }
 async function veKiemTen() {
   const K = S.kt; if (!K || K.g !== S.g) { setTimeout(() => den('cham')); return ['', XUONG]; }
