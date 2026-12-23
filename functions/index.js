@@ -219,7 +219,7 @@ exports.dsThanhVien = onRequest(async (req, res) => {
     if (!q.guild) return res.status(400).json({ ok: false, error: "Thiếu guild" });
     const phien = await kiemTraQuyen(q, res, "dsThanhVien", q.guild);
     if (!phien) return;
-    res.json(await members.dsThanhVien(q.guild));
+    res.json(await members.dsThanhVien(q.guild, q.week));
   } catch (e) {
     res.status(400).json({ ok: false, error: e.message });
   }

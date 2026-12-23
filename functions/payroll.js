@@ -52,19 +52,27 @@ async function chotLuong(q, by) {
   // Ghi chu: gui thong bao Zalo (guiKhiDu/guiHangCho trong ban goc) chua port - can Zalo OA API credentials, de sau.
 }
 
-/** Danh dau da phat luong cho 1 tuan da chot (port cua tickPhat) */
+/** Tick/bo tick da phat luong theo tung STT cho 1 tuan da chot (port cua tickPhat cu - frontend goi theo danh sach STT).
+ * q: { guild, week, stts: [so,...], daPhat: true|false } */
 async function tickPhat(q) {
   const t = await dbio.layTuanChot(q.guild, q.week);
   if (!t || t.Status !== 'LOCKED') throw new Error('Tuần chưa chốt lương');
-  await dbio.ghiTuanChot(q.guild, q.week, { Da_Phat: true, Phat_At: new Date().toISOString(), Phat_By: q.by });
+  const stts = Array.from(new Set((q.stts || []).map(Number))).filter(n => Number.isFinite(n));
+  if (!stts.length) throw new Error('Chưa chọn thành viên nào');
+  const map = Object.assign({}, t.Da_Phat_STT || {});
+  stts.forEach(stt => { map[String(stt)] = !!q.daPhat; });
+  await dbio.ghiTuanChot(q.guild, q.week, { Da_Phat_STT: map });
   return { ok: true };
 }
 
-/** Xem ket qua da chot cua 1 tuan (du lieu dong bang, khong tinh lai) */
+/** Xem ket qua da chot cua 1 tuan (du lieu dong bang, khong tinh lai). daPhat = da phat du het ca roster dang hoat dong chua. */
 async function xemDaChot(guildId, week) {
   const t = await dbio.layTuanChot(guildId, week);
   if (!t || t.Status !== 'LOCKED') return { ok: false, code: 'CHUA_CHOT' };
-  return Object.assign({ ok: true }, t.payroll, { daPhat: !!t.Da_Phat, lockedBy: t.Locked_By, lockedAt: t.Locked_At });
+  const map = t.Da_Phat_STT || {};
+  const roster = (await dbio.layRoster(guildId)).filter(r => r.Status !== 'LEFT');
+  const daPhat = roster.length > 0 && roster.every(r => map[String(r.STT)]);
+  return Object.assign({ ok: true }, t.payroll, { daPhatSTT: map, daPhat, lockedBy: t.Locked_By, lockedAt: t.Locked_At });
 }
 
 module.exports = { cotTrong, daKhoaTuan, chotLuong, tickPhat, xemDaChot };

@@ -55,6 +55,17 @@ async function suaBang(id, patch) {
   await db().collection('guilds').doc(id).set(patch, { merge: true });
 }
 
+/** Chep cau_hinh (config) + lich_hoat_dong tu 1 bang nguon sang bang dich moi tao (dung khi tao bang + saoChepTu) */
+async function chepCauHinhVaLich(guildNguon, guildDich) {
+  const cfg = await db().collection('guilds').doc(guildNguon).collection('cau_hinh').doc('config').get();
+  if (cfg.exists) await db().collection('guilds').doc(guildDich).collection('cau_hinh').doc('config').set(cfg.data(), { merge: true });
+  const lichSnap = await db().collection('guilds').doc(guildNguon).collection('lich_hoat_dong').get();
+  if (!lichSnap.size) return;
+  const batch = db().batch();
+  lichSnap.docs.forEach(d => batch.set(db().collection('guilds').doc(guildDich).collection('lich_hoat_dong').doc(d.id), d.data()));
+  await batch.commit();
+}
+
 /** User theo id (username), doc 'users/{id}' */
 async function layUser(id) {
   const d = await db().collection('users').doc(id).get();
@@ -119,6 +130,12 @@ async function demChoDuyet(guildId, week) {
     .where('Week_Sheet', '==', week).where('Status', '==', 'NEED_REVIEW').get();
   return snap.size;
 }
+/** Toan bo dong cham_cong con hieu luc (OK + NEED_REVIEW) cua 1 tuan, kem id doc (dung cho man hinh Xem/Duyet) */
+async function layChamCongTuan(guildId, week) {
+  const snap = await db().collection('guilds').doc(guildId).collection('cham_cong')
+    .where('Week_Sheet', '==', week).where('Status', 'in', ['OK', 'NEED_REVIEW']).get();
+  return snap.docs.map(d => Object.assign({ _id: d.id }, d.data()));
+}
 /** Doc / ghi trang thai chot cua 1 tuan: guilds/{g}/tuan_chot/{week} */
 async function layTuanChot(guildId, week) {
   const d = await db().collection('guilds').doc(guildId).collection('tuan_chot').doc(week).get();
@@ -146,4 +163,4 @@ async function coChuNaoChua() {
   return !snap.empty;
 }
 
-module.exports = { db, layRoster, layHoatDong, voHieuChamCongCu, ghiChamCong, FieldValue, moiBang, dsBangActive, ghiBang, suaBang, layUser, ghiUser, cauHinh, datCauHinh, ghiThanhVien, suaThanhVien, xoaThanhVien, xoaCaCollection, doiSttTrongCollection, layLichHoatDong, demChamCongOK, demChoDuyet, layTuanChot, ghiTuanChot, layMauTin, ghiMauTin, xoaMauTinDoc, coChuNaoChua };
+module.exports = { db, layRoster, layHoatDong, voHieuChamCongCu, ghiChamCong, FieldValue, moiBang, dsBangActive, ghiBang, suaBang, chepCauHinhVaLich, layUser, ghiUser, cauHinh, datCauHinh, ghiThanhVien, suaThanhVien, xoaThanhVien, xoaCaCollection, doiSttTrongCollection, layLichHoatDong, demChamCongOK, demChoDuyet, layChamCongTuan, layTuanChot, ghiTuanChot, layMauTin, ghiMauTin, xoaMauTinDoc, coChuNaoChua };

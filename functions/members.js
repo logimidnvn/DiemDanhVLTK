@@ -20,15 +20,25 @@ async function sinhMa(guildId, stt, reset) {
   return out;
 }
 
-/** Danh sach thanh vien de hien thi (port cua dsThanhVien, bo phan doc tien luong tuan - ghep sau khi co module luong day du) */
-async function dsThanhVien(guildId) {
+/** Danh sach thanh vien de hien thi. Co truyen q.week -> ghep them kim (tongKim tuan do) + daPhat (theo STT),
+ * dung cho man hinh Phat luong (port cua dsThanhVien cu, ban day du co doc tien luong tuan). */
+async function dsThanhVien(guildId, week) {
   const roster = await dbio.layRoster(guildId);
   const list = roster.sort((a, b) => a.STT - b.STT).map(r => ({
     stt: Number(r.STT), ingame: r.Ingame_Canonical, zalo: r.Zalo_Name, phai: r.Phai, vaiTro: r.Vai_Tro, heSo: r.He_So, cap: r.Cap,
     aliases: r.Aliases, roiBang: r.Status === 'LEFT', daKetNoiZalo: !!r.Zalo_Chat_ID
   }));
   const on = list.filter(x => !x.roiBang);
-  return { ok: true, list, tong: { thanhVien: on.length, ketNoi: on.filter(x => x.daKetNoiZalo).length } };
+  const ketQua = { ok: true, list, tong: { thanhVien: on.length, ketNoi: on.filter(x => x.daKetNoiZalo).length } };
+  if (!week) return ketQua;
+
+  const chot = await dbio.layTuanChot(guildId, week);
+  const daChot = !!(chot && chot.Status === 'LOCKED');
+  const phatMap = (chot && chot.Da_Phat_STT) || {};
+  const kimTheoStt = {};
+  if (daChot && chot.payroll && chot.payroll.rows) chot.payroll.rows.forEach(r => { kimTheoStt[r.stt] = r.tongKim; });
+  list.forEach(x => { x.kim = kimTheoStt[x.stt] || 0; x.daPhat = !!phatMap[x.stt]; });
+  return Object.assign(ketQua, { week, daChot });
 }
 
 /** q.list: [{stt?, ingame, zalo?, phai?, vaiTro?, heSo?}] hoac q.text dan nhieu dong. xacNhan=false chi xem truoc. */

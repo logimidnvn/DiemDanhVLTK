@@ -10,6 +10,7 @@ const mauTin = require('./mau_tin');
 const payroll = require('./payroll');
 const { xemLuongTuan } = require('./luong');
 const { chamBangTay, xoaCongHD, suaCong, duyet, congTen } = require('./cham_cong');
+const trangchu = require('./trangchu');
 
 /** Nhung action da port xong. moi muc: { quyen?: ten quyen trong auth.QUYEN (bo qua = khong kiem tra theo bang),
  * can: 'q'|'guild'|'guildWeek'|'none', goi: async (nguoiGoi, q) => ket qua } */
@@ -19,7 +20,10 @@ const HANH_DONG = {
   themBang: { goi: (u, q) => bang.taoBangHoi(u, q) },
   suaBang: { goi: (u, q) => bang.suaBangHoi(u, q) },
 
-  dsThanhVien: { quyen: 'dsThanhVien', goi: (u, q) => members.dsThanhVien(q.guild) },
+  xem: { quyen: 'xem', goi: (u, q) => trangchu.xem(q.guild, q.date) },
+  xemThang: { quyen: 'xemThang', goi: (u, q) => trangchu.xemThang(q.guild, q.thang) },
+
+  dsThanhVien: { quyen: 'dsThanhVien', goi: (u, q) => members.dsThanhVien(q.guild, q.week) },
   themTV: { quyen: 'themTV', goi: (u, q) => members.themTV(q) },
   napDanhSach: { quyen: 'napDanhSach', goi: (u, q) => members.napDanhSach(q) },
   xoaDanhSach: { quyen: 'xoaDanhSach', goi: (u, q) => members.xoaDanhSach(q) },
