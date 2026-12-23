@@ -1,0 +1,49 @@
+// Xem luong tuan (ban xem truoc, chua "chot" khoa nhu Sheets) - tong hop tu cham_cong + goi lai tinhLuong() da kiem chung.
+'use strict';
+const logic = require('./logic_thuan');
+const dbio = require('./db');
+
+/**
+ * guilds/{id}/lich_hoat_dong/{eventId}: them field Loai_Cong (vd 'PLD','CTC'...) de biet 1 luot cham cong tinh vao loai nao.
+ * guilds/{id}/he_so_cong, /muc_thuong, /kim: tuong duong He_So_Cong, Bonus_Work_Rules, Kim_Config cu.
+ * cau_hinh/config co them truong Danh_Sach_Loai: ['PLD','CTC','VTT',...] (thu tu hien thi, tuong duong cot loai cu).
+ */
+async function xemLuongTuan(guildId, week) {
+  const [roster, cfg, heSo, rules, kim] = await Promise.all([
+    dbio.layRoster(guildId),
+    dbio.cauHinh(guildId),
+    layDanhSach(guildId, 'he_so_cong'),
+    layDanhSach(guildId, 'muc_thuong'),
+    layDanhSach(guildId, 'kim')
+  ]);
+  const loaiDanhSach = cfg.Danh_Sach_Loai || [];
+  const eventMap = {};
+  (await layDanhSach(guildId, 'lich_hoat_dong')).forEach(e => { eventMap[e._id] = e; });
+
+  const snap = await dbio.db().collection('guilds').doc(guildId).collection('cham_cong')
+    .where('Week_Sheet', '==', week).where('Status', '==', 'OK').get();
+
+  const congTheoStt = {}; // { stt: { PLD: 2, CTC: 1, ... } }
+  snap.docs.forEach(d => {
+    const r = d.data(), ev = eventMap[r.Event_ID], loai = ev && ev.Loai_Cong;
+    if (!loai) return;
+    const o = congTheoStt[r.STT] = congTheoStt[r.STT] || {};
+    o[loai] = (o[loai] || 0) + 1;
+  });
+
+  const rosterByStt = {}; roster.forEach(r => { rosterByStt[r.STT] = r; });
+  const members = Object.keys(congTheoStt).map(sttStr => {
+    const stt = Number(sttStr), r = rosterByStt[stt] || {};
+    return { stt, phai: r.Phai || '', vaiTro: r.Vai_Tro || '', heSo: r.He_So, loai: congTheoStt[stt] };
+  });
+
+  return logic.tinhLuong({ members, loai: loaiDanhSach, heSo, rules, kim, cfg, week });
+}
+
+/** Doc 1 collection con cua bang, tra ve mang kem _id (document id) */
+async function layDanhSach(guildId, ten) {
+  const snap = await dbio.db().collection('guilds').doc(guildId).collection(ten).get();
+  return snap.docs.map(d => Object.assign({ _id: d.id }, d.data()));
+}
+
+module.exports = { xemLuongTuan };

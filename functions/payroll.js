@@ -1,0 +1,70 @@
+// Port cua phan "Doi chieu & chot luong" trong Code.gs, thiet ke lai cho Firestore.
+// Khac voi ban goc: khong co doiChieu/docLuong (doi chieu Sheets vs JS) vi he thong moi
+// chi co 1 nguon tinh luong duy nhat (tinhLuong() trong logic_thuan.js, da kiem chung 54/54 ca).
+// "Chot" = dong bang ket qua tinhLuong() cua 1 tuan vao guilds/{g}/tuan_chot/{week} va khoa khong cho sua cong tuan do nua.
+'use strict';
+const logic = require('./logic_thuan');
+const dbio = require('./db');
+const { xemLuongTuan } = require('./luong');
+
+/** Hoat dong da den gio dien ra trong tuan ma chua ai co cong - dau hieu quen gui anh/cham cong */
+async function cotTrong(guildId, week) {
+  const w = logic.tuanTuTen(week, 'END');
+  const events = (await dbio.layLichHoatDong(guildId)).filter(e => logic.bat(e.Active));
+  const out = [];
+  for (const e of events) {
+    const date = logic.congNgay(w.start, Number(e.Thu) - 2);
+    if (logic.giay(date, e.Gio) > Date.now()) continue; // chua den gio thi bo qua
+    const n = await dbio.demChamCongOK(guildId, e.Event_ID, date);
+    if (!n) out.push(logic.tenThu(e.Thu) + ' ' + date.slice(8) + '/' + date.slice(5, 7) + ' ' + e.Gio + ' ' + e.Ten_Hoat_Dong);
+  }
+  return out;
+}
+
+/** Da khoa chua (tuan_chot ton tai voi Status=LOCKED) */
+async function daKhoaTuan(guildId, week) {
+  const t = await dbio.layTuanChot(guildId, week);
+  return !!(t && t.Status === 'LOCKED');
+}
+
+/** Chot luong 1 tuan. q: {guild, week, xacNhanTrong?}. by: ten nguoi chot. */
+async function chotLuong(q, by) {
+  const da = await dbio.layTuanChot(q.guild, q.week);
+  if (da && da.Status === 'LOCKED') return { ok: true, already: true };
+
+  const cho = await dbio.demChoDuyet(q.guild, q.week);
+  if (cho) return { ok: false, code: 'CON_CHO_DUYET', message: 'Còn ' + cho + ' dòng chờ duyệt (NEED_REVIEW), duyệt xong mới chốt được' };
+
+  const trong = await cotTrong(q.guild, q.week);
+  if (trong.length && !q.xacNhanTrong) return { ok: false, code: 'CHUA_CHAM_DU', message: 'Chưa có công nào cho: ' + trong.join(', '), list: trong };
+
+  const w = logic.tuanTuTen(q.week, 'END');
+  if (Date.now() < logic.giay(logic.congNgay(w.start, 5), '23:00')) {
+    return { ok: false, code: 'CHUA_DEN_GIO', message: 'Chỉ chốt được từ 23:00 thứ 7 tuần này, tránh bấm nhầm chốt sớm' };
+  }
+
+  const ketQua = await xemLuongTuan(q.guild, q.week);
+  await dbio.ghiTuanChot(q.guild, q.week, {
+    Status: 'LOCKED', Locked_By: by, Locked_At: new Date().toISOString(),
+    payroll: ketQua, Da_Phat: false
+  });
+  return { ok: true, coLuong: !!ketQua.on, luongDu: (ketQua.tong || {}).luongDu, canPhat: (ketQua.tong || {}).canPhat };
+  // Ghi chu: gui thong bao Zalo (guiKhiDu/guiHangCho trong ban goc) chua port - can Zalo OA API credentials, de sau.
+}
+
+/** Danh dau da phat luong cho 1 tuan da chot (port cua tickPhat) */
+async function tickPhat(q) {
+  const t = await dbio.layTuanChot(q.guild, q.week);
+  if (!t || t.Status !== 'LOCKED') throw new Error('Tuần chưa chốt lương');
+  await dbio.ghiTuanChot(q.guild, q.week, { Da_Phat: true, Phat_At: new Date().toISOString(), Phat_By: q.by });
+  return { ok: true };
+}
+
+/** Xem ket qua da chot cua 1 tuan (du lieu dong bang, khong tinh lai) */
+async function xemDaChot(guildId, week) {
+  const t = await dbio.layTuanChot(guildId, week);
+  if (!t || t.Status !== 'LOCKED') return { ok: false, code: 'CHUA_CHOT' };
+  return Object.assign({ ok: true }, t.payroll, { daPhat: !!t.Da_Phat, lockedBy: t.Locked_By, lockedAt: t.Locked_At });
+}
+
+module.exports = { cotTrong, daKhoaTuan, chotLuong, tickPhat, xemDaChot };

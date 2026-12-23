@@ -1,0 +1,224 @@
+// Port cua cac ham quan ly danh sach thanh vien + vai tro (section "Danh sach thanh vien theo bang" va "Mã kích hoạt") trong Code.gs.
+'use strict';
+const logic = require('./logic_thuan');
+const dbio = require('./db');
+
+/** Sinh ma kich hoat cho nguoi chua co trong 1 bang (hoac 1 stt neu truyen vao + reset). Ma khong trung giua moi bang. */
+async function sinhMa(guildId, stt, reset) {
+  const used = new Set();
+  const snap = await dbio.db().collectionGroup('thanh_vien').get();
+  snap.docs.forEach(d => { const c = d.data().Activation_Code; if (c) used.add(c); });
+
+  const roster = await dbio.layRoster(guildId);
+  const out = [];
+  for (const r of roster.filter(r => r.Status !== 'LEFT' && (stt ? Number(r.STT) === Number(stt) : true))) {
+    if (r.Activation_Code && !(stt && reset)) continue;
+    const c = logic.taoMa(r.STT, r.Ingame_Canonical, used);
+    await dbio.suaThanhVien(guildId, r.STT, { Activation_Code: c, Zalo_User_ID: '', Zalo_Chat_ID: '', Activated_At: '' });
+    out.push({ stt: r.STT, code: c });
+  }
+  return out;
+}
+
+/** Danh sach thanh vien de hien thi (port cua dsThanhVien, bo phan doc tien luong tuan - ghep sau khi co module luong day du) */
+async function dsThanhVien(guildId) {
+  const roster = await dbio.layRoster(guildId);
+  const list = roster.sort((a, b) => a.STT - b.STT).map(r => ({
+    stt: Number(r.STT), ingame: r.Ingame_Canonical, zalo: r.Zalo_Name, phai: r.Phai, vaiTro: r.Vai_Tro, heSo: r.He_So, cap: r.Cap,
+    aliases: r.Aliases, roiBang: r.Status === 'LEFT', daKetNoiZalo: !!r.Zalo_Chat_ID
+  }));
+  const on = list.filter(x => !x.roiBang);
+  return { ok: true, list, tong: { thanhVien: on.length, ketNoi: on.filter(x => x.daKetNoiZalo).length } };
+}
+
+/** q.list: [{stt?, ingame, zalo?, phai?, vaiTro?, heSo?}] hoac q.text dan nhieu dong. xacNhan=false chi xem truoc. */
+async function themTV(q) {
+  const roster = await dbio.layRoster(q.guild);
+  const so = {}, ten = {};
+  roster.forEach(r => { so[r.STT] = 1; if (r.Status !== 'LEFT') ten[logic.khoaDau(r.Ingame_Canonical)] = r.STT; });
+  let ke = roster.reduce((a, r) => Math.max(a, Number(r.STT)), 0);
+  const loi = [], moi = [];
+  const vao = q.list || String(q.text || '').split(/\r?\n/).filter(l => l.trim()).map(l => { const d = logic.tachDong(l); return { stt: d.stt, ingame: d.ingame, zalo: d.zalo, phai: d.phai, cut: d.cut }; });
+  vao.forEach((v, i) => {
+    const nhan = 'Dòng ' + (i + 1) + ' (' + (v.ingame || 'trống') + '): ', name = String(v.ingame || '').trim(), kt = logic.khoaDau(name);
+    if (!name) return loi.push(nhan + 'thiếu tên ingame');
+    if (v.cut) return loi.push(nhan + 'tên bị cắt "..."');
+    const stt = v.stt ? Number(v.stt) : ++ke; ke = Math.max(ke, stt);
+    if (!Number.isInteger(stt) || stt < 1 || stt > 9999) return loi.push(nhan + 'STT không hợp lệ');
+    if (so[stt]) return loi.push(nhan + 'STT ' + stt + ' đã có');
+    if (ten[kt]) return loi.push(nhan + 'tên đã có ở STT ' + ten[kt]);
+    so[stt] = 1; ten[kt] = stt;
+    moi.push({ STT: stt, Discord_Raw: [stt, name].concat(v.zalo || []).join(' - '), Ingame_Canonical: name, Zalo_Name: v.zalo || '', Phai: v.phai || '', Vai_Tro: v.vaiTro || '', He_So: v.heSo ? logic.heSoHopLe(v.heSo) : '', Status: 'ACTIVE' });
+  });
+  const xem = moi.map(m => ({ stt: m.STT, ingame: m.Ingame_Canonical, zalo: m.Zalo_Name }));
+  if (loi.length || !moi.length || q.xacNhan === false) return { ok: !loi.length && moi.length > 0, xemTruoc: true, loi, list: xem };
+  for (const m of moi) { const stt = m.STT; delete m.STT; await dbio.ghiThanhVien(q.guild, stt, m); }
+  const ma = await sinhMa(q.guild);
+  return { ok: true, list: xem, codes: ma };
+}
+
+/** Nap danh sach tu file da doc san (Excel/PDF/anh): q.list=[{stt,ingame,zalo,heSo?,phai?,cap?}].
+ * STT da co thi ghi de (cot trong trong file thi giu nguyen du lieu cu); STT chua co thi them moi;
+ * neu 1 nguoi dang co trong bang nhung doi sang STT khac trong file (vi du nguoi khac roi bang lam don so) thi doi STT theo, giu nguyen cong/luong da cham truoc do. */
+async function napDanhSach(q) {
+  const roster = await dbio.layRoster(q.guild);
+  const bySTT = {}; roster.forEach(r => { bySTT[Number(r.STT)] = r; });
+  const tenDaDung = {}; roster.forEach(r => { if (r.Status !== 'LEFT') tenDaDung[logic.khoaDau(r.Ingame_Canonical)] = Number(r.STT); });
+  const dangNhuong = {};
+  (q.list || []).forEach(v => { const name = String(v.ingame || '').trim(), stt = Number(v.stt); if (!name || !Number.isInteger(stt)) return;
+    const sttCu = tenDaDung[logic.khoaDau(name)]; if (sttCu != null && sttCu !== stt && !bySTT[stt]) dangNhuong[sttCu] = true; });
+
+  const loi = [], capNhat = [], moi = [], doiStt = [], sttDung = {};
+  (q.list || []).forEach((v, i) => {
+    const nhan = 'Dòng ' + (i + 1) + ' (' + (v.ingame || 'trống') + '): ', name = String(v.ingame || '').trim();
+    if (!name) return loi.push(nhan + 'thiếu tên ingame');
+    const stt = Number(v.stt);
+    if (!Number.isInteger(stt) || stt < 1 || stt > 9999) return loi.push(nhan + 'STT không hợp lệ');
+    if (sttDung[stt]) return loi.push(nhan + 'STT ' + stt + ' bị lặp trong file'); sttDung[stt] = 1;
+    let heSo; try { heSo = v.heSo ? logic.heSoHopLe(v.heSo) : ''; } catch (e) { return loi.push(nhan + 'hệ số không hợp lệ'); }
+    const phai = String(v.phai || '').trim(), capDo = String(v.cap || '').trim();
+    const cu = bySTT[stt];
+    if (cu && dangNhuong[stt]) return loi.push(nhan + 'số ' + stt + ' vừa có người khác nhường lại trong file này, cần nạp lại lần 2 để xử lý tiếp');
+    if (cu) {
+      capNhat.push({ stt, ingameCu: cu.Ingame_Canonical, ingame: name, zalo: v.zalo || cu.Zalo_Name || '', heSo: heSo !== '' ? heSo : cu.He_So, phai: phai || cu.Phai || '', cap: capDo || cu.Cap || '' });
+    } else {
+      const sttCu = tenDaDung[logic.khoaDau(name)];
+      if (sttCu != null && sttCu !== stt) {
+        const r0 = bySTT[sttCu];
+        doiStt.push({ sttCu, sttMoi: stt, ingame: name, zalo: v.zalo || r0.Zalo_Name || '', heSo: heSo !== '' ? heSo : r0.He_So, phai: phai || r0.Phai || '', cap: capDo || r0.Cap || '' });
+      } else if (sttCu != null) { return loi.push(nhan + 'tên đã có ở STT ' + sttCu); }
+      else { moi.push({ STT: stt, Discord_Raw: [stt, name].concat(v.zalo || []).join(' - '), Ingame_Canonical: name, Zalo_Name: v.zalo || '', He_So: heSo, Phai: phai, Cap: capDo, Status: 'ACTIVE' }); }
+      tenDaDung[logic.khoaDau(name)] = stt;
+    }
+  });
+  const xem = {
+    capNhat: capNhat.map(c => ({ stt: c.stt, ingameCu: c.ingameCu, ingame: c.ingame, zalo: c.zalo, heSo: c.heSo, phai: c.phai, cap: c.cap })),
+    doiStt: doiStt.map(c => ({ sttCu: c.sttCu, sttMoi: c.sttMoi, ingame: c.ingame })),
+    moi: moi.map(m => ({ stt: m.STT, ingame: m.Ingame_Canonical, zalo: m.Zalo_Name, heSo: m.He_So, phai: m.Phai, cap: m.Cap }))
+  };
+  if (q.xacNhan === false) return { ok: !loi.length && (capNhat.length + moi.length + doiStt.length > 0), xemTruoc: true, loi, list: xem };
+
+  for (const c of capNhat) await dbio.suaThanhVien(q.guild, c.stt, { Ingame_Canonical: c.ingame, Zalo_Name: c.zalo, He_So: c.heSo, Phai: c.phai, Cap: c.cap });
+  for (const c of doiStt) {
+    const ban = await snapshotThanhVien(q.guild, c.sttCu);
+    await dbio.ghiThanhVien(q.guild, c.sttMoi, Object.assign({}, ban, { Ingame_Canonical: c.ingame, Zalo_Name: c.zalo, He_So: c.heSo, Phai: c.phai, Cap: c.cap }));
+    await dbio.xoaThanhVien(q.guild, c.sttCu);
+    for (const ten of ['cham_cong', 'kim', 'phat_luong']) await dbio.doiSttTrongCollection(q.guild, ten, c.sttCu, c.sttMoi);
+  }
+  for (const m of moi) { const stt = m.STT; delete m.STT; await dbio.ghiThanhVien(q.guild, stt, m); }
+  const ma = await sinhMa(q.guild);
+  return { ok: true, capNhat: capNhat.length, doiStt: doiStt.length, them: moi.length, loi, list: xem, codes: ma };
+}
+
+/** Xoa toan bo danh sach thanh vien cua 1 bang */
+async function xoaDanhSach(q) {
+  const n = await dbio.xoaCaCollection(q.guild, 'thanh_vien');
+  return { ok: true, soLuong: n };
+}
+
+/** Sua thong tin 1 thanh vien / cho roi bang / vao lai / doi STT */
+async function suaTV(q) {
+  const roster = await dbio.layRoster(q.guild);
+  const r = roster.find(x => Number(x.STT) === Number(q.stt));
+  if (!r) throw new Error('Không có STT ' + q.stt);
+  const p = {};
+  const m = q.sttMoi == null || String(q.sttMoi).trim() === '' ? Number(q.stt) : Number(q.sttMoi);
+  if (!Number.isInteger(m) || m < 1 || m > 9999) throw new Error('STT phải là số từ 1 đến 9999');
+  const chuCho = m !== Number(q.stt) && roster.find(x => Number(x.STT) === m);
+  if (chuCho && !q.doiCho) return { ok: false, code: 'STT_DA_CO', stt: m, ten: chuCho.Ingame_Canonical, roiBang: chuCho.Status === 'LEFT' };
+
+  if (q.ingame != null) {
+    const n = String(q.ingame).trim(); if (!n) throw new Error('Thiếu tên ingame');
+    if (roster.some(x => x !== r && x.Status !== 'LEFT' && logic.khoaDau(x.Ingame_Canonical) === logic.khoaDau(n))) throw new Error('Tên đã có người khác dùng');
+    if (n !== r.Ingame_Canonical) { p.Ingame_Canonical = n; p.Aliases = [r.Aliases, r.Ingame_Canonical].filter(String).join('|'); }
+  }
+  if (q.zalo != null) p.Zalo_Name = String(q.zalo).trim();
+  if (q.phai != null) p.Phai = String(q.phai).trim();
+  if (q.vaiTro != null) p.Vai_Tro = String(q.vaiTro).trim();
+  if (q.cap != null) p.Cap = String(q.cap).trim();
+  if (q.heSo != null) p.He_So = q.heSo === '' ? '' : logic.heSoHopLe(q.heSo);
+  if (typeof q.roiBang === 'boolean') p.Status = q.roiBang ? 'LEFT' : 'ACTIVE';
+  if (p.Ingame_Canonical || p.Zalo_Name != null) p.Discord_Raw = [r.STT, p.Ingame_Canonical || r.Ingame_Canonical].concat((p.Zalo_Name != null ? p.Zalo_Name : r.Zalo_Name) || []).join(' - ');
+
+  await dbio.suaThanhVien(q.guild, r.STT, p);
+
+  if (m !== Number(q.stt)) {
+    // Doi STT: neu so moi dang co nguoi (doiCho=true) thi hoan doi 2 doc; neu khong, chi doi ten doc + cap nhat tham chieu noi khac
+    if (chuCho) {
+      const tamA = await snapshotThanhVien(q.guild, Number(q.stt)), tamB = await snapshotThanhVien(q.guild, m);
+      await dbio.ghiThanhVien(q.guild, m, tamA);
+      await dbio.ghiThanhVien(q.guild, Number(q.stt), tamB);
+    } else {
+      const ban = await snapshotThanhVien(q.guild, Number(q.stt));
+      await dbio.ghiThanhVien(q.guild, m, ban);
+      await dbio.xoaThanhVien(q.guild, Number(q.stt));
+    }
+    for (const ten of ['cham_cong', 'kim', 'phat_luong']) {
+      await dbio.doiSttTrongCollection(q.guild, ten, Number(q.stt), m);
+      if (chuCho) await dbio.doiSttTrongCollection(q.guild, ten, m, Number(q.stt)); // hoan doi ca 2 chieu da xu ly o tren roi, tranh ghi de: bo qua neu da hoan doi
+    }
+  }
+  return { ok: true, stt: m };
+}
+async function snapshotThanhVien(guildId, stt) {
+  const d = await dbio.db().collection('guilds').doc(guildId).collection('thanh_vien').doc(String(stt)).get();
+  return d.exists ? d.data() : null;
+}
+
+/* ----- Vai tro ----- */
+async function dsVaiTro(guildId) {
+  const [heSo, cfg, roster] = await Promise.all([layHeSoCong(guildId), dbio.cauHinh(guildId), dbio.layRoster(guildId)]);
+  const hs = {};
+  heSo.filter(h => h.Loai === 'VAI_TRO' && logic.bat(h.Active)).forEach(h => { hs[String(h.Khoa).toLowerCase()] = Number(h.He_So); });
+  const macDinh = 'BQT|Soái|Spy|Buff|Spy & Buff|Thư ký';
+  const L = String(cfg.Vai_Tro_DS == null ? macDinh : cfg.Vai_Tro_DS).split('|').concat(roster.map(r => r.Vai_Tro)).map(logic.sachVaiTro).filter(String);
+  return L.filter((x, i) => L.findIndex(y => y.toLowerCase() === x.toLowerCase()) === i).map(x => ({ ten: x, heSo: hs[x.toLowerCase()] || '' }));
+}
+async function layHeSoCong(guildId) {
+  const snap = await dbio.db().collection('guilds').doc(guildId).collection('he_so_cong').get();
+  return snap.docs.map(d => Object.assign({ _id: d.id }, d.data()));
+}
+async function themVaiTro(q) {
+  const ten = logic.sachVaiTro(q.ten), hs = q.heSo == null || String(q.heSo).trim() === '' ? 0 : logic.heSoHopLe(q.heSo);
+  if (!ten) throw new Error('Thiếu tên vai trò');
+  const cu = await dsVaiTro(q.guild);
+  const t = (cu.find(x => x.ten.toLowerCase() === ten.toLowerCase()) || { ten }).ten;
+  if (!cu.some(x => x.ten === t)) await dbio.datCauHinh(q.guild, 'Vai_Tro_DS', cu.map(x => x.ten).concat(t).join('|'));
+  if (hs) {
+    const heSo = await layHeSoCong(q.guild), h = heSo.find(x => x.Loai === 'VAI_TRO' && String(x.Khoa).toLowerCase() === t.toLowerCase());
+    const col = dbio.db().collection('guilds').doc(q.guild).collection('he_so_cong');
+    if (h) await col.doc(h._id).set({ He_So: hs, Active: true }, { merge: true });
+    else await col.doc().set({ Loai: 'VAI_TRO', Khoa: t, He_So: hs, Active: true });
+  }
+  return { ok: true, ten: t, vaiTro: await dsVaiTro(q.guild) };
+}
+async function suaVaiTro(q) {
+  const cu = logic.sachVaiTro(q.cu), moi = logic.sachVaiTro(q.moi);
+  if (!cu || !moi) throw new Error('Thiếu tên vai trò');
+  const hs = q.heSo == null || String(q.heSo).trim() === '' ? 0 : logic.heSoHopLe(q.heSo);
+  const ds = await dsVaiTro(q.guild);
+  if (!ds.some(x => x.ten.toLowerCase() === cu.toLowerCase())) throw new Error('Không có vai trò này');
+  if (cu.toLowerCase() !== moi.toLowerCase() && ds.some(x => x.ten.toLowerCase() === moi.toLowerCase())) throw new Error('Tên vai trò mới đã có');
+  await dbio.datCauHinh(q.guild, 'Vai_Tro_DS', ds.map(x => x.ten.toLowerCase() === cu.toLowerCase() ? moi : x.ten).join('|'));
+  if (cu.toLowerCase() !== moi.toLowerCase()) {
+    const roster = await dbio.layRoster(q.guild);
+    for (const r of roster.filter(r => String(r.Vai_Tro).toLowerCase() === cu.toLowerCase())) await dbio.suaThanhVien(q.guild, r.STT, { Vai_Tro: moi });
+  }
+  const heSo = await layHeSoCong(q.guild), h = heSo.find(x => x.Loai === 'VAI_TRO' && String(x.Khoa).toLowerCase() === cu.toLowerCase());
+  const col = dbio.db().collection('guilds').doc(q.guild).collection('he_so_cong');
+  if (h) await col.doc(h._id).set(Object.assign({ Khoa: moi }, hs ? { He_So: hs, Active: true } : {}), { merge: true });
+  else if (hs) await col.doc().set({ Loai: 'VAI_TRO', Khoa: moi, He_So: hs, Active: true });
+  return { ok: true, vaiTro: await dsVaiTro(q.guild) };
+}
+async function xoaVaiTro(q) {
+  const ten = logic.sachVaiTro(q.ten); if (!ten) throw new Error('Thiếu tên vai trò');
+  const ds = await dsVaiTro(q.guild);
+  await dbio.datCauHinh(q.guild, 'Vai_Tro_DS', ds.filter(x => x.ten.toLowerCase() !== ten.toLowerCase()).map(x => x.ten).join('|'));
+  const roster = await dbio.layRoster(q.guild);
+  for (const r of roster.filter(r => String(r.Vai_Tro).toLowerCase() === ten.toLowerCase())) await dbio.suaThanhVien(q.guild, r.STT, { Vai_Tro: '' });
+  const heSo = await layHeSoCong(q.guild), h = heSo.find(x => x.Loai === 'VAI_TRO' && String(x.Khoa).toLowerCase() === ten.toLowerCase());
+  if (h) await dbio.db().collection('guilds').doc(q.guild).collection('he_so_cong').doc(h._id).set({ Active: false }, { merge: true });
+  return { ok: true, vaiTro: await dsVaiTro(q.guild) };
+}
+
+module.exports = { sinhMa, dsThanhVien, themTV, napDanhSach, xoaDanhSach, suaTV, dsVaiTro, themVaiTro, suaVaiTro, xoaVaiTro };
