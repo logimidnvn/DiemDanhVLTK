@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><title>Setup Firebase - Diem danh VLTK</title>
+<style>body{font-family:system-ui,sans-serif;background:#10152a;color:#f1f3fb;padding:16px;max-width:720px;margin:auto}
+input,textarea{width:100%;box-sizing:border-box;font-size:15px;padding:8px;border-radius:6px;border:1px solid #3a4270;background:#1b2240;color:#f1f3fb;margin:4px 0 12px}
+textarea{height:90px;font-family:monospace;font-size:12px}
+label{font-size:14px;color:#a9b2da}
+button{font-size:16px;padding:10px 16px;border-radius:8px;border:none;background:#2540c4;color:#fff;margin:6px 6px 6px 0;cursor:pointer}
+button:disabled{opacity:.4}
+pre{white-space:pre-wrap;word-break:break-word;background:#1b2240;padding:10px;border-radius:8px;font-size:13px;max-height:60vh;overflow:auto}
+h1{font-size:18px}
+fieldset{border:1px solid #3a4270;border-radius:8px;margin-bottom:12px}
+</style></head>
+<body>
+<h1>Thiet lap du lieu Firebase - Diem danh VLTK (chi chay 1 lan)</h1>
+<p style="font-size:13px;color:#a9b2da">Trang nay khong luu san mat khau hay danh sach thanh vien nao. Ban tu nhap/dan truoc khi bam chay.</p>
+
+<fieldset><legend>Tai khoan CHU</legend>
+<label>Dia chi API (BASE)</label>
+<input id="base" value="https://asia-southeast1-diemdanhvltk-909a8.cloudfunctions.net">
+<label>Username</label>
+<input id="user" placeholder="vd: long">
+<label>Mat khau</label>
+<input id="pass" type="password" placeholder="mat khau CHU">
+</fieldset>
+
+<fieldset><legend>Danh sach thanh vien (dan JSON mang, dang [{"stt":1,"ingame":"...","zalo":"...","heSo":"1","phai":"...","cap":"..."}, ...])</legend>
+<label>Ten bang hoi 1</label>
+<input id="ten1" value="Bang Khong Thich">
+<label>Danh sach bang hoi 1 (JSON)</label>
+<textarea id="list1" placeholder="Dan JSON danh sach bang 1 vao day"></textarea>
+<label>Ten bang hoi 2</label>
+<input id="ten2" value="Bang Thich">
+<label>Danh sach bang hoi 2 (JSON)</label>
+<textarea id="list2" placeholder="Dan JSON danh sach bang 2 vao day"></textarea>
+</fieldset>
+
+<button id="run1">Buoc 1: Tao tai khoan CHU + 2 bang hoi + xem truoc danh sach</button>
+<button id="run2" disabled>Buoc 2: Xac nhan ghi 2 danh sach vao Firestore</button>
+<pre id="log">San sang.</pre>
+<script>
+const logEl = document.getElementById('log');
+const log = (x) => { logEl.textContent += '\n' + (typeof x === 'string' ? x : JSON.stringify(x, null, 1)); logEl.scrollTop = logEl.scrollHeight; };
+async function call(base, fn, body) {
+  const r = await fetch(base + '/' + fn, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const t = await r.text();
+  try { return JSON.parse(t); } catch (e) { throw new Error('Khong parse duoc JSON tu ' + fn + ': ' + t.slice(0, 300)); }
+}
+let G1 = null, G2 = null;
+document.getElementById('run1').onclick = async () => {
+  const BASE = document.getElementById('base').value.trim().replace(/\/$/, '');
+  const USER = document.getElementById('user').value.trim();
+  const KEY = document.getElementById('pass').value;
+  const TEN1 = document.getElementById('ten1').value.trim();
+  const TEN2 = document.getElementById('ten2').value.trim();
+  let BKT, BT;
+  try { BKT = JSON.parse(document.getElementById('list1').value); } catch (e) { alert('Danh sach bang 1 khong phai JSON hop le: ' + e.message); return; }
+  try { BT = JSON.parse(document.getElementById('list2').value); } catch (e) { alert('Danh sach bang 2 khong phai JSON hop le: ' + e.message); return; }
+  if (!USER || !KEY) { alert('Thieu username/mat khau'); return; }
+
+  document.getElementById('run1').disabled = true;
+  logEl.textContent = 'Dang chay buoc 1...';
+  try {
+    const chu = await call(BASE, 'khoiTaoChu', { user: USER, matKhau: KEY, ten: USER });
+    log({ buoc: 'khoiTaoChu', ket_qua: chu });
+  } catch (e) { log({ buoc: 'khoiTaoChu', loi: e.message }); }
+
+  const g1 = await call(BASE, 'api', { action: 'themBang', user: USER, key: KEY, ten: TEN1 });
+  log({ buoc: 'tao ' + TEN1, ket_qua: g1 });
+  const g2 = await call(BASE, 'api', { action: 'themBang', user: USER, key: KEY, ten: TEN2 });
+  log({ buoc: 'tao ' + TEN2, ket_qua: g2 });
+  G1 = g1.id; G2 = g2.id;
+  if (!G1 || !G2) {
+    const ds = await call(BASE, 'api', { action: 'dsBang', user: USER, key: KEY });
+    log({ buoc: 'doc lai ds bang (vi tao bang bi loi/trung)', ket_qua: ds });
+    const f1 = (ds.ds || []).find(b => b.ten === TEN1);
+    const f2 = (ds.ds || []).find(b => b.ten === TEN2);
+    if (f1) G1 = f1.id; if (f2) G2 = f2.id;
+  }
+  log('G1 id = ' + G1 + ' , G2 id = ' + G2);
+
+  const prev1 = await call(BASE, 'api', { action: 'napDanhSach', user: USER, key: KEY, guild: G1, list: BKT, xacNhan: false });
+  log({ buoc: 'xem truoc ' + TEN1 + ' (' + BKT.length + ' dong gui len)', ok: prev1.ok, loi: prev1.loi, tom_tat: prev1.list ? { moi: (prev1.list.moi || []).length, capNhat: (prev1.list.capNhat || []).length, doiStt: (prev1.list.doiStt || []).length } : null });
+
+  const prev2 = await call(BASE, 'api', { action: 'napDanhSach', user: USER, key: KEY, guild: G2, list: BT, xacNhan: false });
+  log({ buoc: 'xem truoc ' + TEN2 + ' (' + BT.length + ' dong gui len)', ok: prev2.ok, loi: prev2.loi, tom_tat: prev2.list ? { moi: (prev2.list.moi || []).length, capNhat: (prev2.list.capNhat || []).length, doiStt: (prev2.list.doiStt || []).length } : null });
+
+  window.__BKT = BKT; window.__BT = BT; window.__BASE = BASE; window.__USER = USER; window.__KEY = KEY;
+
+  if (G1 && G2 && !(prev1.loi || []).length && !(prev2.loi || []).length) {
+    document.getElementById('run2').disabled = false;
+    log('=> KHONG CO LOI. Co the bam Buoc 2 de ghi that.');
+  } else {
+    log('=> CO LOI HOAC THIEU GUILD ID, kiem tra lai truoc khi ghi that.');
+    document.getElementById('run1').disabled = false;
+  }
+};
+document.getElementById('run2').onclick = async () => {
+  document.getElementById('run2').disabled = true;
+  const BASE = window.__BASE, USER = window.__USER, KEY = window.__KEY;
+  const w1 = await call(BASE, 'api', { action: 'napDanhSach', user: USER, key: KEY, guild: G1, list: window.__BKT, xacNhan: true });
+  log({ buoc: 'GHI THAT bang 1', ket_qua: w1 });
+  const w2 = await call(BASE, 'api', { action: 'napDanhSach', user: USER, key: KEY, guild: G2, list: window.__BT, xacNhan: true });
+  log({ buoc: 'GHI THAT bang 2', ket_qua: w2 });
+  log('=> HOAN TAT.');
+};
+</script>
+</body></html>
