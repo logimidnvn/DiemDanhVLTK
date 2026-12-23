@@ -1,4 +1,7 @@
+const { setGlobalOptions } = require("firebase-functions/v2");
 const { onRequest: onRequestGoc } = require("firebase-functions/v2/https");
+// Dat vung chay cung khu vuc voi Firestore (asia-southeast1) de giam do tre, thay vi mac dinh us-central1
+setGlobalOptions({ region: "asia-southeast1" });
 const { initializeApp } = require("firebase-admin/app");
 const { getFirestore } = require("firebase-admin/firestore");
 const { chamBangTay, xoaCongHD, suaCong, duyet, congTen } = require("./cham_cong");
