@@ -20,6 +20,13 @@ const HANH_DONG = {
   themBang: { goi: (u, q) => bang.taoBangHoi(u, q) },
   suaBang: { goi: (u, q) => bang.suaBangHoi(u, q) },
 
+  dsUser: { goi: (u) => auth.dsUser(u) },
+  taoUser: { goi: (u, q) => auth.taoUser(u, q) },
+  suaUser: { goi: (u, q) => auth.suaUser(u, q) },
+  doiTen: { goi: (u, q) => auth.doiTenCuaToi(u, q) },
+  doiMatKhau: { goi: (u, q) => auth.doiMatKhauCuaToi(u, q) },
+  datLaiTatCaMK: { goi: (u) => auth.datLaiTatCaMK(u) },
+
   xem: { quyen: 'xem', goi: (u, q) => trangchu.xem(q.guild, q.date) },
   xemThang: { quyen: 'xemThang', goi: (u, q) => trangchu.xemThang(q.guild, q.thang) },
 
