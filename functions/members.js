@@ -231,4 +231,12 @@ async function xoaVaiTro(q) {
   return { ok: true, vaiTro: await dsVaiTro(q.guild) };
 }
 
-module.exports = { sinhMa, dsThanhVien, themTV, napDanhSach, xoaDanhSach, suaTV, dsVaiTro, themVaiTro, suaVaiTro, xoaVaiTro };
+/** Cap/cap lai 1 ma kich hoat cho 1 nguoi (port cua capMa, man hinh Danh sach thanh vien). q: { guild, stt, reset? } */
+async function capMa(q) {
+  if (!q.stt) throw new Error('Thiếu stt');
+  const out = await sinhMa(q.guild, q.stt, q.reset !== false);
+  if (!out.length) throw new Error('Không tạo được mã (có thể STT đã rời bang)');
+  return { ok: true, stt: out[0].stt, ma: out[0].code };
+}
+
+module.exports = { sinhMa, dsThanhVien, themTV, napDanhSach, xoaDanhSach, suaTV, dsVaiTro, themVaiTro, suaVaiTro, xoaVaiTro, capMa };

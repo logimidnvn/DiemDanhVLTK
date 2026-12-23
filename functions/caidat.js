@@ -1,7 +1,10 @@
 // Cai dat cau_hinh cua 1 bang: cong thuc luong (Cach_Chia va cac cong tac bat/tat),
 // va thu tu ten trong anh cham cong Discord (Thu_Tu_Ten_Anh). Doc/ghi doc 'guilds/{g}/cau_hinh/config'.
 'use strict';
+const logic = require('./logic_thuan');
 const dbio = require('./db');
+const payroll = require('./payroll');
+const { xemLuongTuan } = require('./luong');
 
 const CACH_CHIA_HOP_LE = ['TONG', 'THEO_LOAI'];
 const THU_TU_TEN_HOP_LE = ['INGAME_ZALO', 'ZALO_INGAME'];
@@ -48,4 +51,55 @@ async function doiThuTuAnh(q) {
   return { ok: true };
 }
 
-module.exports = { xemCongThuc, doiCongThuc, caiLuong, xemThuTuAnh, doiThuTuAnh };
+/** Luu toan bo moc thuong cong (xoa het moc cu, ghi lai danh sach moi) - port cua luuMoc.
+ * q: { guild, mocs: [[nguong, congThuong], ...] } */
+async function luuMoc(q) {
+  const mocs = (q.mocs || [])
+    .map(m => [Number(String(m[0]).replace(',', '.')), Number(String(m[1]).replace(',', '.'))])
+    .filter(m => m[0] > 0 && m[1] > 0);
+  const col = dbio.db().collection('guilds').doc(q.guild).collection('muc_thuong');
+  const old = await col.get();
+  const batch = dbio.db().batch();
+  old.docs.forEach(d => batch.delete(d.ref));
+  mocs.forEach(m => batch.set(col.doc(), { Nguong_Cong: m[0], Cong_Thuong: m[1], Active: true }));
+  await batch.commit();
+  return { ok: true };
+}
+
+/** Xem cach tinh luong chi tiet + 1 vi du thuc te (man hinh Cai dat > Cách tính lương). q: { guild, date } */
+async function xemCachTinh(q) {
+  const [cfg, mocsSnap, roster] = await Promise.all([
+    dbio.cauHinh(q.guild),
+    dbio.db().collection('guilds').doc(q.guild).collection('muc_thuong').get(),
+    dbio.layRoster(q.guild)
+  ]);
+  const mocs = mocsSnap.docs.map(d => d.data()).filter(m => m.Active !== false)
+    .map(m => [Number(m.Nguong_Cong) || 0, Number(m.Cong_Thuong) || 0]).sort((a, b) => a[0] - b[0]);
+
+  let tuan = null, viDu = null;
+  if (q.date) {
+    const week = logic.tuanCua(q.date, 'END');
+    const daChot = await payroll.daKhoaTuan(q.guild, week.sheet);
+    const chot = daChot ? await dbio.layTuanChot(q.guild, week.sheet) : null;
+    const info = (daChot && chot && chot.payroll) ? chot.payroll : await xemLuongTuan(q.guild, week.sheet);
+    if (info.on) {
+      tuan = info.theoLoai
+        ? { cach: 'THEO_LOAI', vao: info.vao, nhom: (info.loai || []).map((ma, i) => ({ ma, ten: ((info.dsLoai || []).find(d => d.ma === ma) || {}).ten || ma, cong: (info.congLoai || [])[i] || 0, gia: (info.gia || [])[i] || 0 })) }
+        : { cach: 'TONG', conLai: (info.tong || {}).conLai || 0, tongCong: info.sumCong || 0, donGia: (info.tong || {}).donGia || 0 };
+      const mau = (info.rows || []).slice().sort((a, b) => b.tong - a.tong)[0];
+      if (mau) {
+        const r = roster.find(x => Number(x.STT) === mau.stt);
+        viDu = Object.assign({ ten: r ? r.Ingame_Canonical : 'STT ' + mau.stt, loai: info.loai || [] }, mau);
+      }
+    }
+  }
+
+  return {
+    ok: true, Tinh_Luong: logic.bat(cfg.Tinh_Luong), Cach_Chia: cfg.Cach_Chia || 'TONG',
+    Bonus_Multiply_By_Factor: logic.bat(cfg.Bonus_Multiply_By_Factor),
+    Chi_Tiet_Nhan_He_So: (cfg.Chi_Tiet_Nhan_He_So == null || cfg.Chi_Tiet_Nhan_He_So === '') ? true : logic.bat(cfg.Chi_Tiet_Nhan_He_So),
+    Thuong_Tru_Quy: logic.bat(cfg.Thuong_Tru_Quy), mocs, tuan, viDu
+  };
+}
+
+module.exports = { xemCongThuc, doiCongThuc, caiLuong, xemThuTuAnh, doiThuTuAnh, luuMoc, xemCachTinh };

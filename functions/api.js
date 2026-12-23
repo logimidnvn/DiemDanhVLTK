@@ -14,6 +14,10 @@ const trangchu = require('./trangchu');
 const caidat = require('./caidat');
 const khaosat = require('./khaosat');
 const zalo = require('./zalo');
+const { themLich, suaLich } = require('./lich');
+const { themKim, tatKim, themThuong } = require('./thu_chi');
+const thongbao = require('./thongbao');
+const lichGui = require('./lichgui');
 
 /** Nhung action da port xong. moi muc: { quyen?: ten quyen trong auth.QUYEN (bo qua = khong kiem tra theo bang),
  * can: 'q'|'guild'|'guildWeek'|'none', goi: async (nguoiGoi, q) => ket qua } */
@@ -77,7 +81,28 @@ const HANH_DONG = {
   luuMau: { quyen: 'luuMau', goi: (u, q) => mauTin.luuMau(q) },
 
   guiThongBao: { quyen: 'guiThongBao', goi: (u, q) => zalo.guiThongBao(q, u.ten || u.id) },
-  dsThongBao: { quyen: 'dsThongBao', goi: (u, q) => zalo.dsThongBao(q) }
+  dsThongBao: { quyen: 'dsThongBao', goi: (u, q) => zalo.dsThongBao(q) },
+
+  themLich: { quyen: 'themLich', goi: (u, q) => themLich(q) },
+  suaLich: { quyen: 'suaLich', goi: (u, q) => suaLich(q) },
+
+  themKim: { quyen: 'themKim', goi: (u, q) => themKim(q, u.ten || u.id) },
+  tatKim: { quyen: 'tatKim', goi: (u, q) => tatKim(q) },
+  themThuong: { quyen: 'themThuong', goi: (u, q) => themThuong(q, u.ten || u.id) },
+  luuMoc: { quyen: 'luuMoc', goi: (u, q) => caidat.luuMoc(q) },
+  xemCachTinh: { quyen: 'xemCachTinh', goi: (u, q) => caidat.xemCachTinh(q) },
+
+  capMa: { quyen: 'capMa', goi: (u, q) => members.capMa(q) },
+
+  xemThuMau: { quyen: 'xemThuMau', goi: (u, q) => thongbao.xemThuMau(q) },
+  guiNgay: { quyen: 'guiNgay', goi: (u, q) => thongbao.guiNgay(q, u.ten || u.id) },
+  guiTinGiu: { quyen: 'guiTinGiu', goi: (u, q) => thongbao.guiTinGiu(q, u.ten || u.id) },
+  guiLaiLoi: { quyen: 'guiLaiLoi', goi: (u, q) => thongbao.guiLaiLoi(q, u.ten || u.id) },
+
+  dsLichGui: { quyen: 'dsLichGui', goi: (u, q) => lichGui.dsLichGui(q) },
+  luuLichGui: { quyen: 'luuLichGui', goi: (u, q) => lichGui.luuLichGui(q) },
+  tatLichGui: { quyen: 'tatLichGui', goi: (u, q) => lichGui.tatLichGui(q) },
+  xoaLichGui: { quyen: 'xoaLichGui', goi: (u, q) => lichGui.xoaLichGui(q) }
 };
 
 /** Doc body JSON cho du frontend khong gui dung header Content-Type: application/json

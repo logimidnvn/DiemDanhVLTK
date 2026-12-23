@@ -14,6 +14,9 @@ const auth = require("./auth");
 const bang = require("./bang");
 const api = require("./api");
 const zalo = require("./zalo");
+const dbio = require("./db");
+const logic = require("./logic_thuan");
+const thongbao = require("./thongbao");
 
 initializeApp();
 const db = getFirestore();
@@ -457,6 +460,40 @@ exports.zaloRelay = onRequest(async (req, res) => {
     res.json({ ok: false, code: "LOI", message: String(e.message) });
   }
 }, { secrets: ["ZALO_BOT_TOKEN", "RELAY_SECRET"] });
+
+// Gui tin Zalo tu dong theo lich da cai (guilds/{g}/lich_gui): chay moi 15 phut, kiem tra cac lich dang bat
+// khop dung thu + khung gio hien tai (gio Viet Nam), gui 1 lan/tuan cho moi lich (danh dau Last_Sent_Week de
+// tranh gui trung neu ham chay lai trong cung khung gio). Khong chan tien trinh neu 1 bang/1 lich bi loi.
+exports.guiTinTheoLich = onSchedule({ schedule: "every 15 minutes", timeZone: "Asia/Ho_Chi_Minh", secrets: ["ZALO_BOT_TOKEN"] }, async () => {
+  const now = new Date();
+  const vn = new Date(now.getTime() + 7 * 3600 * 1000); // quy doi gio UTC -> gio VN (UTC+7), dung cac ham getUTC* ben duoi
+  const thu = vn.getUTCDay() === 0 ? 8 : vn.getUTCDay() + 1; // 2..8, cung quy uoc voi logic.thuCua
+  const hh = vn.getUTCHours(), mm = vn.getUTCMinutes();
+  const homNay = vn.toISOString().slice(0, 10);
+  const week = logic.tuanCua(homNay, "END").sheet;
+
+  const guilds = await dbio.dsBangActive();
+  for (const g of guilds) {
+    try {
+      const snap = await dbio.db().collection("guilds").doc(g).collection("lich_gui")
+        .where("Active", "==", true).where("Thu", "==", thu).get();
+      for (const d of snap.docs) {
+        const l = d.data();
+        if (l.Last_Sent_Week === week) continue;
+        const [gh, gm] = String(l.Gio || "00:00").split(":").map(Number);
+        if (gh !== hh || Math.abs(mm - (gm || 0)) > 7) continue; // trong khoang +-7 phut quanh gio da cai
+        await d.ref.set({ Last_Sent_Week: week }, { merge: true }); // danh dau truoc de tranh goi 2 lan neu gui cham
+        try {
+          await thongbao.guiNgay({ guild: g, kind: l.Loai, week }, "he_thong");
+        } catch (e) {
+          console.error("[guiTinTheoLich] loi gui", g, l.Loai, e && e.message);
+        }
+      }
+    } catch (e) {
+      console.error("[guiTinTheoLich] loi bang", g, e && e.message);
+    }
+  }
+});
 
 // Giu "am" ham dispatcher 'api' (gui 1 request vo hai moi 5 phut) de tranh cold-start lam cham trang,
 // khong can tra tien minInstances. Chay mien phi trong han muc Cloud Scheduler + Cloud Functions.
