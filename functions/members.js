@@ -33,7 +33,7 @@ async function dsThanhVien(guildId, week) {
   }
   const list = roster.sort((a, b) => a.STT - b.STT).map(r => ({
     stt: Number(r.STT), ingame: r.Ingame_Canonical, zalo: r.Zalo_Name, phai: r.Phai, vaiTro: r.Vai_Tro, heSo: r.He_So, cap: r.Cap,
-    aliases: r.Aliases, roiBang: r.Status === 'LEFT', daKetNoiZalo: !!r.Zalo_Chat_ID
+    aliases: r.Aliases, roiBang: r.Status === 'LEFT', daKetNoiZalo: !!r.Zalo_Chat_ID, ma: r.Activation_Code || ''
   }));
   const on = list.filter(x => !x.roiBang);
   const ketQua = { ok: true, list, tong: { thanhVien: on.length, ketNoi: on.filter(x => x.daKetNoiZalo).length } };
