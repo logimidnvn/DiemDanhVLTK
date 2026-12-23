@@ -228,15 +228,18 @@ function tinhLuong(o) {
 }
 function xuong2(x) { return Math.trunc(tron(tron(x, 6) * 100, 4)) / 100; } // làm tròn xuống 0,01 kim để không chi quá quỹ
 
-/** Mã stt_teningame_XXX; used = Set mã đã cấp ở cả hai bang */
-function taoMa(stt, ingame, used, rnd) {
-  const goc = stt + '_' + (khoa(ingame).slice(0, 24) || 'tv') + '_', con = [];
-  for (let i = 0; i < 1000; i++) { const c = goc + ('00' + i).slice(-3); if (!used.has(c)) con.push(c); }
-  if (!con.length) throw new Error('Hết mã cho ' + goc);
-  const c = con[Math.floor((rnd || Math.random)() * con.length)];
-  used.add(c); return c;
+/** Mã stt_teningame_tenzalo_bang_XXX (3 so ngau nhien, khong trung); used = Set ma da cap o tat ca cac bang.
+ * zalo/guildId co the rong - van ra ma hop le (fallback 'x'). */
+function taoMa(stt, ingame, zalo, guildId, used, rnd) {
+  const phan = s => (khoa(s).slice(0, 24) || 'x');
+  const goc = stt + '_' + phan(ingame) + '_' + phan(zalo) + '_' + phan(guildId) + '_';
+  for (let i = 0; i < 2000; i++) {
+    const c = goc + String(Math.floor((rnd || Math.random)() * 1000)).padStart(3, '0');
+    if (!used.has(c)) { used.add(c); return c; }
+  }
+  throw new Error('Hết mã cho ' + goc);
 }
-const RE_MA = /^\d{1,4}_[a-z0-9]{1,24}_\d{3}$/;
+const RE_MA = /^\d{1,4}_[a-z0-9]{1,24}_[a-z0-9]{1,24}_[a-z0-9]{1,24}_\d{3}$/;
 
 const TEN_TIN = { CONG4: 'Tin công Thứ 4', CONG7: 'Tin công Chủ nhật', LUONG: 'Phiếu lương' };
 function ngayNgan(d) { return d.slice(8) + '/' + d.slice(5, 7); }
@@ -255,7 +258,7 @@ const MAU_GOC = {
   CONG4: 'CHỐT CÔNG THỨ 2, 3, 4\n' + DAU_TIN + 'TỔNG: {Công T2-T4} CÔNG\n\n{Chi tiết T2-T4}\n\nThiếu công thì nhắn admin.',
   CONG7: 'CHỐT CÔNG TUẦN {Tuần}\n' + DAU_TIN + 'TỔNG: {Số công} CÔNG\n{Câu thưởng công}\n\n{Công từng loại}\n\nThiếu công thì nhắn admin\ntrước {Giờ gửi lương} hôm nay.',
   LUONG: 'PHIẾU LƯƠNG TUẦN {Tuần}\n' + DAU_TIN + 'TỔNG NHẬN: {Tổng nhận} KIM\n- Lương: {Lương}\n- Thưởng kim: {Thưởng kim}\n\nCÔNG: {Số công}, hệ số {Hệ số}\n{Câu thưởng công}\n\nCÁCH TÍNH\n{Cách tính}',
-  NOI: 'CHÀO ANH EM BANG {Bang},\nTừ tuần này công và lương\ngửi qua Zalo Bot của bang.\n\nCÁCH NỐI (làm 1 lần)\n1. Mở Zalo, tìm Bot của bang\n2. Gửi đúng mã của mình,\nví dụ: 1_longkiem_482\n3. Bot trả lời là xong\n\nMã của ai người đó dùng.\nChưa có mã thì nhắn thư ký.'
+  NOI: 'CHÀO ANH EM BANG {Bang},\nTừ tuần này công và lương\ngửi qua Zalo Bot của bang.\n\nCÁCH NỐI (làm 1 lần)\n1. Mở Zalo, tìm Bot của bang\n2. Gửi đúng mã của mình,\nví dụ: 1_longkiem_zalo_bang_482\n3. Bot trả lời là xong\n\nMã của ai người đó dùng.\nChưa có mã thì nhắn thư ký.'
 };
 const MUC_CHUNG = ['Tên ingame', 'Tên Zalo', 'STT', 'Mã định danh', 'Bang', 'Tuần', 'Số công', 'Công từng loại', 'Thưởng công', 'Câu thưởng công', 'Hệ số', 'Tổng công', 'Giờ gửi lương'];
 const MUC = { CONG4: MUC_CHUNG.concat('Công T2-T4', 'Chi tiết T2-T4'), CONG7: MUC_CHUNG.concat('Công T2-T4'), LUONG: MUC_CHUNG.concat('Tổng nhận', 'Lương', 'Thưởng kim', 'Cách tính'), NOI: ['Bang'] };

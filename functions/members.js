@@ -3,7 +3,8 @@
 const logic = require('./logic_thuan');
 const dbio = require('./db');
 
-/** Sinh ma kich hoat cho nguoi chua co trong 1 bang (hoac 1 stt neu truyen vao + reset). Ma khong trung giua moi bang. */
+/** Sinh ma kich hoat cho nguoi chua co trong 1 bang (hoac 1 stt neu truyen vao + reset). Ma khong trung giua moi bang.
+ * Ma dang: stt_teningame_tenzalo_bang_XXX (xem logic.taoMa). Khong truyen stt -> cap cho TAT CA ai dang thieu ma trong bang. */
 async function sinhMa(guildId, stt, reset) {
   const used = new Set();
   const snap = await dbio.db().collectionGroup('thanh_vien').get();
@@ -13,7 +14,7 @@ async function sinhMa(guildId, stt, reset) {
   const out = [];
   for (const r of roster.filter(r => r.Status !== 'LEFT' && (stt ? Number(r.STT) === Number(stt) : true))) {
     if (r.Activation_Code && !(stt && reset)) continue;
-    const c = logic.taoMa(r.STT, r.Ingame_Canonical, used);
+    const c = logic.taoMa(r.STT, r.Ingame_Canonical, r.Zalo_Name, guildId, used);
     await dbio.suaThanhVien(guildId, r.STT, { Activation_Code: c, Zalo_User_ID: '', Zalo_Chat_ID: '', Activated_At: '' });
     out.push({ stt: r.STT, code: c });
   }
@@ -21,9 +22,15 @@ async function sinhMa(guildId, stt, reset) {
 }
 
 /** Danh sach thanh vien de hien thi. Co truyen q.week -> ghep them kim (tongKim tuan do) + daPhat (theo STT),
- * dung cho man hinh Phat luong (port cua dsThanhVien cu, ban day du co doc tien luong tuan). */
+ * dung cho man hinh Phat luong (port cua dsThanhVien cu, ban day du co doc tien luong tuan).
+ * Tu bo sung ma kich hoat cho ai con thieu moi lan xem danh sach (vd danh sach cu duoc migrate sang Firestore
+ * ma chua tung qua themTV/napDanhSach nen chua co Activation_Code) - khong anh huong ma da cap san. */
 async function dsThanhVien(guildId, week) {
-  const roster = await dbio.layRoster(guildId);
+  let roster = await dbio.layRoster(guildId);
+  if (roster.some(r => r.Status !== 'LEFT' && !r.Activation_Code)) {
+    await sinhMa(guildId);
+    roster = await dbio.layRoster(guildId);
+  }
   const list = roster.sort((a, b) => a.STT - b.STT).map(r => ({
     stt: Number(r.STT), ingame: r.Ingame_Canonical, zalo: r.Zalo_Name, phai: r.Phai, vaiTro: r.Vai_Tro, heSo: r.He_So, cap: r.Cap,
     aliases: r.Aliases, roiBang: r.Status === 'LEFT', daKetNoiZalo: !!r.Zalo_Chat_ID
@@ -231,9 +238,13 @@ async function xoaVaiTro(q) {
   return { ok: true, vaiTro: await dsVaiTro(q.guild) };
 }
 
-/** Cap/cap lai 1 ma kich hoat cho 1 nguoi (port cua capMa, man hinh Danh sach thanh vien). q: { guild, stt, reset? } */
+/** Cap/cap lai 1 ma kich hoat cho 1 nguoi (port cua capMa, man hinh Danh sach thanh vien).
+ * q.stt co: cap/reset ma cho dung 1 nguoi. q.stt khong co: cap ma cho TAT CA ai trong bang dang thieu ma (khong dong ma da co). */
 async function capMa(q) {
-  if (!q.stt) throw new Error('Thiếu stt');
+  if (!q.stt) {
+    const out = await sinhMa(q.guild);
+    return { ok: true, soLuong: out.length, list: out };
+  }
   const out = await sinhMa(q.guild, q.stt, q.reset !== false);
   if (!out.length) throw new Error('Không tạo được mã (có thể STT đã rời bang)');
   return { ok: true, stt: out[0].stt, ma: out[0].code };
