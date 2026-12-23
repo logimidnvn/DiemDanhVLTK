@@ -42,7 +42,8 @@ async function xemLuongTuan(guildId, week) {
 
   const ketQua = logic.tinhLuong({ members, loai: loaiDanhSach, heSo, rules, kim, cfg, week });
   // Danh sach kim rieng cua dung tuan nay, kem Kim_ID de FE go duoc (nut "Go" trong man hinh Luong).
-  const kimTuan = kim.filter(k => k.Week_Sheet === week).map(k => Object.assign({ Kim_ID: k._id }, k));
+  // Loai bo khoan da Go (Active=false) khoi danh sach hien thi - khong thi FE van hien khoan da go nhu dang con.
+  const kimTuan = kim.filter(k => k.Week_Sheet === week && k.Active !== false).map(k => Object.assign({ Kim_ID: k._id }, k));
   // dsLoai: {ma, ten} cho FE hien thi ten loai cong (vd dropdown chon loai hoat dong, nhom quy thuong...).
   const dsLoai = loaiDanhSach.map(ma => ({ ma, ten: cfg['Ten_Loai_' + ma] || ma }));
   return Object.assign({}, ketQua, { loai: loaiDanhSach, dsLoai, kim: kimTuan });
