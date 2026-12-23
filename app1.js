@@ -33,6 +33,9 @@ function hoi(tieu, than, nut = 'Lưu', loai = 'main') {
     const f = dlg.querySelector('form'); let kq = null;
     f.onsubmit = e => { if (e.submitter && e.submitter.value) kq = { ...Object.fromEntries(new FormData(f)), _nut: e.submitter.value }; };
     dlg.onclose = () => { dlg.onclose = null; dlg.innerHTML = ''; ok(kq); }; dlg.showModal();
+    // Mac dinh trinh duyet se focus nut dau tien trong form khi mo dialog - voi bo cuc "tren" do la nut Huy,
+    // khien no bi vien cam (focus-visible) ngay khi vua mo, nhin nhu loi. Chuyen focus sang o nhap dau tien thay vao do.
+    if (tren) { const o1 = f.querySelector('input, textarea, select'); if (o1) o1.focus({ preventScroll: true }); }
   });
 }
 function tam(tieu, phu, than, khiDong) {
@@ -103,7 +106,7 @@ function veTuan(x) {
   if (!x.daChot && cho.length && !tat.some(k => k.e.Event_ID === S.ev && k.st === 'cho')) S.ev = cho[0].e.Event_ID;
   const c = cho.find(k => k.e.Event_ID === S.ev);
   return ['Tuần ' + ngan(x.week.start) + ' đến ' + ngan(x.week.end) + '. Đã chấm ' + xong + ' trên ' + dc.length + '.', h`${boLoc()}<div class="box" style="padding:12px"><div class="luoi" style="grid-template-columns:repeat(${ng.length || 1},minmax(0,1fr))">${ng.map(v => h`<div><span class="d ${v.d === homNay() ? 'nay' : ''}"><b>${tThu(thu(v.d))}</b>${+v.d.slice(8)}</span>${v.k.map(k => h`<button class="o ${lop(k.e.Loai)} ${k.st === 'xong' ? 'd' : k.st === 'tat' ? 'xam' : k.st}" ${k.st === 'tat' ? new Raw('disabled') : new Raw(`data-a="toi" data-v="${v.d}" data-e="${k.e.Event_ID}"`)} aria-label="${tenHd(k.e)} ${thuDai(v.d)}: ${k.st === 'xong' ? k.n + ' người' : k.st === 'tat' ? 'đang tắt' : k.st === 'cho' ? 'chờ ảnh' : 'chưa tới giờ'}">${k.e.Ten_Hoat_Dong}${k.st === 'xong' ? h`<em>${k.n}</em>` : h`<span>${k.st === 'cho' ? 'chờ' : k.st === 'tat' ? 'tắt' : gio(k.e.Gio)}</span>`}</button>`)}</div>`)}</div></div>
-  <p class="sub">Ô đậm: đã chấm, ghi số người. Ô viền đỏ: chờ ảnh. Ô nhạt: chưa tới giờ. Chạm vào ô để mở hoạt động.</p>`, false, null, c && !x.daChot && h`<button class="btn main big" data-a="toi" data-v="${c.d}" data-e="${c.e.Event_ID}">Chấm ${tenHd(c.e)}, ${tThu(thu(c.d))} ${ngan(c.d)}</button>`];
+  <p class="sub">Ô đậm: đã chấm, ghi số người. Ô viền đỏ: chờ ảnh. Ô nhạt: chưa tới giờ. Chạm vào ô để mở hoạt động.`, false, null, c && !x.daChot && h`<button class="btn main big" data-a="toi" data-v="${c.d}" data-e="${c.e.Event_ID}">Chấm ${tenHd(c.e)}, ${tThu(thu(c.d))} ${ngan(c.d)}</button>`];
 }
 async function veThang() {
   const t = await goi('xemThang', { thang: homNay().slice(0, 7) }), kim = t.kim != null, m = (a, b) => h`<div><p class="sub">${a}</p><p style="font-size:22px;font-weight:800;line-height:1.25" class="num0">${b}</p></div>`, r0 = homNay();
