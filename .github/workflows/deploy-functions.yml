@@ -40,6 +40,15 @@ jobs:
         env:
           GOOGLE_APPLICATION_CREDENTIALS: /tmp/service-account.json
 
+      - name: Cho phep goi cong khai (allUsers) cho moi function
+        run: |
+          gcloud auth activate-service-account --key-file=/tmp/service-account.json --project=diemdanhvltk-909a8
+          for fn in $(gcloud functions list --project=diemdanhvltk-909a8 --regions=asia-southeast1 --format="value(name)"); do
+            gcloud functions add-invoker-policy-binding "$fn" \
+              --project=diemdanhvltk-909a8 --region=asia-southeast1 --gen2 \
+              --member=allUsers --quiet || true
+          done
+
       - name: Clean up credentials
         if: always()
         run: rm -f /tmp/service-account.json
