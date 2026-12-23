@@ -228,18 +228,19 @@ function tinhLuong(o) {
 }
 function xuong2(x) { return Math.trunc(tron(tron(x, 6) * 100, 4)) / 100; } // làm tròn xuống 0,01 kim để không chi quá quỹ
 
-/** Mã stt_teningame_tenzalo_bang_XXX (3 so ngau nhien, khong trung); used = Set ma da cap o tat ca cac bang.
- * zalo/guildId co the rong - van ra ma hop le (fallback 'x'). */
+/** Mã stt_teningame_tenzalo_XXX (3 so ngau nhien, khong trung); used = Set ma da cap o tat ca cac bang
+ * (khong can ghi them bang vao ma vi da chong trung qua Set used dung chung moi bang).
+ * zalo co the rong - van ra ma hop le (fallback 'x'). guildId van nhan vao de tuong thich loi goi cu nhung khong dung nua. */
 function taoMa(stt, ingame, zalo, guildId, used, rnd) {
   const phan = s => (khoa(s).slice(0, 24) || 'x');
-  const goc = stt + '_' + phan(ingame) + '_' + phan(zalo) + '_' + phan(guildId) + '_';
+  const goc = stt + '_' + phan(ingame) + '_' + phan(zalo) + '_';
   for (let i = 0; i < 2000; i++) {
     const c = goc + String(Math.floor((rnd || Math.random)() * 1000)).padStart(3, '0');
     if (!used.has(c)) { used.add(c); return c; }
   }
   throw new Error('Hết mã cho ' + goc);
 }
-const RE_MA = /^\d{1,4}_[a-z0-9]{1,24}_[a-z0-9]{1,24}_[a-z0-9]{1,24}_\d{3}$/;
+const RE_MA = /^\d{1,4}_[a-z0-9]{1,24}_[a-z0-9]{1,24}_\d{3}$/;
 
 const TEN_TIN = { CONG4: 'Tin công Thứ 4', CONG7: 'Tin công Chủ nhật', LUONG: 'Phiếu lương' };
 function ngayNgan(d) { return d.slice(8) + '/' + d.slice(5, 7); }
