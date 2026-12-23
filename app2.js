@@ -267,7 +267,7 @@ const MH = {
   bang: ['Quản lý bang', 4, veBang], tinh: ['Cách tính lương', 4, veTinh], huongdan: ['Hướng dẫn', 1, veHuongDan], gui: [ART ? 'Gửi tin qua Zalo' : 'Nối Zalo', 2, veGui],
   phatluong: ['Phát lương', 3, vePhatLuong], botzalo: ['Bot Zalo', 3, veBotZalo], lichgui: ['Lịch gửi', 3, veLichGui], thongbao: ['Thông báo', 1, veThongBao], thongbaols: ['Lịch sử thông báo', 1, veThongBaoLS], xoacong: ['Xoá công', 2, veXoaCong], ...MH_RIENG
 };
-const CHA = { kiemten: 'cham', mauds: 'botzalo', mau: 'mauds', make: 'ketnoi', thuong: 'luong', tongket: 'luong', khaosat: 'tv', lich: 'caidat', ketnoi: 'caidat', bang: 'caidat', user: 'caidat', tinh: 'caidat', viec: '', huongdan: '', gui: 'huongdan', phatluong: 'tv', lichgui: 'botzalo', thongbao: 'caidat', thongbaols: 'thongbao', xoacong: 'luong' };
+const CHA = { duyet: 'cham', kiemten: 'cham', mauds: 'botzalo', mau: 'mauds', make: 'ketnoi', thuong: 'luong', tongket: 'luong', khaosat: 'tv', lich: 'caidat', ketnoi: 'caidat', bang: 'caidat', user: 'caidat', tinh: 'caidat', viec: '', huongdan: '', gui: 'huongdan', phatluong: 'tv', lichgui: 'botzalo', thongbao: 'caidat', thongbaols: 'thongbao', xoacong: 'luong' };
 const trang = () => { const t = location.hash.slice(1); return MH[t] && cap() >= MH[t][1] ? t : cap() >= 2 ? 'cham' : 'luong'; };
 const den = t => { if (location.hash === '#' + t) ve(); else location.hash = t; };
 const choDuyet = () => S.viec.filter(v => v.guild === S.g && v.loai === 'DUYET_TEN').reduce((a, v) => a + v.soLuong, 0);
