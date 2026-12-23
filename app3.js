@@ -192,14 +192,14 @@ const A = {
     const t = S.tv.list.find(x => x.stt === +v), r = await hoi(t.ingame || 'Sửa STT ' + v, h`<div style="display:grid;grid-template-columns:92px 1fr;gap:10px">${o('sttMoi', 'STT', t.stt, 'inputmode="numeric" pattern="[0-9]{1,4}" required')}${o('ingame', 'Tên ingame', t.ingame, 'required')}</div><div class="g3">${o('zalo', 'Tên Zalo', t.zalo)}${o('phai', 'Môn phái', t.phai)}${o('cap', 'Cấp độ', t.cap, 'inputmode="numeric"')}</div>
     <fieldset class="vt"><legend>Vai trò</legend><div id="vtd">${chipVT(S.tv.vaiTro, t.vaiTro || '')}</div></fieldset><div id="vtm" class="vtm" hidden><div style="display:grid;grid-template-columns:1fr 92px;gap:8px">${o('vtTen', 'Tên vai trò mới', '', 'maxlength="30" autocomplete="off"')}${o('vtHs', 'Hệ số', '', 'inputmode="decimal" placeholder="trống"')}</div><button class="btn" type="button" data-a="luuVT">Lưu vào danh sách của bang</button><p class="sub">Lần sau có sẵn để chọn cho mọi người. Gõ lại tên đã có kèm hệ số để đổi hệ số.</p></div>
     ${o('heSo', 'Hệ số riêng', String(t.heSo || '').replace('.', ','), 'inputmode="decimal" placeholder="trống"')}<p class="sub" style="margin-top:-6px">Để trống thì lấy hệ số theo vai trò, rồi tới môn phái.</p>
-    <label class="f">Mã kích hoạt riêng (gửi cho người chơi để xem lương)<input readonly value="${t.ma || 'Chưa có mã'}" style="font-family:ui-monospace,monospace;font-size:13.5px" aria-label="Mã kích hoạt riêng"></label>
-    <div class="g2">${t.ma ? h`<button class="btn" type="button" data-a="chepMaHang" data-v="${v}">Chép mã</button>` : h`<button class="btn" value="ma">Cấp mã mới</button>`}<button class="btn" value="roi" ${t.roiBang ? '' : new Raw('style="color:var(--r)"')}>${t.roiBang ? 'Cho vào lại bang' : 'Cho rời bang'}</button></div>
-    ${t.ma && h`<button class="btn wide" value="ma" style="margin-top:8px">Cấp mã mới</button>`}`); if (!r) return;
-    if (r._nut === 'ma' && !await hoi('Cấp mã mới cho ' + t.ingame + '?', h`<p>${t.ma ? 'Mã cũ ' + t.ma + ' không dùng được nữa.' : 'Sẽ tạo mã mới cho người này.'}${ART ? '' : ' Zalo đang nối cũng được gỡ, người này phải gửi mã mới cho Bot.'}</p>`, 'Cấp mã mới')) return;
+    <label class="f">Mã kích hoạt riêng (gửi cho người chơi để xem lương)</label>
+    <div class="maRow"><input id="maIn" readonly value="${t.ma || 'Chưa có mã'}" style="font-family:ui-monospace,monospace;font-size:13.5px" aria-label="Mã kích hoạt riêng"><button class="tron" type="button" data-a="chepMaHang" data-v="${v}" aria-label="Chép mã" style="width:44px;height:44px">${ic('chep', 18, 2)}</button></div>
+    <div class="g2" style="margin-top:2px"><button class="btn" type="button" data-a="capMaHang" data-v="${v}">Cấp mã mới</button><button class="btn" value="roi" ${t.roiBang ? '' : new Raw('style="color:var(--r)"')}>${t.roiBang ? 'Cho vào lại bang' : 'Cho rời bang'}</button></div>
+    <div id="maUndo" class="maUndo" hidden>Đã cấp mã mới, mã cũ không dùng được nữa. <button type="button" data-a="huyMaHang" data-v="${v}">Hủy, dùng lại mã cũ</button></div>`); if (!r) return;
     if (r._nut === 'roi' && !t.roiBang && !await hoi('Cho ' + t.ingame + ' rời bang?', h`<p>Công và lương đã có vẫn giữ. Sau này cho vào lại được.</p>`, 'Cho rời bang', 'red')) return;
     const q = { stt: +v, sttMoi: r.sttMoi.trim(), ingame: r.ingame, zalo: r.zalo, phai: r.phai, cap: r.cap, vaiTro: r.vaiTro || '', heSo: r.heSo.trim(), ...(r._nut === 'roi' && { roiBang: !t.roiBang }) }; let k = await goi('suaTV', q);
     if (k.code === 'STT_DA_CO') { if (!await hoi('Đổi chỗ với STT ' + k.stt + '?', h`<p>STT ${k.stt} đang là của <b>${k.ten || 'người chưa có tên'}</b>${k.roiBang && ' (đã rời bang)'}.</p><p>${t.ingame} thành STT ${k.stt}, ${k.ten || 'người kia'} thành STT ${v}. Công, lương và mã định danh vẫn đúng người.</p>`, 'Đổi chỗ')) return ve(); k = await goi('suaTV', { ...q, doiCho: true }); }
-    if (r._nut === 'ma') await goi('capMa', { stt: k.stt, reset: true }); S.tvN = null; bao(k.stt !== +v ? 'Đã đổi STT ' + v + ' thành ' + k.stt : 'Đã lưu'); ve();
+    S.tvN = null; bao(k.stt !== +v ? 'Đã đổi STT ' + v + ' thành ' + k.stt : 'Đã lưu'); ve();
   },
   hienVT: () => { const p = $('#vtm'); p.hidden = !p.hidden; if (!p.hidden) p.querySelector('input').focus(); },
   luuVT: async () => { const f = dlg.querySelector('form'), k = await goi('themVaiTro', { ten: f.vtTen.value, heSo: f.vtHs.value.trim() }); S.tv.vaiTro = k.vaiTro; $('#vtd').innerHTML = out(chipVT(k.vaiTro, k.ten)); $('#vtm').hidden = true; f.vtTen.value = f.vtHs.value = ''; bao('Đã lưu vai trò ' + k.ten); },
@@ -252,6 +252,22 @@ const A = {
   loc: v => { S.loc = v; ve(); }, locCV: v => { S.locCV = v; ve(); }, doiTuan: async () => { const w = S.x && S.x.week ? S.x : await taiX(), r = await hoi('Chọn tuần phát lương', o('d', 'Một ngày bất kỳ trong tuần', S.ngay, 'type="date" required'), 'Xem'); if (r) { const x = await goi('xem', { date: r.d }); if (!x.coSheet) return bao('Tuần này chưa có bảng công'); S.wtv = x.week.sheet; ve(); } },
   chepMa: () => { const l = S.tv.list.filter(t => !t.roiBang && (ART || !t.daKetNoiZalo) && t.ma); return l.length ? chep(l.map(t => t.stt + '. ' + t.ingame + ': ' + t.ma).join('\n') + (ART ? '' : '\n\nMở Zalo Bot của bang, gửi đúng mã của mình để nhận tin công và lương.')) : bao('Ai cũng đã nối Zalo'); },
   chepMaHang: v => { const t = S.tv.list.find(x => x.stt === +v); return t && t.ma ? chep(t.ma) : bao('Chưa có mã'); },
+  capMaHang: async v => {
+    const t = S.tv.list.find(x => x.stt === +v); if (!t) return;
+    const maCu = t.ma, k = await goi('capMa', { stt: t.stt, reset: true });
+    t.ma = k.ma; t._maCu = maCu;
+    const inp = dlg.querySelector('#maIn'), un = dlg.querySelector('#maUndo');
+    if (inp) inp.value = k.ma; if (un) un.hidden = !maCu;
+    bao('Đã cấp mã mới' + (ART ? '' : ', Zalo đang nối cũng được gỡ'));
+  },
+  huyMaHang: async v => {
+    const t = S.tv.list.find(x => x.stt === +v); if (!t || !t._maCu) return;
+    const k = await goi('capMa', { stt: t.stt, restore: t._maCu });
+    t.ma = k.ma; delete t._maCu;
+    const inp = dlg.querySelector('#maIn'), un = dlg.querySelector('#maUndo');
+    if (inp) inp.value = k.ma; if (un) un.hidden = true;
+    bao('Đã khôi phục mã cũ');
+  },
   phatHet: async () => { const l = S.tv.list.filter(t => !t.roiBang && t.kim > 0 && !t.daPhat).map(t => t.stt); if (await hoi('Đánh dấu ' + l.length + ' người đã nhận lương?', h`<p>Tuần ${S.tv.week}.</p>`, 'Đánh dấu')) { await goi('tickPhat', { week: S.tv.week, stts: l, daPhat: true }); ve(); chuong(); } },
   themTV: async () => { const r = await hoi('Thêm thành viên', h`<label class="f">Mỗi dòng một người<textarea name="text" required placeholder="33 - Nhất Vân Long - Duy Đỗ&#10;34 - NM - Đại Sư Tỷ - Trâm"></textarea></label><p class="sub">Dán thẳng danh sách Discord cũng được. Thiếu STT thì tự cấp số tiếp theo.</p>`, 'Kiểm tra'); if (!r) return; const k = await goi('themTV', { text: r.text, xacNhan: false }); if (!k.ok) return hoi('Cần sửa danh sách', h`<div>${(k.loi || []).map(l => h`<p class="bad">${l}</p>`)}</div><p class="sub">Chưa thêm ai.</p>`, ''); if (await hoi('Thêm ' + k.list.length + ' người?', h`<div style="max-height:45vh;overflow:auto">${k.list.map(l => h`<div class="row"><span><strong>${l.stt}. ${l.ingame}</strong><span class="sub">${l.zalo || 'chưa có Zalo'}</span></span></div>`)}</div>`, 'Thêm')) { await goi('themTV', { text: r.text }); bao('Đã thêm ' + k.list.length + ' người'); ve(); } },
   tabKs: v => { S.tabKs = v; ve(); }, ksSub: v => { S.ksSub = v; S.ksList = null; ve(); }, doiMatKhau: async () => { const r = await hoi('Đổi mật khẩu', h`${o('moi', 'Mật khẩu mới (từ 6 ký tự)', '', 'required minlength="6" maxlength="40" type="password" autocomplete="new-password"')}` , 'Đổi'); if (!r) return; await goi('doiMatKhau', { matKhauMoi: r.moi }); S.key = r.moi; try { if (localStorage.getItem('vl_key') != null) localStorage.setItem('vl_key', r.moi); else sessionStorage.setItem('vl_key', r.moi); } catch {} bao('Đã đổi mật khẩu'); }, ks1: async (v, d) => { const x = ks(v); let s = d.s; if (s === '?') { S.tv = null; s = await chonNguoi(x.ingame + ' là ai trong bang?'); if (!s) return; } if (!s && !await hoi('Thêm người mới?', h`<p>${x.ingame}, Zalo: ${x.zalo || 'chưa có'}.</p>`, 'Thêm')) return; await goi('ghiKhaoSat', { chon: [{ dong: x.dong, ingame: x.ingame, stt: +s || undefined }] }); bao('Đã lưu'); ve(); chuong(); },
