@@ -145,7 +145,7 @@ const HD = {
 };
 
 /** Bốn chỉ dẫn lần đầu mở app, khoanh đúng nút trên màn hình thật */
-const BUOC = [['.loc', 'Chọn thời gian', 'Hôm nay để chấm công. Hôm qua, Tuần này, Tháng này để xem lại và chấm bù.'], ['#nanh', 'Gửi ảnh Discord ở đây', 'Chụp danh sách người trong kênh thoại rồi bấm nút này. App đọc tên và chấm công cho cả nhóm.'], ['nav:not(.an) a[href="#duyet"]', 'Duyệt tên chưa chắc', 'Số đỏ là số tên máy chưa chắc. Bấm vào để xác nhận từng tên.'], ['#nhd', 'Cần giúp thì bấm dấu hỏi', 'Có hướng dẫn từng bước cho thư ký, admin và chủ.']];
+const BUOC = [['.loc', 'Chọn thời gian', 'Hôm nay để chấm công. Hôm qua, Tuần này, Tháng này để xem lại và chấm bù.'], ['#nanh', 'Gửi ảnh Discord ở đây', 'Chụp danh sách người trong kênh thoại rồi bấm nút này. App đọc tên và chấm công cho cả nhóm.'], ['#banduyet', 'Duyệt tên chưa chắc', 'Số đỏ là số tên máy chưa chắc. Bấm vào để xác nhận từng tên.'], ['#nhd', 'Cần giúp thì bấm dấu hỏi', 'Có hướng dẫn từng bước cho thư ký, admin và chủ.']];
 
 
 /* ---------- hành động ---------- */
