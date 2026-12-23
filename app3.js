@@ -161,8 +161,10 @@ const ks = d => S.ks.list.find(x => x.dong === +d);
 
 const xongDuyet = async () => { ve(); chuong(); };
 const A = {
-  chonVaiTro: v => { if (v === 'player') { nho.ghi('vl_vt', 'player', true); veNhapMa(); } else { nho.xoa('vl_vt'); nho.xoa('vl_ma'); veLogin(); } },
+  chonVaiTro: v => { if (v === 'player') { nho.ghi('vl_vt', 'player', true); veTimMa(); } else { nho.xoa('vl_vt'); nho.xoa('vl_ma'); veLogin(); } },
   doiVaiTro: () => { nho.xoa('vl_vt'); nho.xoa('vl_ma'); S.ca = null; S.caDoi = 0; veBanLaAi(); },
+  veTimMa: () => veTimMa(),
+  dungMaTimDuoc: v => vaoCaNhan(v, true),
   tuanCaNhan: v => doiTuanCaNhan(+v),
   ctToggle: () => { const b = $('#ctBox'), c = $('#ctCar'); if (!b) return; b.hidden = !b.hidden; if (c) c.style.transform = b.hidden ? '' : 'rotate(180deg)'; },
   dong: () => dlg.close(), tg: v => { S.files = []; S.tg = v === 'tuan' || v === 'thang' ? v : ''; S.ngay = v === 'qua' ? cong(homNay(), -1) : homNay(); ve(); }, toi: (v, d) => { S.files = []; S.tg = ''; S.ngay = v; if (d.e) S.ev = d.e; scrollTo(0, 0); ve(); },
