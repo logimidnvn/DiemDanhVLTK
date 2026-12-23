@@ -12,6 +12,7 @@ const { xemLuongTuan } = require('./luong');
 const { chamBangTay, xoaCongHD, suaCong, duyet, congTen } = require('./cham_cong');
 const trangchu = require('./trangchu');
 const caidat = require('./caidat');
+const khaosat = require('./khaosat');
 
 /** Nhung action da port xong. moi muc: { quyen?: ten quyen trong auth.QUYEN (bo qua = khong kiem tra theo bang),
  * can: 'q'|'guild'|'guildWeek'|'none', goi: async (nguoiGoi, q) => ket qua } */
@@ -62,6 +63,10 @@ const HANH_DONG = {
   caiLuong: { quyen: 'caiLuong', goi: (u, q) => caidat.caiLuong(q) },
   xemThuTuAnh: { quyen: 'xemThuTuAnh', goi: (u, q) => caidat.xemThuTuAnh(q) },
   doiThuTuAnh: { quyen: 'doiThuTuAnh', goi: (u, q) => caidat.doiThuTuAnh(q) },
+
+  caiKhaoSat: { quyen: 'caiKhaoSat', goi: (u, q) => khaosat.caiKhaoSat(q) },
+  xemKhaoSat: { quyen: 'xemKhaoSat', goi: (u, q) => khaosat.xemKhaoSat(q) },
+  ghiKhaoSat: { quyen: 'ghiKhaoSat', goi: (u, q) => khaosat.ghiKhaoSat(q) },
 
   xemMau: { quyen: 'xemMau', goi: (u, q) => mauTin.xemMau(q.guild) },
   dsMauTin: { quyen: 'dsMauTin', goi: (u, q) => mauTin.dsMauTin(q.guild) },
