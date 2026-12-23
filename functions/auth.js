@@ -79,4 +79,60 @@ async function taoTK(nguoiGoi, q) {
   return { ok: true, user: lo(u) };
 }
 
-module.exports = { CAP, QUYEN, bam, matKhauHopLe, datMatKhau, khoaMoi, xacThuc, capCua, locQuyen, tenHienThi, lo, khoiTaoChu, taoTK };
+/** Danh sach toan bo tai khoan (man hinh Quan ly tai khoan). Chi CHU goi duoc. */
+async function dsUser(nguoiGoi) {
+  if (!nguoiGoi.chu) throw new Error('Chỉ tài khoản chủ mới xem được danh sách tài khoản');
+  const ds = await dbio.layTatCaUser();
+  return { ok: true, list: ds.map(lo) };
+}
+
+/** Tao tai khoan moi - alias cua taoTK nhung nhan dung ten tham so nhu frontend dang goi (id thay vi user).
+ * q: { id, ten, matKhau, quyen } */
+async function taoUser(nguoiGoi, q) {
+  return taoTK(nguoiGoi, Object.assign({}, q, { user: q.id }));
+}
+
+/** Sua 1 tai khoan da co (khong phai CHU). Chi CHU goi duoc.
+ * q: { id, ten, quyen?, active?, matKhauMoi? } */
+async function suaUser(nguoiGoi, q) {
+  if (!nguoiGoi.chu) throw new Error('Chỉ tài khoản chủ mới sửa được tài khoản');
+  const id = String(q.id || '').toLowerCase().trim();
+  const u = await dbio.layUser(id);
+  if (!u) throw new Error('Không tìm thấy tài khoản: ' + id);
+  if (u.chu) {
+    if (q.ten !== undefined) u.ten = tenHienThi(q.ten);
+  } else {
+    if (q.ten !== undefined) u.ten = tenHienThi(q.ten);
+    if (q.quyen !== undefined) u.quyen = await locQuyen(q.quyen);
+    if (q.active !== undefined) u.active = !!q.active;
+    if (q.matKhauMoi) datMatKhau(u, q.matKhauMoi);
+  }
+  await dbio.ghiUser(u);
+  return { ok: true };
+}
+
+/** Nguoi dang nhap tu doi ten hien thi cua chinh minh. q: { ten } */
+async function doiTenCuaToi(nguoiGoi, q) {
+  const u = await dbio.layUser(nguoiGoi.id);
+  u.ten = tenHienThi(q.ten);
+  await dbio.ghiUser(u);
+  return { ok: true, user: lo(u) };
+}
+
+/** Nguoi dang nhap tu doi mat khau cua chinh minh. q: { matKhauMoi } */
+async function doiMatKhauCuaToi(nguoiGoi, q) {
+  const u = await dbio.layUser(nguoiGoi.id);
+  datMatKhau(u, q.matKhauMoi);
+  await dbio.ghiUser(u);
+  return { ok: true };
+}
+
+/** Dat lai mat khau "123456" cho TOAN BO tai khoan (ke ca CHU). Chi CHU goi duoc. */
+async function datLaiTatCaMK(nguoiGoi) {
+  if (!nguoiGoi.chu) throw new Error('Chỉ tài khoản chủ mới đặt lại mật khẩu hàng loạt');
+  const ds = await dbio.layTatCaUser();
+  for (const u of ds) { datMatKhau(u, '123456'); await dbio.ghiUser(u); }
+  return { ok: true, soLuong: ds.length };
+}
+
+module.exports = { CAP, QUYEN, bam, matKhauHopLe, datMatKhau, khoaMoi, xacThuc, capCua, locQuyen, tenHienThi, lo, khoiTaoChu, taoTK, dsUser, taoUser, suaUser, doiTenCuaToi, doiMatKhauCuaToi, datLaiTatCaMK };
