@@ -25,6 +25,21 @@ async function tatKim(q) {
   return { ok: true };
 }
 
+/** Sua 1 khoan Thu/Chi da co (so kim, nhom quy, ghi chu) - khong doi Loai (THU/CHI) va khong sua duoc khoan Thuong RIENG qua day.
+ * q: { guild, id, soKim, quy, ghiChu } */
+async function suaKim(q) {
+  const ref = dbio.db().collection('guilds').doc(q.guild).collection('kim').doc(String(q.id));
+  const snap = await ref.get();
+  if (!snap.exists) throw new Error('Không tìm thấy khoản này');
+  const d = snap.data();
+  if (d.Loai !== 'THU' && d.Loai !== 'CHI') throw new Error('Chỉ sửa được khoản Thu/Chi');
+  if (await payroll.daKhoaTuan(q.guild, d.Week_Sheet)) throw new Error('Tuần đã chốt lương, không thể sửa thu chi');
+  const soKim = Number(String(q.soKim).replace(',', '.'));
+  if (!(soKim > 0)) throw new Error('Số kim phải lớn hơn 0');
+  await ref.set({ Quy: String(q.quy || 'CHUNG'), So_Kim: soKim, Ghi_Chu: String(q.ghiChu || '').slice(0, 200) }, { merge: true });
+  return { ok: true };
+}
+
 /** Thuong kim RIENG cho nhieu nguoi 1 luc (port cua themThuong). xacNhan=false: chi kiem tra + tra ve danh sach, chua ghi gi.
  * q: { guild, week, soKim?, ghiChu, quy, maLenh, xacNhan, stts?: [so,...], text? } */
 async function themThuong(q, by) {
@@ -74,4 +89,4 @@ async function themThuong(q, by) {
   return { ok: true, list: entries, tong };
 }
 
-module.exports = { themKim, tatKim, themThuong };
+module.exports = { themKim, tatKim, suaKim, themThuong };

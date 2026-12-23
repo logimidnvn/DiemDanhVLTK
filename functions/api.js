@@ -15,7 +15,7 @@ const caidat = require('./caidat');
 const khaosat = require('./khaosat');
 const zalo = require('./zalo');
 const { themLich, suaLich } = require('./lich');
-const { themKim, tatKim, themThuong } = require('./thu_chi');
+const { themKim, tatKim, suaKim, themThuong } = require('./thu_chi');
 const thongbao = require('./thongbao');
 const lichGui = require('./lichgui');
 const players = require('./players');
@@ -91,6 +91,7 @@ const HANH_DONG = {
 
   themKim: { quyen: 'themKim', goi: (u, q) => themKim(q, u.ten || u.id) },
   tatKim: { quyen: 'tatKim', goi: (u, q) => tatKim(q) },
+  suaKim: { quyen: 'suaKim', goi: (u, q) => suaKim(q) },
   themThuong: { quyen: 'themThuong', goi: (u, q) => themThuong(q, u.ten || u.id) },
   luuMoc: { quyen: 'luuMoc', goi: (u, q) => caidat.luuMoc(q) },
   xemCachTinh: { quyen: 'xemCachTinh', goi: (u, q) => caidat.xemCachTinh(q) },
