@@ -58,12 +58,13 @@ async function suaBangHoi(nguoiGoi, q) {
   return { ok: true };
 }
 
-/** Danh sach bang hoi ma nguoi goi duoc thay: CHU thay het, nguoi khac chi thay bang minh co quyen */
+/** Danh sach bang hoi ma nguoi goi duoc thay: CHU thay het, nguoi khac chi thay bang minh co quyen.
+ * Moi bang tra ve kem truong 'quyen' (XEM/CHAM_CONG/TINH_LUONG/ADMIN_BANG/CHU) de FE tinh cap() hien menu - thieu truong nay la nguyen nhan FE bi trong menu. */
 async function dsBang(nguoiGoi) {
   const ds = await dbio.moiBang();
-  if (nguoiGoi.chu) return ds;
+  if (nguoiGoi.chu) return ds.map(b => Object.assign({}, b, { quyen: 'CHU' }));
   const quyen = nguoiGoi.quyen || {};
-  return ds.filter(b => quyen[b.id]);
+  return ds.filter(b => quyen[b.id]).map(b => Object.assign({}, b, { quyen: quyen[b.id] }));
 }
 
 module.exports = { taoBangHoi, suaBangHoi, dsBang, idHopLe, tenHopLe };
