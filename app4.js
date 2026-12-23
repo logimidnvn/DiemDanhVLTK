@@ -1,0 +1,42 @@
+'use strict';
+const CHAO_CN = [
+"Chào đại hiệp {ten}, đấm bóp xong cho vợ chưa mà giờ mới vào điểm danh? 😄",
+"{ten} ơi, massage cho vợ xong thì nhớ xin phép tối nay đi hoạt động nha!",
+"Cả bang đang hóng {ten}, hay đang bận dỗ vợ cho đi cày công đây?",
+"{ten}, xin vợ xong chưa mà còn chưa thấy vào chấm công vậy?",
+"Nghe đồn {ten} giỏi võ công lẫn giỏi... nịnh vợ, vào công lẹ coi!",
+"{ten} ơi, công việc nhà xong, giờ tới lượt công bang hội đó nha!",
+"Giang hồ hiểm ác, nhưng vợ ở nhà còn đáng sợ hơn, {ten} xin phép xong chưa? 😆",
+"{ten}, hôm nay có kèo BOSS, đã báo cáo \"cấp trên\" ở nhà chưa?",
+"Môn phái đang điểm danh, {ten} mau vào kẻo bị ghi sổ đen!",
+"{ten} ơi, công chưa đủ mà bia thì đã cạn vại rồi đó nha 🍺",
+"{ten} là cao thủ hay chỉ cao thủ... nhậu? Vào chấm công coi thử!",
+"Bang chủ đang dòm, {ten} tranh thủ cày công kẻo bị nhắc tên!",
+"{ten}, hôm nay là ngày đẹp trời để vừa nhậu vừa đi PLD đó!",
+"Đệ tử {ten} trình diện! Hôm nay đi quẩy hoạt động gì nào?",
+"{ten}, chưa đi công đã đòi nhận thưởng, giang hồ đâu dễ ăn vậy đâu 😏",
+"{ten} ơi, bang hội không thiếu rượu, chỉ thiếu công của bạn thôi!",
+"{ten}, huynh đệ đang tám chuyện chờ bạn vào launch BOSS nè!",
+"{ten} ơi, giang hồ gọi tên bạn đi chấm công kìa, lẹ lên!",
+"{ten}, trốn công thì giỏi, mà trốn vợ lẫn bang chủ thì khó à nha 😏",
+"{ten} ơi, massage xong, bia xong, giờ chỉ còn thiếu mỗi cái công thôi!"
+];
+function loiChao(ten) { return CHAO_CN[Math.floor(Math.random() * CHAO_CN.length)].replace('{ten}', ten); }
+function ngayTuanHD(hd, homT) { return [2, 3, 4, 5, 6, 7, 8].map(t => { const ds = hd.filter(d => d.thu === t), n = ds.length, xg = ds.filter(d => d.co).length; return { t, st: !n ? 'none' : xg === n ? 'full' : xg === 0 ? 'miss' : 'half', today: t === homT }; }); }
+function nhomTheoLoai(hd) { const nhom = {}; hd.forEach(d => { const k = d.loai || 'KHAC'; (nhom[k] = nhom[k] || { loai: k, ten: d.ten, items: [] }).items.push(d); }); return Object.values(nhom); }
+function congThucHtml(x) {
+  return x.mode !== 'TAT' && x.formula ? h`<div class="toggle-row" data-a="ctToggle"><span>📐 Xem công thức tính lương</span><span class="car" id="ctCar">⌄</span></div>
+  <div class="formula-box" id="ctBox" hidden>${x.formula.kieu === 'TONG' ? h`
+    <div class="ln"><span>Tổng công gốc</span><b>${x.formula.congGoc} công</b></div>
+    <div class="ln"><span>Hệ số riêng</span><b>${so(x.formula.heSo)}</b></div>
+    <div class="ln"><span>Công quy đổi + thưởng</span><b>${so(x.formula.tong)}</b></div>
+    <div class="ln"><span>Giá 1 công quy đổi</span><b>${so(x.formula.donGia)} kim</b></div>
+    <div class="eq">${so(x.formula.tong)} × ${so(x.formula.donGia)} = <span class="res">${so(x.formula.luong)} kim</span></div>`
+    : h`${x.formula.dong.filter(d => d.cong).map(d => h`<div class="ln"><span>${d.ten}</span><b>${d.cong} công × ${so(d.gia)}</b></div>`)}
+    <div class="ln" style="margin-top:4px"><span>Hệ số riêng</span><b>${so(x.formula.heSo)}</b></div>
+    <div class="eq">Tổng theo loại × hệ số = <span class="res">${so(x.formula.luong)} kim</span></div>`}
+    <div class="cmt sub">Số cuối cùng có thể đổi nếu admin chỉnh thu chi hoặc duyệt thêm công trước khi chốt tuần.</div></div>` : '';
+}
+function tileGridHtml(nd) {
+  return nd.length ? h`<div class="tilegrid">${nd.map(n => { const dn = n.items.filter(d => d.co).length, tt2 = n.items.length, dg = tt2 ? dn / tt2 * 360 : 0; return h`<div class="tile ${lop(n.loai)}" data-a="hdToggle" role="button" tabindex="0"><div class="tile-top"><div class="tile-ring" style="background:conic-gradient(var(--c) 0deg ${dg}deg, var(--cn) ${dg}deg 360deg)"><b>${dn}/${tt2}</b></div><div><div class="tile-name">${n.ten}</div><div class="tile-count">${tt2 ? Math.round(dn / tt2 * 100) : 0}% hoàn thành</div></div></div><div class="tile-detail">${n.items.map(d => h`<div class="td-row"><span>${tThu(d.thu)} · ${d.gio}</span><b style="color:${d.co ? 'var(--ok)' : 'var(--r)'}">${d.co ? '✓' : '✗'}</b></div>`)}</div></div>`; })}</div>` : h`<p class="sub">Tuần này bang chưa có hoạt động.</p>`;
+}

@@ -46,7 +46,7 @@ async function xemCaNhan(q) {
   const chamCuaToi = chamSnap.docs.map(d => d.data()).filter(c => Number(c.STT) === stt);
   const hoatDong = events.filter(e => logic.bat(e.Active)).map(e => {
     const c = chamCuaToi.find(x => x.Event_ID === e._id);
-    return { ten: e.Ten_Hoat_Dong, thu: Number(e.Thu), gio: e.Gio, co: !!(c && c.Status === 'OK') };
+    return { ten: e.Ten_Hoat_Dong, thu: Number(e.Thu), gio: e.Gio, co: !!(c && c.Status === 'OK'), loai: e.Loai_Cong || '' };
   }).sort((a, b) => a.thu - b.thu || (a.gio || '').localeCompare(b.gio || ''));
 
   const mode = cfg.Hien_Thi_CT_Nguoi_Choi || 'TONG';
