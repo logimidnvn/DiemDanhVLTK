@@ -137,9 +137,9 @@ async function thucThi(q) {
     if (!dinhNghia) return { ok: false, code: 'KHONG_CO_LENH' };
 
     if (dinhNghia.quyen) {
-      const can = auth.QUYEN[dinhNghia.quyen] || 1;
+      const can = auth.QUYEN[dinhNghia.quyen] || 'XEM';
       const cap = await auth.capCua(u, q.guild);
-      if (cap < can) return { ok: false, code: 'KHONG_CO_QUYEN' };
+      if (cap.indexOf(can) < 0) return { ok: false, code: 'KHONG_CO_QUYEN' };
     }
 
     return await dinhNghia.goi(u, q);

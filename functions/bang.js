@@ -2,6 +2,7 @@
 'use strict';
 const dbio = require('./db');
 const logic = require('./logic_thuan');
+const auth = require('./auth');
 
 function idHopLe(id) {
   const s = String(id == null ? '' : id).trim();
@@ -59,12 +60,14 @@ async function suaBangHoi(nguoiGoi, q) {
 }
 
 /** Danh sach bang hoi ma nguoi goi duoc thay: CHU thay het, nguoi khac chi thay bang minh co quyen.
- * Moi bang tra ve kem truong 'quyen' (XEM/CHAM_CONG/TINH_LUONG/ADMIN_BANG/CHU) de FE tinh cap() hien menu - thieu truong nay la nguyen nhan FE bi trong menu. */
+ * Moi bang tra ve kem truong 'quyen' - 1 MANG cac quyen doc lap, vd ['CHAM_CONG','TINH_LUONG'] - de FE
+ * tinh menu hien ra. Du lieu cu (1 chuoi) duoc tu dong chuyen thanh mang tuong duong (xem auth.chuanHoaQuyen). */
 async function dsBang(nguoiGoi) {
   const ds = await dbio.moiBang();
-  if (nguoiGoi.chu) return ds.map(b => Object.assign({}, b, { quyen: 'CHU' }));
+  if (nguoiGoi.chu) return ds.map(b => Object.assign({}, b, { quyen: ['XEM', 'CHAM_CONG', 'TINH_LUONG', 'ADMIN_BANG', 'CHU'] }));
   const quyen = nguoiGoi.quyen || {};
-  return ds.filter(b => quyen[b.id]).map(b => Object.assign({}, b, { quyen: quyen[b.id] }));
+  return ds.filter(b => quyen[b.id] && auth.chuanHoaQuyen(quyen[b.id]).length)
+    .map(b => Object.assign({}, b, { quyen: auth.chuanHoaQuyen(quyen[b.id]) }));
 }
 
 module.exports = { taoBangHoi, suaBangHoi, dsBang, idHopLe, tenHopLe };
