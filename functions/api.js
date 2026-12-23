@@ -23,7 +23,7 @@ const lichGui = require('./lichgui');
  * can: 'q'|'guild'|'guildWeek'|'none', goi: async (nguoiGoi, q) => ket qua } */
 const HANH_DONG = {
   toi: { goi: async (u) => ({ ok: true, user: auth.lo(u), bang: await bang.dsBang(u) }) },
-  dsBang: { goi: async (u) => ({ ok: true, ds: await bang.dsBang(u) }) },
+  dsBang: { goi: async (u) => ({ ok: true, list: await bang.dsBang(u) }) },
   themBang: { goi: (u, q) => bang.taoBangHoi(u, q) },
   suaBang: { goi: (u, q) => bang.suaBangHoi(u, q) },
 
