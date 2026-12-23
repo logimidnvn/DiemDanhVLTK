@@ -71,10 +71,67 @@ function veLogin(loi) {
   document.title = 'Điểm danh VLTK';
   app.innerHTML = out(h`<div class="login"><form id="fl"><h1>Điểm danh VLTK</h1>${loi && h`<p class="bad" role="alert">${loi}</p>`}${!API_URL && o('url', 'Link hệ thống (chỉ nhập 1 lần)', S.url, 'type="url" required placeholder="https://script.google.com/macros/s/.../exec"')}
   ${o('user', 'Tên đăng nhập', S.user, 'required autocomplete="username" autocapitalize="none"')}${o('key', 'Mật khẩu', '', 'required type="password" autocomplete="current-password"')}
-  <label style="display:flex;gap:10px;align-items:center"><input type="checkbox" name="nho" checked>Nhớ trên máy này</label><button class="btn main big">Đăng nhập</button><p class="sub">Quên mật khẩu thì nhờ tài khoản chủ đặt lại.</p></form></div>`);
+  <label style="display:flex;gap:10px;align-items:center"><input type="checkbox" name="nho" checked>Nhớ trên máy này</label><button class="btn main big">Đăng nhập</button><p class="sub">Quên mật khẩu thì nhờ tài khoản chủ đặt lại.</p>
+  <button class="btn chu" type="button" data-a="doiVaiTro">Không phải bạn? Chọn lại vai trò</button></form></div>`);
   $('#fl').onsubmit = async e => { e.preventDefault(); const f = Object.fromEntries(new FormData(e.target)); if (!API_URL) { S.url = f.url.trim(); if (!/^https:\/\/script\.google\.com\/|^http:\/\/(localhost|127\.0\.0\.1)[:/]/.test(S.url)) return veLogin('Link hệ thống phải bắt đầu bằng https://script.google.com/'); }
     S.user = f.user.trim().toLowerCase(); S.key = f.key.trim(); await vao(!!f.nho); };
 }
+
+/* ---------- Bạn là ai? / người chơi tự xem bằng mã riêng (không cần tài khoản) ---------- */
+function veBanLaAi() {
+  document.title = 'Điểm danh VLTK';
+  app.innerHTML = out(h`<div class="login"><div class="sheet gate"><h1>Bạn là ai?</h1><p class="sub">Chọn đúng vai trò để vào giao diện phù hợp.</p>
+  <button class="role-card" type="button" data-a="chonVaiTro" data-v="admin">${ic('caidat', 24, 2)}<div><strong>Quản trị Bang</strong><span>Chấm công, duyệt, lương, cài đặt...</span></div>${ic('phai', 20, 2.2)}</button>
+  <button class="role-card" type="button" data-a="chonVaiTro" data-v="player">${ic('tv', 24, 2)}<div><strong>Người trong Bang</strong><span>Xem công và lương của riêng mình</span></div>${ic('phai', 20, 2.2)}</button>
+  <p class="sub" style="margin-top:4px">Lựa chọn (và mã, nếu có) được lưu trên máy này — lần sau mở lại vào thẳng đúng giao diện.</p></div></div>`);
+}
+function veNhapMa(loi) {
+  document.title = 'Điểm danh VLTK';
+  app.innerHTML = out(h`<div class="login"><div class="sheet gate"><h1>Xem lương &amp; bảng công của bạn</h1><p class="sub">Nhập mã riêng đã được cấp để xem công và lương của mình.</p>
+  <form id="fm" style="width:100%">${o('ma', 'Mã của bạn', '', 'required placeholder="vd: 12_quochung_langtu_014" style="font-family:ui-monospace,monospace;font-size:14.5px"')}
+  ${loi && h`<p class="bad" role="alert">${loi}</p>`}
+  <button class="btn main big" style="margin-top:10px;width:100%">Xem của tôi</button></form>
+  <p class="sub" style="margin-top:14px">Mã sẽ được lưu trên máy này — lần sau mở lại không cần nhập.</p>
+  <button class="btn chu" type="button" data-a="doiVaiTro">Không phải bạn? Chọn lại vai trò</button></div></div>`);
+  $('#fm').onsubmit = async e => { e.preventDefault(); const ma = new FormData(e.target).get('ma').trim(); if (ma) await vaoCaNhan(ma, true); };
+}
+async function vaoCaNhan(ma, luu) {
+  let r; try { r = await gui({ action: 'xemMa', ma }); } catch (e) { return veNhapMa(e.message); }
+  if (!r.ok) return veNhapMa('Mã không đúng. Liên hệ thư ký bang để được cấp lại mã.');
+  S.ca = r; S.maRieng = ma; S.caDoi = 0; if (luu) { nho.ghi('vl_vt', 'player', true); nho.ghi('vl_ma', ma, true); }
+  vePersonal();
+}
+async function doiTuanCaNhan(d) {
+  const doi = S.caDoi + d; let r; try { r = await gui({ action: 'xemMa', ma: S.maRieng, doi }); } catch (e) { return bao(e.message); }
+  if (!r.ok) return bao('Không tải được');
+  S.caDoi = doi; S.ca = r; vePersonal();
+}
+function vePersonal() {
+  const x = S.ca; document.title = 'Lương của tôi - Điểm danh VLTK';
+  const tat = (x.ingame || '').trim().split(/\s+/).map(w => w[0]).join('').slice(-2).toUpperCase();
+  app.innerHTML = out(h`<div class="ph">
+  <div class="topbar"><div class="avatar">${tat}</div><div class="who"><strong>${x.ingame}</strong><span>${x.bang} · STT ${x.stt}${x.roiBang ? ' · đã rời bang' : ''}</span></div></div>
+  <div class="weekbar"><button type="button" data-a="tuanCaNhan" data-v="-1" aria-label="Tuần trước">${ic('trai', 18, 2.2)}</button><strong>Tuần ${ngan(x.week.start)} đến ${ngan(x.week.end)}</strong><button type="button" data-a="tuanCaNhan" data-v="1" aria-label="Tuần sau">${ic('phai', 18, 2.2)}</button></div>
+  <div class="card"><h3 class="sub">Lương tuần này (tạm tính)</h3><div class="big-num">${so(x.luong)} <small>kim</small></div>
+  <div class="meta-line sub">${x.heSo != null ? 'Hệ số ' + so(x.heSo) + ' · ' : ''}${x.congGoc} công</div>
+  ${x.mode !== 'TAT' && x.formula ? h`<div class="toggle-row" data-a="ctToggle"><span>📐 Xem công thức tính lương</span><span class="car" id="ctCar">⌄</span></div>
+  <div class="formula-box" id="ctBox" hidden>${x.formula.kieu === 'TONG' ? h`
+    <div class="ln"><span>Tổng công gốc</span><b>${x.formula.congGoc} công</b></div>
+    <div class="ln"><span>Hệ số riêng</span><b>${so(x.formula.heSo)}</b></div>
+    <div class="ln"><span>Công quy đổi + thưởng</span><b>${so(x.formula.tong)}</b></div>
+    <div class="ln"><span>Giá 1 công quy đổi</span><b>${so(x.formula.donGia)} kim</b></div>
+    <div class="eq">${so(x.formula.tong)} × ${so(x.formula.donGia)} = <span class="res">${so(x.formula.luong)} kim</span></div>`
+    : h`${x.formula.dong.filter(d => d.cong).map(d => h`<div class="ln"><span>${d.ten}</span><b>${d.cong} công × ${so(d.gia)}</b></div>`)}
+    <div class="ln" style="margin-top:4px"><span>Hệ số riêng</span><b>${so(x.formula.heSo)}</b></div>
+    <div class="eq">Tổng theo loại × hệ số = <span class="res">${so(x.formula.luong)} kim</span></div>`}
+    <div class="cmt sub">Số cuối cùng có thể đổi nếu admin chỉnh thu chi hoặc duyệt thêm công trước khi chốt tuần.</div></div>` : ''}
+  </div>
+  <div class="card"><h3 class="sub">Thống kê từng hoạt động</h3>${x.hoatDong.length ? h`<div>${x.hoatDong.map(d => h`<div class="act-row"><div class="act-dot" style="background:${d.co ? 'var(--p)' : '#4b5580'}"></div><div class="act-main"><strong>${d.ten}</strong><span>${tThu(d.thu)} · ${d.gio}</span></div><div class="act-right"><b style="color:${d.co ? 'var(--ok)' : 'var(--r)'}">${d.co ? '✓' : '✗'}</b></div></div>`)}</div>` : h`<p class="sub">Tuần này bang chưa có hoạt động.</p>`}
+  </div>
+  <button class="btn chu wide" type="button" data-a="doiVaiTro">Không phải bạn? Đổi mã khác</button>
+  </div>`);
+}
+
 async function vao(lau) {
   if (lau !== undefined) xoaNho(); else napNho(); // đăng nhập mới thì bỏ dữ liệu của người trước
   try { const r = await goi('toi'); if (!r.bang.length) throw new Error('Tài khoản chưa được cấp quyền vào bang nào.'); S.me = r.user; S.bang = r.bang;
