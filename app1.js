@@ -130,24 +130,20 @@ async function doiTuanCaNhan(d) {
 function vePersonal() {
   const x = S.ca; document.title = 'Lương của tôi - Điểm Danh Jx1';
   const tat = (x.ingame || '').trim().split(/\s+/).map(w => w[0]).join('').slice(-2).toUpperCase();
+  const hd = x.hoatDong || [], td = hd.filter(d => d.co).length, tt = hd.length, deg0 = tt ? td / tt * 360 : 0;
+  const nk = ngayTuanHD(hd, thu(homNay()));
+  let streak = 0; for (const g of nk) { if (g.st === 'full') streak++; else if (g.st === 'none' && !streak) continue; else break; }
+  const nd = nhomTheoLoai(hd), greet = loiChao(x.ingame);
   app.innerHTML = out(h`<div class="ph">
-  <div class="topbar"><div class="avatar">${tat}</div><div class="who"><strong>${x.ingame}</strong><span>${x.bang} · STT ${x.stt}${x.roiBang ? ' · đã rời bang' : ''}</span></div></div>
-  <div class="weekbar"><button type="button" data-a="tuanCaNhan" data-v="-1" aria-label="Tuần trước">${ic('trai', 18, 2.2)}</button><strong>Tuần ${ngan(x.week.start)} đến ${ngan(x.week.end)}</strong><button type="button" data-a="tuanCaNhan" data-v="1" aria-label="Tuần sau">${ic('phai', 18, 2.2)}</button></div>
+  <div class="hero">${streak >= 2 ? h`<div class="streakbadge">🔥 ${streak} ngày liền</div>` : ''}<div class="hero-top"><div class="avatar" style="background:rgba(255,255,255,.22);color:inherit">${tat}</div><div class="who"><strong>${x.ingame}</strong><span>${x.bang} · STT ${x.stt}${x.roiBang ? ' · đã rời bang' : ''}</span></div></div><p class="hero-greet">${greet}</p></div>
+  <div class="card"><div class="weekbar"><button type="button" data-a="tuanCaNhan" data-v="-1" aria-label="Tuần trước">${ic('trai', 18, 2.2)}</button><strong>Tuần ${ngan(x.week.start)} đến ${ngan(x.week.end)}</strong><button type="button" data-a="tuanCaNhan" data-v="1" aria-label="Tuần sau">${ic('phai', 18, 2.2)}</button></div>
+  <div class="ring-row"><div class="ring" style="background:conic-gradient(var(--ok) 0deg ${deg0}deg, var(--l) ${deg0}deg 360deg)"><b>${td}/${tt}</b><span>tổng công</span></div><div class="ring-info"><span class="lbl">Tiến độ điểm danh tuần này</span><div class="weekpills">${nk.map(g => h`<div class="wp ${g.st} ${g.today ? 'today' : ''}" title="${tThu(g.t)}"></div>`)}</div></div></div>
+  </div>
   <div class="card"><h3 class="sub">Lương tuần này (tạm tính)</h3><div class="big-num">${so(x.luong)} <small>kim</small></div>
   <div class="meta-line sub">${x.heSo != null ? 'Hệ số ' + so(x.heSo) + ' · ' : ''}${x.congGoc} công</div>
-  ${x.mode !== 'TAT' && x.formula ? h`<div class="toggle-row" data-a="ctToggle"><span>📐 Xem công thức tính lương</span><span class="car" id="ctCar">⌄</span></div>
-  <div class="formula-box" id="ctBox" hidden>${x.formula.kieu === 'TONG' ? h`
-    <div class="ln"><span>Tổng công gốc</span><b>${x.formula.congGoc} công</b></div>
-    <div class="ln"><span>Hệ số riêng</span><b>${so(x.formula.heSo)}</b></div>
-    <div class="ln"><span>Công quy đổi + thưởng</span><b>${so(x.formula.tong)}</b></div>
-    <div class="ln"><span>Giá 1 công quy đổi</span><b>${so(x.formula.donGia)} kim</b></div>
-    <div class="eq">${so(x.formula.tong)} × ${so(x.formula.donGia)} = <span class="res">${so(x.formula.luong)} kim</span></div>`
-    : h`${x.formula.dong.filter(d => d.cong).map(d => h`<div class="ln"><span>${d.ten}</span><b>${d.cong} công × ${so(d.gia)}</b></div>`)}
-    <div class="ln" style="margin-top:4px"><span>Hệ số riêng</span><b>${so(x.formula.heSo)}</b></div>
-    <div class="eq">Tổng theo loại × hệ số = <span class="res">${so(x.formula.luong)} kim</span></div>`}
-    <div class="cmt sub">Số cuối cùng có thể đổi nếu admin chỉnh thu chi hoặc duyệt thêm công trước khi chốt tuần.</div></div>` : ''}
+  ${congThucHtml(x)}
   </div>
-  <div class="card"><h3 class="sub">Thống kê từng hoạt động</h3>${x.hoatDong.length ? h`<div>${x.hoatDong.map(d => h`<div class="act-row"><div class="act-dot" style="background:${d.co ? 'var(--p)' : '#4b5580'}"></div><div class="act-main"><strong>${d.ten}</strong><span>${tThu(d.thu)} · ${d.gio}</span></div><div class="act-right"><b style="color:${d.co ? 'var(--ok)' : 'var(--r)'}">${d.co ? '✓' : '✗'}</b></div></div>`)}</div>` : h`<p class="sub">Tuần này bang chưa có hoạt động.</p>`}
+  <div class="card"><h3 class="sub">Thống kê theo hoạt động</h3>${tileGridHtml(nd)}
   </div>
   <button class="btn chu wide" type="button" data-a="doiVaiTro">Không phải bạn? Đổi mã khác</button>
   </div>`);
@@ -185,7 +181,7 @@ function veTuan(x) {
   const ng = [0, 1, 2, 3, 4, 5, 6].map(i => cong(x.week.start, i)).map(d => ({ d, k: hoatDong(x, d) })).filter(v => v.k.length), tat = ng.flatMap(v => v.k), dc = tat.filter(k => k.st !== 'tat'), xong = dc.filter(k => k.st === 'xong').length, cho = dc.filter(k => k.st === 'cho');
   if (!x.daChot && cho.length && !tat.some(k => k.e.Event_ID === S.ev && k.st === 'cho')) S.ev = cho[0].e.Event_ID;
   const c = cho.find(k => k.e.Event_ID === S.ev);
-  return ['Tuần ' + ngan(x.week.start) + ' đến ' + ngan(x.week.end) + '. Đã chấm ' + xong + ' trên ' + dc.length + '.', h`${boLoc()}<div class="box" style="padding:12px"><div class="luoi" style="grid-template-columns:repeat(${ng.length || 1},minmax(0,1fr))">${ng.map(v => h`<div><span class="d ${v.d === homNay() ? 'nay' : ''}"><b>${tThu(thu(v.d))}</b>${+v.d.slice(8)}</span>${v.k.map(k => h`<button class="o ${lop(k.e.Loai)} ${k.st === 'xong' ? 'd' : k.st === 'tat' ? 'xam' : k.st}" ${k.st === 'tat' ? new Raw('disabled') : new Raw(`data-a="toi" data-v="${v.d}" data-e="${k.e.Event_ID}"`)} aria-label="${tenHd(k.e)} ${thuDai(v.d)}: ${k.st === 'xong' ? k.n + ' người' : k.st === 'tat' ? 'đang tắt' : k.st === 'cho' ? 'chờ ảnh' : 'chưa tới giờ'}">${k.e.Ten_Hoat_Dong}${k.st === 'xong' ? h`<em>${k.n}</em>` : h`<span>${k.st === 'cho' ? 'chờ' : k.st === 'tat' ? 'tắt' : gio(k.e.Gio)}</span>`}</button>`)}</div>`)}</div></div>
+  return ['Tuần ' + ngan(x.week.start) + ' đến ' + ngan(x.week.end) + '. Đã chấm ' + xong + ' trên ' + dc.length + '.', h`${boLoc()}<div class="box" style="padding:12px"><div class="luoi" style="grid-template-columns:repeat(${ng.length || 1},minmax(0,1fr))">${ng.map(v => h`<div><span class="d ${v.d === homNay() ? 'nay' : ''}"><b>${tThu(thu(v.d))}</b>${+v.d.slice(8)}</span>${v.k.map(k => h`<button class="o ${lop(k.e.Loai_Cong)} ${k.st === 'xong' ? 'd' : k.st === 'tat' ? 'xam' : k.st}" ${k.st === 'tat' ? new Raw('disabled') : new Raw(`data-a="toi" data-v="${v.d}" data-e="${k.e.Event_ID}"`)} aria-label="${tenHd(k.e)} ${thuDai(v.d)}: ${k.st === 'xong' ? k.n + ' người' : k.st === 'tat' ? 'đang tắt' : k.st === 'cho' ? 'chờ ảnh' : 'chưa tới giờ'}">${k.e.Ten_Hoat_Dong}${k.st === 'xong' ? h`<em>${k.n}</em>` : h`<span>${k.st === 'cho' ? 'chờ' : k.st === 'tat' ? 'tắt' : gio(k.e.Gio)}</span>`}</button>`)}</div>`)}</div></div>
   <p class="sub">Ô đậm: đã chấm, ghi số người. Ô viền đỏ: chờ ảnh. Ô nhạt: chưa tới giờ. Chạm vào ô để mở hoạt động.`, false, null, c && !x.daChot && h`<button class="btn main big" data-a="toi" data-v="${c.d}" data-e="${c.e.Event_ID}">Chấm ${tenHd(c.e)}, ${tThu(thu(c.d))} ${ngan(c.d)}</button>`];
 }
 async function veThang() {
