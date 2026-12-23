@@ -39,7 +39,7 @@ async function kiemTraQuyen(q, res, hanhDong, guild) {
   const u = await auth.xacThuc({ user: q.user, key: q.key });
   if (!u) { res.status(401).json({ ok: false, code: "SAI_DANG_NHAP" }); return null; }
   const cap = await auth.capCua(u, guild);
-  if (cap < auth.QUYEN[hanhDong]) { res.status(403).json({ ok: false, code: "KHONG_CO_QUYEN" }); return null; }
+  if (cap.indexOf(auth.QUYEN[hanhDong]) < 0) { res.status(403).json({ ok: false, code: "KHONG_CO_QUYEN" }); return null; }
   return { user: u };
 }
 
