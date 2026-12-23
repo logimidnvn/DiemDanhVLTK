@@ -33,7 +33,7 @@ function locLuong() {
   const d = $('#demL'), kh = $('#kcong'); if (d) { d.hidden = !k; d.textContent = n ? n + ' trên ' + L.length + ' người' : 'Không có ai tên này trong tuần'; } if (kh && k) kh.open = [...kh.querySelectorAll('[data-n]')].some(e => !e.hidden);
 }
 async function veLuong() {
-  const x = await taiX(), ql = cap() >= 3, E = id => x.events.find(e => e.Event_ID === id) || { Gio: '', Ten_Hoat_Dong: id }, on = ql && x.tinhLuong, sua = cap() >= 2 && !x.daChot; x.dsLoai.forEach(l => { TENL[l.ma] = l.ten; });
+  const x = await taiX(), ql = co('TINH_LUONG'), E = id => x.events.find(e => e.Event_ID === id) || { Gio: '', Ten_Hoat_Dong: id }, on = ql && x.tinhLuong, sua = co('CHAM_CONG') && !x.daChot; x.dsLoai.forEach(l => { TENL[l.ma] = l.ten; });
   if (!x.coSheet) return ['Chưa có bảng công', h`${tuan(x)}<p class="none">Tuần này chưa có bảng công.</p>`];
   const nbT = S.g + x.week.sheet; if (S.nbT !== nbT) { S.nbT = nbT; S.nb = {}; } const kl = S.kl || (innerWidth >= 1000 ? 'bang' : 'ds'), K = l => (x.kim || []).filter(k => k.Loai === l), kho = K('THU').concat(K('CHI'), K('RIENG')), co = x.rows.filter(r => +r.goc || +r.tongKim), khong = x.rows.filter(r => !co.includes(r)), chi = x.cachChia === 'THEO_LOAI';
   const dau = x.cot.map((c, i) => { const [id, d] = c.split('@'), e = E(id); return h`<th class="c ${lop(x.evLoai[i])}" scope="col">${e.Ten_Hoat_Dong}<br>${gio(e.Gio)}</th>`; });
@@ -59,7 +59,7 @@ async function veLuong() {
   soNB() ? thanhNB() : (S.hdL = ql && (x.daChot ? on && h`<a class="btn main big" href="#tv" data-a="denPhat">Tick người đã nhận lương</a>` : x.review.length ? h`<a class="btn red big" href="#duyet">Duyệt ${x.review.length} tên trước khi chốt</a>` : (() => { const mo = Date.now() >= gioSo(cong(x.week.start, 5), '23:00'); return h`<button class="btn main big" data-a="chot" ${mo ? '' : new Raw('disabled aria-disabled="true"')}>${x.tinhLuong ? 'Chốt lương tuần này' : 'Chốt công tuần này'}</button>${!mo && h`<p class="sub" style="text-align:center;margin-top:8px">Mở khoá từ 23:00 thứ 7, để tránh bấm nhầm chốt sớm</p>`}`; })()))];
 }
 function veNguoi(stt) {
-  const x = S.x, r = x.rows.find(v => v.stt === +stt), E = id => x.events.find(e => e.Event_ID === id) || { Gio: '', Ten_Hoat_Dong: id }, ql = cap() >= 3, on = ql && x.tinhLuong, sua = cap() >= 2 && !x.daChot, ng = [];
+  const x = S.x, r = x.rows.find(v => v.stt === +stt), E = id => x.events.find(e => e.Event_ID === id) || { Gio: '', Ten_Hoat_Dong: id }, ql = co('TINH_LUONG'), on = ql && x.tinhLuong, sua = co('CHAM_CONG') && !x.daChot, ng = [];
   x.cot.forEach((c, i) => { const [id, d] = c.split('@'); let n = ng.find(v => v.d === d); if (!n) ng.push(n = { d, k: [] }); const goc = +r.cham[i] > 0; n.k.push({ i, c, e: E(id), goc, co: c in S.nhap ? S.nhap[c] : goc }); }); const doi = Object.keys(S.nhap).length, tong = ng.reduce((a, n) => a + n.k.filter(k => k.co).length, 0);
   const dong = (a, b) => h`<div><span>${a}</span><b>${b}</b></div>`, hs = +r.heSo, chi = x.cachChia === 'THEO_LOAI', thg = +r.thuong || 0, nhanT = ql && +r.bac > 0 && Math.abs(thg - r.bac * hs) < .001, bac = ql && chi && nhanT ? +r.bac : 0, rieng = ql && chi && thg > 0 && !nhanT, m = (S.tvN || {})[stt];
   const tinh = on && h`<div class="ke">${chi ? x.loai.map((l, i) => { const g = r.theoLoai[i] / hs, b = l === x.vao ? bac : 0, p = +x.gia[i]; return g + b > 0 && (p > 0 ? dong(tenL(l) + ': ' + (b ? '(' + so(g) + ' + ' + so(b) + ')' : so(g)) + ' × ' + so(p) + ' × ' + so(hs), so((g + b) * hs * p)) : dong(tenL(l) + ': ' + so(g) + ' công', l === 'BOSS' ? 'trong giá PLD' : 'chưa có quỹ')); }).concat(rieng ? dong('Thưởng công: ' + so(thg) + (x.vao ? ' × ' + so(x.gia[x.loai.indexOf(x.vao)]) : ''), x.vao ? so(thg * x.gia[x.loai.indexOf(x.vao)]) : 'chưa có quỹ') : []) : dong('Lương: ' + so(r.tong) + ' công × ' + so(x.tong.donGia, 4), so(r.luong))}${+r.kimRieng > 0 && dong('Thưởng kim', so(r.kimRieng))}${dong('Tổng nhận', so(r.tongKim) + ' kim')}</div>`;
@@ -95,8 +95,9 @@ async function veThuong() {
   }];
 }
 async function veCaiDat() {
-  const ct = cap() >= 3 ? await goi('xemCongThuc', {}) : null, tt = cap() >= 4 ? await goi('xemThuTuAnh', {}) : null, ctnc = cap() >= 3 ? await goi('xemCheDoCTNguoiChoi', {}) : null;
-  return [S.me.ten + ', ' + (chu() ? 'tài khoản chủ' : TENQ[(S.bang.find(b => b.id === S.g) || {}).quyen]), h`<div class="ds"><div class="row"><span><span class="sub">Tên hiển thị của bạn</span><strong style="font-size:18px">${S.me.ten}</strong>${!ART && h`<span class="sub">Tên đăng nhập: ${S.me.id}</span>`}</span><div class="g2">${!ART && h`<button class="btn sm nhat" data-a="doiMatKhau">Đổi mật khẩu</button>`}<button class="btn sm nhat" data-a="doiTen">Đổi tên</button></div></div>${di('huongdan', 'Hướng dẫn', 'Các bước cho từng việc')}${cap() >= 3 && di('lich', 'Lịch hoạt động', 'Thứ, giờ, tên, loại công')}${di('thongbao', 'Thông báo tự do', 'Tin không liên quan công/lương, ai cũng gửi được')}</div>
+  const ct = co('TINH_LUONG') ? await goi('xemCongThuc', {}) : null, tt = co('ADMIN_BANG') ? await goi('xemThuTuAnh', {}) : null, ctnc = co('TINH_LUONG') ? await goi('xemCheDoCTNguoiChoi', {}) : null;
+  const tenQ = chu() ? 'tài khoản chủ' : (quyenCua().map(k => TENQ[k]).filter(Boolean).join(', ') || 'Không có quyền');
+  return [S.me.ten + ', ' + tenQ, h`<div class="ds"><div class="row"><span><span class="sub">Tên hiển thị của bạn</span><strong style="font-size:18px">${S.me.ten}</strong>${!ART && h`<span class="sub">Tên đăng nhập: ${S.me.id}</span>`}</span><div class="g2">${!ART && h`<button class="btn sm nhat" data-a="doiMatKhau">Đổi mật khẩu</button>`}<button class="btn sm nhat" data-a="doiTen">Đổi tên</button></div></div>${di('huongdan', 'Hướng dẫn', 'Các bước cho từng việc')}${co('TINH_LUONG') && di('lich', 'Lịch hoạt động', 'Thứ, giờ, tên, loại công')}${di('thongbao', 'Thông báo tự do', 'Tin không liên quan công/lương, ai cũng gửi được')}</div>
   ${ct && h`<section style="display:flex;flex-direction:column;gap:8px"><h2>Công thức tính lương</h2><div class="g2" role="group" aria-label="Công thức tính lương">${[['TONG', 'Tính gộp', 'một giá mọi công'], ['THEO_LOAI', 'Chi tiết', 'mỗi nhóm một giá']].map(x => h`<button class="chip ${ct.Cach_Chia === x[0] ? 'on' : ''}" aria-pressed="${ct.Cach_Chia === x[0] ? 'true' : 'false'}" data-a="doiCongThuc" data-v="${x[0]}"><b>${x[1]}</b><small>${x[2]}</small></button>`)}</div><p class="sub">Chỉ đổi công thức tuần chưa chốt. Các cài đặt khác của lương (bật/tắt tính lương, hệ số thưởng công, mốc thưởng…) vẫn chỉ tài khoản chủ sửa được.</p></section>`}
   ${ctnc && h`<section style="display:flex;flex-direction:column;gap:8px"><h2>Công thức hiện cho người chơi tự xem</h2><div class="g3" role="group" aria-label="Công thức hiện cho người chơi tự xem">${[['TAT', 'Tắt', 'chỉ số tiền'], ['TONG', 'Tổng', 'gộp 1 công thức'], ['CHI_TIET', 'Chi tiết', 'theo từng loại']].map(x => h`<button class="chip ${ctnc.che_do === x[0] ? 'on' : ''}" aria-pressed="${ctnc.che_do === x[0] ? 'true' : 'false'}" data-a="doiCheDoCTNguoiChoi" data-v="${x[0]}"><b>${x[1]}</b><small>${x[2]}</small></button>`)}</div><p class="sub">Áp dụng cho trang "Người trong Bang" (xem bằng mã riêng, không cần tài khoản).</p></section>`}
   ${tt && h`<section style="display:flex;flex-direction:column;gap:8px"><h2>Thứ tự tên trong ảnh chấm công</h2><div class="g2" role="group" aria-label="Thứ tự tên trong ảnh chấm công">${[['INGAME_ZALO', 'Ingame trước', 'VD: 12 - Tên Game - Tên Zalo'], ['ZALO_INGAME', 'Zalo trước', 'VD: 12 - Tên Zalo - Tên Game']].map(x => h`<button class="chip ${tt.Thu_Tu_Ten_Anh === x[0] ? 'on' : ''}" aria-pressed="${tt.Thu_Tu_Ten_Anh === x[0] ? 'true' : 'false'}" data-a="doiThuTuAnh" data-v="${x[0]}"><b>${x[1]}</b><small>${x[2]}</small></button>`)}</div><p class="sub">Chọn đúng theo cách bang dán danh sách Discord, để app đọc tên trong ảnh chính xác hơn.</p></section>`}
@@ -119,11 +120,11 @@ async function veKetNoi() {
 }
 async function veUser() {
   const r = await goi('dsUser'), B = await goi('dsBang'); S.us = r.list; S.dsb = B.list;
-  return [r.list.length + ' tài khoản', h`${r.list.sort((a, b) => b.chu - a.chu).map(u => h`<button class="card" style="border:0;text-align:left;cursor:pointer;gap:5px" data-a="suaUser" data-v="${u.id}"><span class="bar"><strong style="font-size:17px">${u.ten}</strong><span class="sub ${u.active ? '' : 'bad'}">${u.active ? u.id : 'Đã khóa'}</span></span>${B.list.map(b => h`<span class="bar" style="font-size:14px"><span class="sub">${b.ten}</span><span>${u.chu ? 'Toàn quyền' : TENQ[u.quyen[b.id]] || 'Không vào được'}</span></span>`)}</button>`)}<button class="btn main big" data-a="themUser">Thêm người dùng</button><button class="btn sm chu" data-a="datLaiTatCaMK">Đặt lại mật khẩu 123456 cho tất cả</button>`];
+  return [r.list.length + ' tài khoản', h`${r.list.sort((a, b) => b.chu - a.chu).map(u => h`<button class="card" style="border:0;text-align:left;cursor:pointer;gap:5px" data-a="suaUser" data-v="${u.id}"><span class="bar"><strong style="font-size:17px">${u.ten}</strong><span class="sub ${u.active ? '' : 'bad'}">${u.active ? u.id : 'Đã khóa'}</span></span>${B.list.map(b => h`<span class="bar" style="font-size:14px"><span class="sub">${b.ten}</span><span>${u.chu ? 'Toàn quyền' : (quyenHienCua((u.quyen || {})[b.id]).map(k => TENQ[k]).join(', ') || 'Không vào được')}</span></span>`)}</button>`)}<button class="btn main big" data-a="themUser">Thêm người dùng</button><button class="btn sm chu" data-a="datLaiTatCaMK">Đặt lại mật khẩu 123456 cho tất cả</button>`];
 }
 async function veGui() {
   const m = await goi('xemMau'), t = m.mau.NOI.text.replaceAll('{Bang}', m.bang);
-  return ['Gửi tin này vào nhóm bang, rồi gửi mã riêng cho từng người.', h`<div class="box" style="white-space:pre-line">${t}</div>`, false, null, h`<button class="btn main big" data-a="chep" data-v="${t}">Chép tin gửi nhóm</button>${cap() >= 3 && h`<button class="btn wide" data-a="chepMa2">Chép danh sách mã của bang</button>`}`];
+  return ['Gửi tin này vào nhóm bang, rồi gửi mã riêng cho từng người.', h`<div class="box" style="white-space:pre-line">${t}</div>`, false, null, h`<button class="btn main big" data-a="chep" data-v="${t}">Chép tin gửi nhóm</button>${co('TINH_LUONG') && h`<button class="btn wide" data-a="chepMa2">Chép danh sách mã của bang</button>`}`];
 }
 async function veMake() {
   const c = (await goi('xemKetNoi')).make; if (!S.mk) S.mk = { qua: c.qua, tin: { ...c.tin }, url: '' }; const M = S.mk, d = (k, a, s) => h`<div class="row"><span><strong>${a}</strong><span class="sub">${s}</span></span>${sw('mkTin', M.tin[k], a).s ? new Raw(sw('mkTin', M.tin[k], a).s.replace('<button ', '<button data-v="' + k + '" ')) : ''}</div>`;
@@ -185,11 +186,11 @@ async function veViec() {
   return [L.length ? L.length + ' việc, làm xong tự biến mất.' : 'Đã xong hết.', h`${g.length > 0 && h`<h2 class="bad">Cần làm ngay</h2><div class="ds">${g.map(d)}</div>`}${r.length > 0 && h`<h2>Khi rảnh</h2><div class="ds">${r.map(d)}</div>`}${!L.length && h`<p class="none">Không còn việc nào.</p>`}<button class="btn wide" data-a="chuong">Kiểm tra lại</button>`];
 }
 function veHuongDan() {
-  const v = S.vt || (chu() ? 'chu' : cap() >= 3 ? 'ad' : 'tk');
-  return ['Chọn vai trò, rồi mở việc cần làm.', h`${seg(Object.keys(HD).map(k => [k, HD[k][0]]), v, 'vt', 'Vai trò')}${HD[v][1].map(m => m[2] ? h`<details class="xo"><summary><span>${m[0]}<span class="sub" style="font-weight:400">${m[1]}</span></span></summary><ol>${m[2].map(b => h`<li>${b}</li>`)}</ol>${m[3] && MH[m[3]] && cap() >= MH[m[3]][1] && h`<a class="btn nhat wide" style="margin-top:14px" href="#${m[3]}">${m[4]}</a>`}</details>` : cap() >= 2 && h`<div class="ds">${di(m[3], m[0], m[1])}</div>`)}${cap() >= 2 && h`<button class="btn chu" data-a="chiLai">Xem lại chỉ dẫn từ đầu</button>`}`];
+  const v = S.vt || (chu() ? 'chu' : co('TINH_LUONG') ? 'ad' : 'tk');
+  return ['Chọn vai trò, rồi mở việc cần làm.', h`${seg(Object.keys(HD).map(k => [k, HD[k][0]]), v, 'vt', 'Vai trò')}${HD[v][1].map(m => m[2] ? h`<details class="xo"><summary><span>${m[0]}<span class="sub" style="font-weight:400">${m[1]}</span></span></summary><ol>${m[2].map(b => h`<li>${b}</li>`)}</ol>${m[3] && MH[m[3]] && co(MH[m[3]][1]) && h`<a class="btn nhat wide" style="margin-top:14px" href="#${m[3]}">${m[4]}</a>`}</details>` : co('CHAM_CONG') && h`<div class="ds">${di(m[3], m[0], m[1])}</div>`)}${co('CHAM_CONG') && h`<button class="btn chu" data-a="chiLai">Xem lại chỉ dẫn từ đầu</button>`}`];
 }
 function chiDan(i = 0, lai) {
-  if (!lai && (nho.doc('vl_hd') || cap() < 2 || dlg.open)) return; document.querySelectorAll('.den,.chan,.chi').forEach(e => e.remove());
+  if (!lai && (nho.doc('vl_hd') || !co('CHAM_CONG') || dlg.open)) return; document.querySelectorAll('.den,.chan,.chi').forEach(e => e.remove());
   const tim = s => [...document.querySelectorAll(s.replace(':not(.an)', ''))].find(e => e.offsetWidth); while (i < BUOC.length && !tim(BUOC[i][0])) i++;
   if (i >= BUOC.length) { nho.ghi('vl_hd', '1', true); return; }
   const b = BUOC[i], e = tim(b[0]); e.scrollIntoView({ block: 'nearest' }); const r = e.getBoundingClientRect(), tren = r.top > innerHeight / 2, k = 6;
@@ -206,10 +207,10 @@ async function chot(them) {
 'use strict';
 /* Dán URL Ứng dụng web của Apps Script vào đây để mọi máy khỏi phải nhập. Không ghi khóa đăng nhập vào file này. */
 const API_URL = 'https://asia-southeast1-diemdanhvltk-909a8.cloudfunctions.net/api';
-const ART = false, MH_RIENG = { ketnoi: ['Kết nối dữ liệu', 4, veKetNoi], user: ['Người dùng', 4, veUser], make: ['Kết nối Make', 4, veMake] };
+const ART = false, MH_RIENG = { ketnoi: ['Kết nối dữ liệu', 'ADMIN_BANG', veKetNoi], user: ['Người dùng', 'ADMIN_BANG', veUser], make: ['Kết nối Make', 'ADMIN_BANG', veMake] };
 
 const S = { url: '', user: '', key: '', me: null, bang: [], g: '', ngay: '', tg: '', x: null, viec: [], files: [], tv: null, loc: 'all', tim: '', di: 0, kl: '', nb: {}, nhap: {}, ca: null, caDoi: 0 };
-const CAP = { XEM: 1, CHAM_CONG: 2, TINH_LUONG: 3, ADMIN_BANG: 4, CHU: 5 }, TENQ = { XEM: 'Chỉ xem', CHAM_CONG: 'Chấm công', TINH_LUONG: 'Tính lương', ADMIN_BANG: 'Admin bang', CHU: 'Toàn quyền' };
+const TENQ = { XEM: 'Chỉ xem', CHAM_CONG: 'Chấm công', TINH_LUONG: 'Tính lương', ADMIN_BANG: 'Admin bang', CHU: 'Toàn quyền' };
 const $ = s => document.querySelector(s), app = $('#app'), dlg = $('#dlg');
 
 /* ---------- tiện ích ---------- */
@@ -223,7 +224,7 @@ const cong = (d, n) => { const x = new Date(d + 'T00:00:00Z'); x.setUTCDate(x.ge
 const thu = d => { const w = new Date(d + 'T00:00:00Z').getUTCDay(); return w ? w + 1 : 8; }, tThu = t => +t === 8 ? 'CN' : 'T' + t, ngan = d => d.slice(8) + '/' + d.slice(5, 7);
 const gio = g => g.replace(':00', 'h').replace(':', 'h');
 const khoa = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().replace(/[^a-z0-9]/g, '');
-const cap = (g = S.g) => CAP[(S.bang.find(b => b.id === g) || {}).quyen] || 0, chu = () => !!(S.me && S.me.chu);
+const quyenCua = (g = S.g) => (S.bang.find(b => b.id === g) || {}).quyen || [], co = (q, g) => quyenCua(g).indexOf(q) >= 0, chu = () => !!(S.me && S.me.chu);
 const nho = { doc(k) { try { return localStorage.getItem(k) || sessionStorage.getItem(k) || ''; } catch { return ''; } }, ghi(k, v, lau) { try { (lau ? localStorage : sessionStorage).setItem(k, v); } catch { /* chế độ riêng tư */ } }, xoa(k) { try { localStorage.removeItem(k); sessionStorage.removeItem(k); } catch { /* bỏ qua */ } } };
 let tm; 
 
@@ -263,14 +264,14 @@ const seg = (ds, on, a, nhan) => h`<div class="loc" role="group" aria-label="${n
 
 /* ---------- khung ---------- */
 const MH = {
-  cham: ['Chấm công', 2, veCham], duyet: ['Đây là ai?', 2, veDuyet], tv: ['Thành viên', 1, veTV], luong: ['Công và lương', 1, veLuong], caidat: ['Cài đặt', 1, veCaiDat],
-  viec: ['Việc cần làm', 1, veViec], thuong: ['Thưởng riêng', 3, veThuong], khaosat: ['Nhập danh sách từ file', 3, veKhaoSat], lich: ['Lịch hoạt động', 3, veLich], tongket: ['Bảng tổng kết', 3, veTongKet],
-  kiemten: ['Kiểm tra tên', 2, veKiemTen], mauds: ['Mẫu tin nhắn', 3, veMauDS], mau: ['Sửa mẫu', 3, veMau],
-  bang: ['Quản lý bang', 4, veBang], tinh: ['Cách tính lương', 4, veTinh], huongdan: ['Hướng dẫn', 1, veHuongDan], gui: [ART ? 'Gửi tin qua Zalo' : 'Nối Zalo', 2, veGui],
-  phatluong: ['Phát lương', 3, vePhatLuong], botzalo: ['Bot Zalo', 3, veBotZalo], lichgui: ['Lịch gửi', 3, veLichGui], thongbao: ['Thông báo', 1, veThongBao], thongbaols: ['Lịch sử thông báo', 1, veThongBaoLS], xoacong: ['Xoá công', 2, veXoaCong], ...MH_RIENG
+  cham: ['Chấm công', 'CHAM_CONG', veCham], duyet: ['Đây là ai?', 'CHAM_CONG', veDuyet], tv: ['Thành viên', 'XEM', veTV], luong: ['Công và lương', 'XEM', veLuong], caidat: ['Cài đặt', 'XEM', veCaiDat],
+  viec: ['Việc cần làm', 'XEM', veViec], thuong: ['Thưởng riêng', 'TINH_LUONG', veThuong], khaosat: ['Nhập danh sách từ file', 'TINH_LUONG', veKhaoSat], lich: ['Lịch hoạt động', 'TINH_LUONG', veLich], tongket: ['Bảng tổng kết', 'TINH_LUONG', veTongKet],
+  kiemten: ['Kiểm tra tên', 'CHAM_CONG', veKiemTen], mauds: ['Mẫu tin nhắn', 'TINH_LUONG', veMauDS], mau: ['Sửa mẫu', 'TINH_LUONG', veMau],
+  bang: ['Quản lý bang', 'ADMIN_BANG', veBang], tinh: ['Cách tính lương', 'ADMIN_BANG', veTinh], huongdan: ['Hướng dẫn', 'XEM', veHuongDan], gui: [ART ? 'Gửi tin qua Zalo' : 'Nối Zalo', 'CHAM_CONG', veGui],
+  phatluong: ['Phát lương', 'TINH_LUONG', vePhatLuong], botzalo: ['Bot Zalo', 'TINH_LUONG', veBotZalo], lichgui: ['Lịch gửi', 'TINH_LUONG', veLichGui], thongbao: ['Thông báo', 'XEM', veThongBao], thongbaols: ['Lịch sử thông báo', 'XEM', veThongBaoLS], xoacong: ['Xoá công', 'CHAM_CONG', veXoaCong], ...MH_RIENG
 };
 const CHA = { duyet: 'cham', kiemten: 'cham', mauds: 'botzalo', mau: 'mauds', make: 'ketnoi', thuong: 'luong', tongket: 'luong', khaosat: 'tv', lich: 'caidat', ketnoi: 'caidat', bang: 'caidat', user: 'caidat', tinh: 'caidat', viec: '', huongdan: '', gui: 'huongdan', phatluong: 'tv', lichgui: 'botzalo', thongbao: 'caidat', thongbaols: 'thongbao', xoacong: 'luong' };
-const trang = () => { const t = location.hash.slice(1); return MH[t] && cap() >= MH[t][1] ? t : cap() >= 2 ? 'cham' : 'luong'; };
+const trang = () => { const t = location.hash.slice(1); return MH[t] && co(MH[t][1]) ? t : co('CHAM_CONG') ? 'cham' : 'luong'; };
 const den = t => { if (location.hash === '#' + t) ve(); else location.hash = t; };
 const choDuyet = () => S.viec.filter(v => v.guild === S.g && v.loai === 'DUYET_TEN').reduce((a, v) => a + v.soLuong, 0);
 
