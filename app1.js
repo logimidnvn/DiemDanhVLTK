@@ -43,8 +43,8 @@ function tam(tieu, phu, than, khiDong) {
   dlg.onclose = () => { dlg.onclose = null; dlg.innerHTML = ''; if (khiDong) khiDong(); }; if (!dlg.open) dlg.showModal();
 }
 function khung(t, phu, than, full, hd) {
-  const muc = [['cham', 'Chấm công'], ['duyet', 'Duyệt'], ['luong', 'Lương'], ['tv', 'Bang'], ['botzalo', 'Zalo Bot'], ['caidat', 'Cài đặt']].filter(m => cap() >= MH[m[0]][1]), on = CHA[CHA[t]] || CHA[t] || t, n = S.viec.length, d = choDuyet(), con = t in CHA;
-  const nav = z => muc.map(m => h`<a href="#${m[0]}" class="${on === m[0] ? 'on' : ''}" ${on === m[0] ? new Raw('aria-current="page"') : ''}>${ic(m[0], z, on === m[0] ? 2.3 : 1.8)}${m[1]}${m[0] === 'duyet' && d > 0 && h`<i>${d}</i>`}</a>`);
+  const muc = [['cham', 'Chấm công'], ['luong', 'Lương'], ['tv', 'Bang'], ['botzalo', 'Zalo Bot'], ['caidat', 'Cài đặt']].filter(m => cap() >= MH[m[0]][1]), on = CHA[CHA[t]] || CHA[t] || t, n = S.viec.length, d = choDuyet(), con = t in CHA;
+  const nav = z => muc.map(m => h`<a href="#${m[0]}" class="${on === m[0] ? 'on' : ''}" ${on === m[0] ? new Raw('aria-current="page"') : ''}>${ic(m[0], z, on === m[0] ? 2.3 : 1.8)}${m[1]}${m[0] === 'cham' && d > 0 && h`<i>${d}</i>`}</a>`);
   app.innerHTML = out(h`<div class="app p-${t} ${full ? 'rong' : ''}"><nav class="side" aria-label="Menu"><b>Điểm danh VLTK</b>${nav(22)}</nav>
   <header class="top"><span class="gsb"><select class="gs" id="gs" aria-label="Chọn bang">${S.bang.map(b => h`<option value="${b.id}" ${b.id === S.g ? 'selected' : ''}>${b.ten}</option>`)}</select>${ic('xuong', 18, 2.2)}</span>
   <span><a class="tron" href="#huongdan" aria-label="Hướng dẫn sử dụng" id="nhd">?</a><a class="tron" href="#viec" aria-label="Việc cần làm, ${n} việc" id="nch">${ic('chuong', 22)}${n > 0 && h`<i>${n}</i>`}</a></span></header>
@@ -64,7 +64,7 @@ async function ve() {
 async function chuong() {
   if (!S.me) return; try {
     const r = await goi('nhacViec', {}, 1); S.viec = r.list || []; const n = S.viec.length, d = choDuyet(), dat = (e, k) => { if (!e) return; e.querySelector('i')?.remove(); if (k) e.insertAdjacentHTML('beforeend', out(h`<i>${k}</i>`)); };
-    dat($('#nch'), n); document.querySelectorAll('a[href="#duyet"]').forEach(a => { if (a.closest('nav')) dat(a, d); }); if (S.t === 'viec') ve(); if (!ART && navigator.setAppBadge) n ? navigator.setAppBadge(n) : navigator.clearAppBadge();
+    dat($('#nch'), n); document.querySelectorAll('a[href="#cham"]').forEach(a => { if (a.closest('nav')) dat(a, d); }); if (S.t === 'viec') ve(); if (!ART && navigator.setAppBadge) n ? navigator.setAppBadge(n) : navigator.clearAppBadge();
   } catch { /* lần sau thử lại */ }
 }
 function veLogin(loi) {
@@ -92,6 +92,7 @@ async function veCham() {
   const E = id => x.events.find(e => e.Event_ID === id) || { Gio: '', Ten_Hoat_Dong: id }, anh = x.images.filter(i => i.Date === S.ngay && i.Status !== 'PROCESSING');
   let gan = ''; if (!ds.length) for (let i = 1; i < 8 && !gan; i++) { const d = cong(S.ngay, -i); if (x.events.some(e => batJs(e.Active) && +e.Thu === thu(d))) gan = d; }
   return [phuNgay(ds), h`${boLoc()}
+  ${choDuyet() > 0 && cap() >= CAP.CHAM_CONG && h`<a class="btn red wide" id="banduyet" href="#duyet">${ic('duyet', 20, 2.2)}Duyệt ${choDuyet()} tên chưa chắc</a>`}
   ${x.daChot && h`<div class="box">Tuần này đã chốt, không chấm thêm được.</div>`}
   ${ds.length ? h`<div class="dsev" id="dsev">${ds.map(oHd)}</div>` : h`<div class="box"><h2 style="font-size:19px;font-weight:800">${thuDai(S.ngay)} bang nghỉ</h2>${gan && h`<p class="sub" style="font-size:15px;margin:6px 0 14px">Ngày gần nhất có hoạt động là ${thuDai(gan)}, ${ngan(gan)}.</p><button class="btn wide" data-a="toi" data-v="${gan}">Xem ${thuDai(gan)}, ${ngan(gan)}</button>`}</div>`}
   ${(() => { const d = kha.find(k => k.e.Event_ID === S.ev && k.st === 'xong'); return d && cap() >= CAP.CHAM_CONG && h`<div class="g2"><button class="btn sm nhat" data-a="kqKiemTra">${ic('duyet', 20, 2.2)}Kiểm tra ${d.n} người đã chấm</button><button class="btn sm chu" data-a="xoaCongHD" data-v="${S.ev}" style="color:var(--r)">Xoá công đã chấm của "${d.e.Ten_Hoat_Dong}"</button></div>`; })()}
