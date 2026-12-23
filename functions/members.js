@@ -3,8 +3,10 @@
 const logic = require('./logic_thuan');
 const dbio = require('./db');
 
-/** Sinh ma kich hoat cho nguoi chua co trong 1 bang (hoac 1 stt neu truyen vao + reset). Ma khong trung giua moi bang.
- * Ma dang: stt_teningame_tenzalo_bang_XXX (xem logic.taoMa). Khong truyen stt -> cap cho TAT CA ai dang thieu ma trong bang. */
+/** Sinh ma kich hoat cho nguoi chua co, hoac dang cam ma sai cu phap cu (truoc khi bo doan "bang" cho gon),
+ * trong 1 bang (hoac 1 stt neu truyen vao + reset). Ma khong trung giua moi bang.
+ * Ma dang: stt_teningame_tenzalo_XXX (xem logic.taoMa). Khong truyen stt -> cap/lam moi cho TAT CA ai dang
+ * thieu ma hoac dang cam ma cu phap cu trong bang (khong dong ma dang dung dung cu phap moi). */
 async function sinhMa(guildId, stt, reset) {
   const used = new Set();
   const snap = await dbio.db().collectionGroup('thanh_vien').get();
@@ -13,7 +15,8 @@ async function sinhMa(guildId, stt, reset) {
   const roster = await dbio.layRoster(guildId);
   const out = [];
   for (const r of roster.filter(r => r.Status !== 'LEFT' && (stt ? Number(r.STT) === Number(stt) : true))) {
-    if (r.Activation_Code && !(stt && reset)) continue;
+    const hopLe = r.Activation_Code && logic.RE_MA.test(r.Activation_Code);
+    if (hopLe && !(stt && reset)) continue;
     const c = logic.taoMa(r.STT, r.Ingame_Canonical, r.Zalo_Name, guildId, used);
     await dbio.suaThanhVien(guildId, r.STT, { Activation_Code: c, Zalo_User_ID: '', Zalo_Chat_ID: '', Activated_At: '' });
     out.push({ stt: r.STT, code: c });
@@ -23,11 +26,13 @@ async function sinhMa(guildId, stt, reset) {
 
 /** Danh sach thanh vien de hien thi. Co truyen q.week -> ghep them kim (tongKim tuan do) + daPhat (theo STT),
  * dung cho man hinh Phat luong (port cua dsThanhVien cu, ban day du co doc tien luong tuan).
- * Tu bo sung ma kich hoat cho ai con thieu moi lan xem danh sach (vd danh sach cu duoc migrate sang Firestore
- * ma chua tung qua themTV/napDanhSach nen chua co Activation_Code) - khong anh huong ma da cap san. */
+ * Tu bo sung/lam moi ma kich hoat moi lan xem danh sach: ai con thieu ma (vd danh sach cu duoc migrate sang
+ * Firestore ma chua tung qua themTV/napDanhSach nen chua co Activation_Code), hoac dang cam ma theo cu phap
+ * cu (co doan "bang" o giua, truoc khi bo di cho gon) deu duoc cap lai mã moi tu dong - khong anh huong ai
+ * dang dung dung ma theo cu phap moi. */
 async function dsThanhVien(guildId, week) {
   let roster = await dbio.layRoster(guildId);
-  if (roster.some(r => r.Status !== 'LEFT' && !r.Activation_Code)) {
+  if (roster.some(r => r.Status !== 'LEFT' && !(r.Activation_Code && logic.RE_MA.test(r.Activation_Code)))) {
     await sinhMa(guildId);
     roster = await dbio.layRoster(guildId);
   }
