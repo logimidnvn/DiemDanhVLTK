@@ -3,6 +3,7 @@
 const logic = require('./logic_thuan');
 const dbio = require('./db');
 const payroll = require('./payroll');
+const members = require('./members');
 
 async function kiemTraChuaKhoa(guildId, date) {
   const week = logic.tuanCua(date, 'END').sheet;
@@ -115,6 +116,52 @@ async function duyet(q, by) {
   return { ok: true, status: 'OK', stt };
 }
 
+/** Man hinh Duyet, truong hop doi soat KHONG tim ra ai khop (khong co goi y STT san): them nhanh 1 thanh vien
+ * moi vao danh sach bang luon tu dong Raw_Text dang cho duyet (STT/ten ingame/ten Zalo), roi gan luon dong
+ * cham_cong nay cho nguoi moi do (Status=OK). Khac voi duyet() thuong (chi gan vao nguoi DA CO san trong bang).
+ * q: { guild, logId, stt?, ingame?, zalo?, phai?, heSo? }.
+ * - stt/ingame/zalo/phai bo trong thi tu dong doc ra tu Raw_Text (logic.tachDong), cho FE prefill san de admin sua truoc khi bam "Thêm".
+ * - stt bo trong thi tu dong cap so tiep theo (STT lon nhat hien co + 1), giong themTV(). */
+async function duyetThem(q, by) {
+  const ref = dbio.db().collection('guilds').doc(q.guild).collection('cham_cong').doc(String(q.logId));
+  const snap = await ref.get();
+  if (!snap.exists) throw new Error('Không tìm thấy dòng chấm công này');
+  const d = snap.data();
+  if (d.Status !== 'NEED_REVIEW') throw new Error('Dòng này không còn chờ duyệt');
+  await kiemTraChuaKhoa(q.guild, d.Date);
+
+  const goi = logic.tachDong(d.Raw_Text || '');
+  const name = String(q.ingame != null ? q.ingame : goi.ingame || '').trim();
+  if (!name) throw new Error('Thiếu tên ingame');
+  const zalo = String(q.zalo != null ? q.zalo : goi.zalo || '').trim();
+  const phai = String(q.phai != null ? q.phai : goi.phai || '').trim();
+  let heSo = ''; if (q.heSo) heSo = logic.heSoHopLe(q.heSo);
+
+  const roster = await dbio.layRoster(q.guild);
+  const kt = logic.khoaDau(name);
+  if (roster.some(r => r.Status !== 'LEFT' && logic.khoaDau(r.Ingame_Canonical) === kt)) {
+    throw new Error('Tên "' + name + '" đã có trong danh sách bang - hãy duyệt gán vào người đó thay vì thêm mới');
+  }
+  const sttChon = q.stt != null ? Number(q.stt) : goi.stt;
+  let stt;
+  if (sttChon != null && !roster.some(r => Number(r.STT) === Number(sttChon))) {
+    stt = Number(sttChon);
+    if (!Number.isInteger(stt) || stt < 1 || stt > 9999) throw new Error('STT không hợp lệ');
+  } else if (q.stt != null) {
+    throw new Error('STT ' + q.stt + ' đã có'); // nguoi dung tu chon STT, STT do da co thi bao loi ro rang thay vi tu doi so khac
+  } else {
+    stt = roster.reduce((a, r) => Math.max(a, Number(r.STT)), 0) + 1; // STT doc duoc tu Raw_Text da bi trung, tu cap so moi
+  }
+
+  await dbio.ghiThanhVien(q.guild, stt, {
+    Discord_Raw: [stt, name].concat(zalo || []).join(' - '), Ingame_Canonical: name, Zalo_Name: zalo,
+    Phai: phai, Vai_Tro: '', He_So: heSo, Status: 'ACTIVE'
+  });
+  await ref.update({ STT: stt, Status: 'OK', Match_Method: 'TAY_THEM_MOI', Reviewed_By: by, Reviewed_At: new Date().toISOString() });
+  const ma = await members.sinhMa(q.guild, stt);
+  return { ok: true, stt, ingame: name, zalo, ma: (ma[0] || {}).code || '' };
+}
+
 /** Cong cong nhanh theo danh sach STT da biet truoc, khong can doi soat van ban (port cua congTen() cu).
  * q: { eventId, date, stts: [so,...] }. Tra ve { granted, daCo }. */
 async function congTen(q, by) {
@@ -141,4 +188,4 @@ async function congTen(q, by) {
   return { ok: true, granted, daCo };
 }
 
-module.exports = { chamBangTay, xoaCongHD, suaCong, duyet, congTen };
+module.exports = { chamBangTay, xoaCongHD, suaCong, duyet, duyetThem, congTen };

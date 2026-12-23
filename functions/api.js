@@ -9,7 +9,7 @@ const members = require('./members');
 const mauTin = require('./mau_tin');
 const payroll = require('./payroll');
 const { xemLuongTuan } = require('./luong');
-const { chamBangTay, xoaCongHD, suaCong, duyet, congTen } = require('./cham_cong');
+const { chamBangTay, xoaCongHD, suaCong, duyet, duyetThem, congTen } = require('./cham_cong');
 const trangchu = require('./trangchu');
 const caidat = require('./caidat');
 const khaosat = require('./khaosat');
@@ -46,6 +46,7 @@ const HANH_DONG = {
   xoaCongHD: { quyen: 'xoaCongHD', goi: (u, q) => xoaCongHD(q, u.ten || u.id) },
   suaCong: { quyen: 'suaCong', goi: (u, q) => suaCong(q, u.ten || u.id) },
   duyet: { quyen: 'duyet', goi: (u, q) => duyet(q, u.ten || u.id) },
+  duyetThem: { quyen: 'duyetThem', goi: (u, q) => duyetThem(q, u.ten || u.id) },
   congTen: { quyen: 'congTen', goi: (u, q) => congTen(q, u.ten || u.id) },
 
   chotLuong: { quyen: 'chotLuong', goi: (u, q) => payroll.chotLuong(q, u.ten || u.id) },
