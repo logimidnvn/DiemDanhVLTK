@@ -18,6 +18,7 @@ const { themLich, suaLich } = require('./lich');
 const { themKim, tatKim, themThuong } = require('./thu_chi');
 const thongbao = require('./thongbao');
 const lichGui = require('./lichgui');
+const players = require('./players');
 
 /** Nhung action da port xong. moi muc: { quyen?: ten quyen trong auth.QUYEN (bo qua = khong kiem tra theo bang),
  * can: 'q'|'guild'|'guildWeek'|'none', goi: async (nguoiGoi, q) => ket qua } */
@@ -69,6 +70,8 @@ const HANH_DONG = {
   caiLuong: { quyen: 'caiLuong', goi: (u, q) => caidat.caiLuong(q) },
   xemThuTuAnh: { quyen: 'xemThuTuAnh', goi: (u, q) => caidat.xemThuTuAnh(q) },
   doiThuTuAnh: { quyen: 'doiThuTuAnh', goi: (u, q) => caidat.doiThuTuAnh(q) },
+  xemCheDoCTNguoiChoi: { quyen: 'xemCheDoCTNguoiChoi', goi: (u, q) => caidat.xemCheDoCTNguoiChoi(q) },
+  doiCheDoCTNguoiChoi: { quyen: 'doiCheDoCTNguoiChoi', goi: (u, q) => caidat.doiCheDoCTNguoiChoi(q) },
 
   caiKhaoSat: { quyen: 'caiKhaoSat', goi: (u, q) => khaosat.caiKhaoSat(q) },
   xemKhaoSat: { quyen: 'xemKhaoSat', goi: (u, q) => khaosat.xemKhaoSat(q) },
@@ -123,6 +126,10 @@ function docBody(req) {
 /** Chay 1 lenh don: xac thuc -> kiem tra quyen (neu co khai bao) -> goi ham tuong ung. Tra ve object JSON, khong bao gio throw. */
 async function thucThi(q) {
   try {
+    // 'xemMa': man hinh nguoi choi tu nhap Ma kich hoat rieng, khong co tai khoan quan tri (user/key) nen
+    // khong qua auth.xacThuc nhu cac lenh khac - ham players.xemCaNhan tu xac thuc bang chinh ma do.
+    if (q.action === 'xemMa') return await players.xemCaNhan(q);
+
     const u = await auth.xacThuc({ user: q.user, key: q.key });
     if (!u) return { ok: false, code: 'SAI_DANG_NHAP' };
 
