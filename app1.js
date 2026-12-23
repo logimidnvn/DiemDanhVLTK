@@ -83,6 +83,7 @@ function veBanLaAi() {
   app.innerHTML = out(h`<div class="login"><div class="sheet gate"><h1>Bạn là ai?</h1><p class="sub">Chào mừng bạn đến <b>Điểm Danh Jx1</b>, được phát triển bởi <b>AnhLongDay</b>.</p><p class="sub">Chọn đúng vai trò để vào giao diện phù hợp.</p>
   <button class="role-card" type="button" data-a="chonVaiTro" data-v="admin">${ic('caidat', 24, 2)}<div><strong>Quản trị Bang</strong><span>Chấm công, duyệt, lương, cài đặt...</span></div>${ic('phai', 20, 2.2)}</button>
   <button class="role-card" type="button" data-a="chonVaiTro" data-v="player">${ic('tv', 24, 2)}<div><strong>Người trong Bang</strong><span>Xem công và lương của riêng mình</span></div>${ic('phai', 20, 2.2)}</button>
+  <p class="sub" style="text-align:center;margin-top:10px">🔒 Lựa chọn và mã (nếu có) được lưu trên máy — lần sau mở lại vào thẳng đúng giao diện.</p>
   </div></div>`);
 }
 function veNhapMa(loi) {
