@@ -155,6 +155,10 @@ const ks = d => S.ks.list.find(x => x.dong === +d);
 
 const xongDuyet = async () => { ve(); chuong(); };
 const A = {
+  chonVaiTro: v => { if (v === 'player') { nho.ghi('vl_vt', 'player', true); veNhapMa(); } else { nho.xoa('vl_vt'); nho.xoa('vl_ma'); veLogin(); } },
+  doiVaiTro: () => { nho.xoa('vl_vt'); nho.xoa('vl_ma'); S.ca = null; S.caDoi = 0; veBanLaAi(); },
+  tuanCaNhan: v => doiTuanCaNhan(+v),
+  ctToggle: () => { const b = $('#ctBox'), c = $('#ctCar'); if (!b) return; b.hidden = !b.hidden; if (c) c.style.transform = b.hidden ? '' : 'rotate(180deg)'; },
   dong: () => dlg.close(), tg: v => { S.files = []; S.tg = v === 'tuan' || v === 'thang' ? v : ''; S.ngay = v === 'qua' ? cong(homNay(), -1) : homNay(); ve(); }, toi: (v, d) => { S.files = []; S.tg = ''; S.ngay = v; if (d.e) S.ev = d.e; scrollTo(0, 0); ve(); },
   chonNgay: async () => { const r = await hoi('Chọn ngày', o('d', 'Ngày cần xem hoặc chấm bù', S.ngay, 'type="date" required'), 'Xem'); if (r) A.toi(r.d, {}); }, xemTuan: v => { S.ngay = cong(v, 6) > homNay() ? homNay() : cong(v, 6); den('luong'); },
   sau: () => { S.di = (S.di + 1) % S.x.review.length; ve(); }, chonUng: v => { S.hoc = $('#hoc').checked; S.chon = +v; ve(); }, kl: v => { S.kl = v; ve(); }, mau: v => { nho.ghi('vl_mau', v, true); apMau(); ve(); }, vt: v => { S.vt = v; ve(); },
@@ -292,6 +296,7 @@ const A = {
   datLaiTatCaMK: async () => { if (!await hoi('Đặt lại mật khẩu 123456 cho tất cả?', h`<p>Mọi tài khoản (kể cả của bạn) sẽ có mật khẩu là 123456. Nên nhắc mọi người đổi lại sau.</p>`, 'Đặt lại')) return; const r = await goi('datLaiTatCaMK'); bao('Đã đặt lại mật khẩu cho ' + r.soLuong + ' tài khoản'); },
   cachChia: async v => { if (v !== S.ct.Cach_Chia) { await goi('caiLuong', { Cach_Chia: v }); ve(); } },
   doiCongThuc: async v => { await goi('doiCongThuc', { Cach_Chia: v }); bao('Đã đổi công thức lương'); ve(); },
+  doiCheDoCTNguoiChoi: async v => { await goi('doiCheDoCTNguoiChoi', { che_do: v }); bao('Đã lưu'); ve(); },
   doiThuTuAnh: async v => { await goi('doiThuTuAnh', { Thu_Tu_Ten_Anh: v }); bao('Đã lưu'); ve(); },
   viec: v => { const w = S.viec[+v]; S.g = w.guild; nho.ghi('vl_g', S.g, true); if (w.loai === 'CHUA_PHAT') { S.wpl = w.week; S.plTick = {}; return den('phatluong'); } if (w.loai === 'CHUA_NOI_ZALO') { S.timBZ = ''; return den('botzalo'); } if (w.week) { const s = w.week; S.ngay = '20' + s.slice(4, 6) + '-' + s.slice(2, 4) + '-' + s.slice(0, 2); if (S.ngay > homNay()) S.ngay = homNay(); S.x = null; } else S.wtv = ''; den({ Duyet: 'duyet', ChamCong: w.loai === 'THIEU_ANH' ? 'luong' : 'cham', Luong: 'luong', ThanhVien: 'tv', KhaoSat: 'khaosat', KetNoi: 'ketnoi', TongKet: 'tongket' }[w.toi]); }
 };
@@ -329,7 +334,10 @@ document.addEventListener('paste', e => { if (S.t === 'cham' && $('#tep') && e.c
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('.chi')) A.chiDong(); });
 dlg.addEventListener('click', e => { if (e.target === dlg && dlg.querySelector('.tam') && !dlg.querySelector('.luu')) dlg.close(); });
 addEventListener('hashchange', () => { if (S.me) { if (dlg.open) dlg.close(); if (soNB()) { bao('Đã bỏ ' + soNB() + ' thay đổi công chưa lưu'); S.nb = {}; } scrollTo(0, 0); ve(); } }); addEventListener('resize', () => { if ($('.chi')) chiDan(+$('.chi .main').dataset.v - 1, 1); }); setInterval(() => { if (!document.hidden) chuong(); }, 300000); document.addEventListener('visibilitychange', () => { if (!document.hidden && S.me) chuong(); });
-S.url = API_URL || nho.doc('vl_url'); S.user = nho.doc('vl_user'); S.key = nho.doc('vl_key'); if (S.url && S.user && S.key) vao(); else veLogin();
+S.url = API_URL || nho.doc('vl_url'); S.user = nho.doc('vl_user'); S.key = nho.doc('vl_key');
+if (S.url && S.user && S.key) vao();
+else if (nho.doc('vl_vt') === 'player') { const ma = nho.doc('vl_ma'); ma ? vaoCaNhan(ma) : veNhapMa(); }
+else veBanLaAi();
 
 /* Phông chữ tải sau để không chặn màn hình đầu tiên */
 document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap' }));
