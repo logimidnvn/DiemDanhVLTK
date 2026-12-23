@@ -45,11 +45,11 @@ function tam(tieu, phu, than, khiDong) {
 function khung(t, phu, than, full, hd) {
   const muc = [['cham', 'Chấm công'], ['luong', 'Lương'], ['tv', 'Bang'], ['botzalo', 'Zalo Bot'], ['caidat', 'Cài đặt']].filter(m => co(MH[m[0]][1])), on = CHA[CHA[t]] || CHA[t] || t, n = S.viec.length, d = choDuyet(), con = t in CHA;
   const nav = z => muc.map(m => h`<a href="#${m[0]}" class="${on === m[0] ? 'on' : ''}" ${on === m[0] ? new Raw('aria-current="page"') : ''}>${ic(m[0], z, on === m[0] ? 2.3 : 1.8)}${m[1]}${m[0] === 'cham' && d > 0 && h`<i>${d}</i>`}</a>`);
-  app.innerHTML = out(h`<div class="app p-${t} ${full ? 'rong' : ''}"><nav class="side" aria-label="Menu"><b>Điểm danh VLTK</b>${nav(22)}</nav>
+  app.innerHTML = out(h`<div class="app p-${t} ${full ? 'rong' : ''}"><nav class="side" aria-label="Menu"><b>Điểm Danh Jx1</b>${nav(22)}</nav>
   <header class="top"><span class="gsb"><select class="gs" id="gs" aria-label="Chọn bang">${S.bang.map(b => h`<option value="${b.id}" ${b.id === S.g ? 'selected' : ''}>${b.ten}</option>`)}</select>${ic('xuong', 18, 2.2)}</span>
   <span><a class="tron" href="#huongdan" aria-label="Hướng dẫn sử dụng" id="nhd">?</a><a class="tron" href="#viec" aria-label="Việc cần làm, ${n} việc" id="nch">${ic('chuong', 22)}${n > 0 && h`<i>${n}</i>`}</a></span></header>
   <main><div class="tt">${con && h`<a href="#${CHA[t] || (co('CHAM_CONG') ? 'cham' : 'luong')}" aria-label="Quay lại">${ic('trai', 26, 2.3)}</a>`}<div><h1>${MH[t][0]}</h1><p id="phu">${phu}</p></div></div>${than}</main>${hd && h`<div class="hd">${hd}</div>`}<nav class="nav" aria-label="Menu chính">${nav(24)}</nav></div>`);
-  document.title = (n ? '(' + n + ') ' : '') + 'Điểm danh VLTK';
+  document.title = (n ? '(' + n + ') ' : '') + 'Điểm Danh Jx1';
 }
 function lamMoi() {
   const a = document.activeElement; if (dlg.open || S.files.length || soNB() || $('.chi') || (a && a.closest('main') && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) return;
@@ -68,8 +68,8 @@ async function chuong() {
   } catch { /* lần sau thử lại */ }
 }
 function veLogin(loi) {
-  document.title = 'Điểm danh VLTK';
-  app.innerHTML = out(h`<div class="login"><form id="fl"><h1>Điểm danh VLTK</h1>${loi && h`<p class="bad" role="alert">${loi}</p>`}${!API_URL && o('url', 'Link hệ thống (chỉ nhập 1 lần)', S.url, 'type="url" required placeholder="https://script.google.com/macros/s/.../exec"')}
+  document.title = 'Điểm Danh Jx1';
+  app.innerHTML = out(h`<div class="login"><form id="fl"><h1>Điểm Danh Jx1</h1>${loi && h`<p class="bad" role="alert">${loi}</p>`}${!API_URL && o('url', 'Link hệ thống (chỉ nhập 1 lần)', S.url, 'type="url" required placeholder="https://script.google.com/macros/s/.../exec"')}
   ${o('user', 'Tên đăng nhập', S.user, 'required autocomplete="username" autocapitalize="none"')}${o('key', 'Mật khẩu', '', 'required type="password" autocomplete="current-password"')}
   <label style="display:flex;gap:10px;align-items:center"><input type="checkbox" name="nho" checked>Nhớ trên máy này</label><button class="btn main big">Đăng nhập</button><p class="sub">Quên mật khẩu thì nhờ tài khoản chủ đặt lại.</p>
   <button class="btn chu" type="button" data-a="doiVaiTro">Không phải bạn? Chọn lại vai trò</button></form></div>`);
@@ -79,14 +79,14 @@ function veLogin(loi) {
 
 /* ---------- Bạn là ai? / người chơi tự xem bằng mã riêng (không cần tài khoản) ---------- */
 function veBanLaAi() {
-  document.title = 'Điểm danh VLTK';
-  app.innerHTML = out(h`<div class="login"><div class="sheet gate"><h1>Bạn là ai?</h1><p class="sub">Chọn đúng vai trò để vào giao diện phù hợp.</p>
+  document.title = 'Điểm Danh Jx1';
+  app.innerHTML = out(h`<div class="login"><div class="sheet gate"><h1>Bạn là ai?</h1><p class="sub">Chào mừng bạn đến <b>Điểm Danh Jx1</b>, được phát triển bởi <b>AnhLongDay</b>.</p><p class="sub">Chọn đúng vai trò để vào giao diện phù hợp.</p>
   <button class="role-card" type="button" data-a="chonVaiTro" data-v="admin">${ic('caidat', 24, 2)}<div><strong>Quản trị Bang</strong><span>Chấm công, duyệt, lương, cài đặt...</span></div>${ic('phai', 20, 2.2)}</button>
   <button class="role-card" type="button" data-a="chonVaiTro" data-v="player">${ic('tv', 24, 2)}<div><strong>Người trong Bang</strong><span>Xem công và lương của riêng mình</span></div>${ic('phai', 20, 2.2)}</button>
   </div></div>`);
 }
 function veNhapMa(loi) {
-  document.title = 'Điểm danh VLTK';
+  document.title = 'Điểm Danh Jx1';
   app.innerHTML = out(h`<div class="login"><div class="sheet gate"><h1>Xem lương &amp; bảng công của bạn</h1><p class="sub">Nhập mã riêng đã được cấp để xem công và lương của mình.</p>
   <form id="fm" style="width:100%">${o('ma', 'Mã của bạn', '', 'required placeholder="vd: 12_quochung_langtu_014" style="font-family:ui-monospace,monospace;font-size:14.5px"')}
   ${loi && h`<p class="bad" role="alert">${loi}</p>`}
@@ -107,7 +107,7 @@ async function doiTuanCaNhan(d) {
   S.caDoi = doi; S.ca = r; vePersonal();
 }
 function vePersonal() {
-  const x = S.ca; document.title = 'Lương của tôi - Điểm danh VLTK';
+  const x = S.ca; document.title = 'Lương của tôi - Điểm Danh Jx1';
   const tat = (x.ingame || '').trim().split(/\s+/).map(w => w[0]).join('').slice(-2).toUpperCase();
   app.innerHTML = out(h`<div class="ph">
   <div class="topbar"><div class="avatar">${tat}</div><div class="who"><strong>${x.ingame}</strong><span>${x.bang} · STT ${x.stt}${x.roiBang ? ' · đã rời bang' : ''}</span></div></div>
