@@ -245,7 +245,19 @@ async function xoaVaiTro(q) {
 
 /** Cap/cap lai 1 ma kich hoat cho 1 nguoi (port cua capMa, man hinh Danh sach thanh vien).
  * q.stt co: cap/reset ma cho dung 1 nguoi. q.stt khong co: cap ma cho TAT CA ai trong bang dang thieu ma (khong dong ma da co). */
+/** Khoi phuc lai dung gia tri mã cu (dung cho nut "Hủy, dùng lại mã cũ" sau khi vua "Cấp mã mới"
+ * - khong sinh ngau nhien, dat lai dung chuoi ma da luu truoc do, mien la khong bi ai khac dung trung. */
+async function khoiPhucMa(guildId, stt, maCu) {
+  const used = new Set();
+  const snap = await dbio.db().collectionGroup('thanh_vien').get();
+  snap.docs.forEach(d => { const c = d.data().Activation_Code; if (c) used.add(c); });
+  if (used.has(maCu)) throw new Error('Mã cũ đã được dùng cho người khác, không khôi phục được');
+  await dbio.suaThanhVien(guildId, stt, { Activation_Code: maCu });
+  return { ok: true, stt: Number(stt), ma: maCu };
+}
+
 async function capMa(q) {
+  if (q.stt && q.restore) return khoiPhucMa(q.guild, q.stt, q.restore);
   if (!q.stt) {
     const out = await sinhMa(q.guild);
     return { ok: true, soLuong: out.length, list: out };
