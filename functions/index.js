@@ -7,6 +7,7 @@ const members = require("./members");
 const payroll = require("./payroll");
 const mauTin = require("./mau_tin");
 const auth = require("./auth");
+const bang = require("./bang");
 
 initializeApp();
 const db = getFirestore();
@@ -63,6 +64,44 @@ exports.dangNhap = onRequest(async (req, res) => {
     const u = await auth.xacThuc({ user: q.user, key: q.key });
     if (!u) return res.status(401).json({ ok: false, code: "SAI_DANG_NHAP" });
     res.json({ ok: true, user: auth.lo(u) });
+  } catch (e) {
+    res.status(400).json({ ok: false, error: e.message });
+  }
+});
+
+// Tao bang hoi moi (chi tai khoan CHU) - POST { user, key, id, ten }
+exports.taoBangHoi = onRequest(async (req, res) => {
+  try {
+    if (req.method !== "POST") return res.status(405).json({ ok: false, error: "Chỉ nhận POST" });
+    const q = req.body || {};
+    const nguoiGoi = await auth.xacThuc({ user: q.user, key: q.key });
+    if (!nguoiGoi) return res.status(401).json({ ok: false, code: "SAI_DANG_NHAP" });
+    res.json(await bang.taoBangHoi(nguoiGoi, q));
+  } catch (e) {
+    res.status(400).json({ ok: false, error: e.message });
+  }
+});
+
+// Sua bang hoi da co (chi tai khoan CHU) - POST { user, key, id, ten?, active? }
+exports.suaBangHoi = onRequest(async (req, res) => {
+  try {
+    if (req.method !== "POST") return res.status(405).json({ ok: false, error: "Chỉ nhận POST" });
+    const q = req.body || {};
+    const nguoiGoi = await auth.xacThuc({ user: q.user, key: q.key });
+    if (!nguoiGoi) return res.status(401).json({ ok: false, code: "SAI_DANG_NHAP" });
+    res.json(await bang.suaBangHoi(nguoiGoi, q));
+  } catch (e) {
+    res.status(400).json({ ok: false, error: e.message });
+  }
+});
+
+// Danh sach bang hoi ma nguoi goi duoc thay - GET/POST { user, key }
+exports.dsBang = onRequest(async (req, res) => {
+  try {
+    const q = req.method === "POST" ? (req.body || {}) : (req.query || {});
+    const nguoiGoi = await auth.xacThuc({ user: q.user, key: q.key });
+    if (!nguoiGoi) return res.status(401).json({ ok: false, code: "SAI_DANG_NHAP" });
+    res.json({ ok: true, ds: await bang.dsBang(nguoiGoi) });
   } catch (e) {
     res.status(400).json({ ok: false, error: e.message });
   }

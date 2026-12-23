@@ -46,6 +46,15 @@ async function moiBang() {
 }
 async function dsBangActive() { return (await moiBang()).filter(b => b.active !== false).map(b => b.id); }
 
+/** Tao moi 1 bang (doc 'guilds/{id}'), ghi de toan bo neu da ton tai - dung luc tao, kiem tra trung o lop logic */
+async function ghiBang(id, data) {
+  await db().collection('guilds').doc(id).set(data, { merge: false });
+}
+/** Sua 1 phan du lieu bang (ten, active, ...) */
+async function suaBang(id, patch) {
+  await db().collection('guilds').doc(id).set(patch, { merge: true });
+}
+
 /** User theo id (username), doc 'users/{id}' */
 async function layUser(id) {
   const d = await db().collection('users').doc(id).get();
@@ -137,4 +146,4 @@ async function coChuNaoChua() {
   return !snap.empty;
 }
 
-module.exports = { db, layRoster, layHoatDong, voHieuChamCongCu, ghiChamCong, FieldValue, moiBang, dsBangActive, layUser, ghiUser, cauHinh, datCauHinh, ghiThanhVien, suaThanhVien, xoaThanhVien, xoaCaCollection, doiSttTrongCollection, layLichHoatDong, demChamCongOK, demChoDuyet, layTuanChot, ghiTuanChot, layMauTin, ghiMauTin, xoaMauTinDoc, coChuNaoChua };
+module.exports = { db, layRoster, layHoatDong, voHieuChamCongCu, ghiChamCong, FieldValue, moiBang, dsBangActive, ghiBang, suaBang, layUser, ghiUser, cauHinh, datCauHinh, ghiThanhVien, suaThanhVien, xoaThanhVien, xoaCaCollection, doiSttTrongCollection, layLichHoatDong, demChamCongOK, demChoDuyet, layTuanChot, ghiTuanChot, layMauTin, ghiMauTin, xoaMauTinDoc, coChuNaoChua };
