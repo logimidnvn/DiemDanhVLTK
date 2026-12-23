@@ -78,7 +78,7 @@ const demMau = (x, r) => { const L = x.dsLoai.filter(l => x.evLoai.includes(l.ma
 /** Tấm trượt của một người: lưới công để chạm thêm, gỡ và cách tính lương */
 /** Phiếu một người. Chạm ô chỉ là bản nháp (S.nhap): có màu = có công, xám = chưa có; bấm Lưu mới ghi, bấm X hoặc Hủy thì bỏ. */
 
-const nhomQ = (x, l) => h`<fieldset class="nhomq"><legend>${l}</legend>${x.dsLoai.filter(q => q.ma !== 'BOSS').sort((a, b) => (b.ma === 'PLD') - (a.ma === 'PLD')).map((q, i) => { const k = x.loai.indexOf(q.ma), c = k < 0 ? 0 : +x.quy[k]; return h`<label class="${lop(q.ma)}"><input type="radio" name="quy" value="${q.ma}" ${i ? '' : 'checked'}><b>${q.ten}</b><small>${q.ma === 'PLD' ? 'Boss, PLD, BHTA, Lục Đại' : c ? 'đang có ' + so(c) : 'chưa có'}</small></label>`; })}<label class="c-KHAC"><input type="radio" name="quy" value="CHUNG"><b>Thưởng riêng</b><small>không chia theo công</small></label></fieldset>`;
+const nhomQ = (x, l, sel) => h`<fieldset class="nhomq"><legend>${l}</legend>${x.dsLoai.filter(q => q.ma !== 'BOSS').sort((a, b) => (b.ma === 'PLD') - (a.ma === 'PLD')).map((q, i) => { const k = x.loai.indexOf(q.ma), c = k < 0 ? 0 : +x.quy[k]; return h`<label class="${lop(q.ma)}"><input type="radio" name="quy" value="${q.ma}" ${sel ? (sel === q.ma ? 'checked' : '') : (i ? '' : 'checked')}><b>${q.ten}</b><small>${q.ma === 'PLD' ? 'Boss, PLD, BHTA, Lục Đại' : c ? 'đang có ' + so(c) : 'chưa có'}</small></label>`; })}<label class="c-KHAC"><input type="radio" name="quy" value="CHUNG" ${sel === 'CHUNG' ? 'checked' : ''}><b>Thưởng riêng</b><small>không chia theo công</small></label></fieldset>`;
 /* ---------- xoá công theo ngày tự chọn ---------- */
 
 /* ---------- thưởng riêng ---------- */
@@ -130,7 +130,7 @@ let henMau;
 const HD = {
   tk: ['Thư ký', [
     ['Chấm công mỗi tối', 'Từ ảnh Discord tới bảng công', ['Chụp danh sách người trong kênh thoại Discord, thấy rõ số và tên.', 'Mở Chấm công. App chọn sẵn hoạt động đang thiếu ảnh, đổi nếu chưa đúng.', 'Bấm Upload Ảnh, chọn một hoặc nhiều ảnh, rồi bấm Chấm. Ảnh trùng app tự bỏ.', 'Qua Duyệt để xác nhận những tên máy chưa chắc.'], 'cham', 'Mở Chấm công'],
-    ['Duyệt tên', 'Khi máy đọc chưa chắc', ['Mở Duyệt. Mỗi lần hiện một tên trong ảnh và người gần giống nhất.', 'Đúng người thì bấm nút Đúng. Sai thì chọn người khác trong danh sách gợi ý hoặc Tìm người khác.', 'Để bật Nhớ cách viết này, lần sau app tự nhận.'], 'duyet', 'Mở Duyệt'],
+    ['Duyệt tên', 'Khi máy đọc chưa chắc', ['Trong Chấm công, những tên chưa chắc hiện ngay trong khung đỏ ở trên.', 'Đúng người thì bấm nút Đúng, là X. Sai thì chọn người khác trong danh sách gợi ý hoặc Tìm người khác.', 'Để bật Nhớ cách viết này, lần sau app tự nhận.'], 'cham', 'Mở Chấm công'],
     ['Thêm hoặc gỡ công bằng tay', 'Khi có người báo thiếu', ['Mở Lương, gõ tên vào ô tìm rồi chạm vào người đó.', 'Ô có màu là đã có công, ô xám là chưa. Chạm để thêm hoặc gỡ, bao nhiêu ô cũng được.', 'Bấm Lưu để xác nhận. Bấm X hoặc Hủy thì không có gì thay đổi.', 'Tuần đã chốt thì không sửa được.'], 'luong', 'Mở Lương'],
     ['Chấm bằng cách dán tên', 'Khi không có ảnh hoặc cần bổ sung', ['Trong Chấm công, chọn hoạt động rồi bấm Chấm Tay.', 'Mỗi dòng một người: STT, tên ingame, tên Zalo hoặc mã định danh đều được. Bấm Kiểm tra.', 'Khung vàng là tên bị trùng hoặc chưa khớp. Tick đúng người được cộng công.', 'Bấm Cộng công. Ai đã có công rồi thì app không cộng thêm.'], 'cham', 'Mở Chấm công'],
     ['Xem lại ngày, tuần, tháng', 'Biết còn thiếu ảnh nào', ['Trong Chấm công, bấm Hôm qua, Tuần này hoặc Tháng này.', 'Ở Tuần này, ô viền đỏ là hoạt động đang chờ ảnh. Chạm vào để chấm bù.'], 'cham', 'Mở Chấm công']]],
@@ -167,7 +167,7 @@ const A = {
   ctToggle: () => { const b = $('#ctBox'), c = $('#ctCar'); if (!b) return; b.hidden = !b.hidden; if (c) c.style.transform = b.hidden ? '' : 'rotate(180deg)'; },
   dong: () => dlg.close(), tg: v => { S.files = []; S.tg = v === 'tuan' || v === 'thang' ? v : ''; S.ngay = v === 'qua' ? cong(homNay(), -1) : homNay(); ve(); }, toi: (v, d) => { S.files = []; S.tg = ''; S.ngay = v; if (d.e) S.ev = d.e; scrollTo(0, 0); ve(); },
   chonNgay: async () => { const r = await hoi('Chọn ngày', o('d', 'Ngày cần xem hoặc chấm bù', S.ngay, 'type="date" required'), 'Xem'); if (r) A.toi(r.d, {}); }, xemTuan: v => { S.ngay = cong(v, 6) > homNay() ? homNay() : cong(v, 6); den('luong'); },
-  sau: () => { S.di = (S.di + 1) % S.x.review.length; ve(); }, chonUng: v => { S.hoc = $('#hoc').checked; S.chon = +v; ve(); }, kl: v => { S.kl = v; ve(); }, mau: v => { nho.ghi('vl_mau', v, true); apMau(); ve(); }, vt: v => { S.vt = v; ve(); },
+  scrollDuyet: () => { const w = $('#duyetwrap'); if (w) w.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, duyetUng: (v, d) => { S.duyetChon[v] = +d.s; ve(); }, duyetKhac: async v => { const s = await chonNguoi('Đây là ai?'); if (s) { S.duyetChon[v] = s; ve(); } }, kl: v => { S.kl = v; ve(); }, mau: v => { nho.ghi('vl_mau', v, true); apMau(); ve(); }, vt: v => { S.vt = v; ve(); },
   chiTiep: v => chiDan(+v, 1), chiDong: () => { nho.ghi('vl_hd', '1', true); chiDan(99, 1); }, chiLai: () => { nho.xoa('vl_hd'); S.tg = ''; S.ngay = homNay(); den('cham'); },
   nguoi: async v => { S.nhap = {}; if (co('CHAM_CONG') && !S.tvN) { S.tvN = {}; (await goi('dsThanhVien', {})).list.forEach(t => { S.tvN[t.stt] = t; }); } veNguoi(v); },
   oCong: (v, d, b) => { const co = b.getAttribute('aria-pressed') !== 'true', goc = +S.x.rows.find(r => r.stt === +d.s).cham[S.x.cot.indexOf(v)] > 0; if (co === goc) delete S.nhap[v]; else S.nhap[v] = co; const y = dlg.scrollTop; veNguoi(d.s); dlg.scrollTop = y; const n = [...dlg.querySelectorAll('[data-a=oCong]')].find(e => e.dataset.v === v); if (n) n.focus({ preventScroll: true }); },
@@ -177,6 +177,14 @@ const A = {
   boNhap: () => { S.nhap = {}; dlg.close(); }, luuCong: v => lam(async () => { const doi = Object.entries(S.nhap).map(([k, co]) => { const [eventId, date] = k.split('@'); return { eventId, date, co }; }), nut = dlg.querySelector('[data-a=luuCong]'); if (nut) nut.disabled = true; try { const r = await goi('suaCong', { stt: +v, doi }); S.nhap = {}; S.doi = 1; bao('Đã lưu' + (r.them ? ', thêm ' + r.them + ' công' : '') + (r.go ? ', gỡ ' + r.go + ' công' : '')); await taiX(); dlg.close(); } catch (e) { if (nut) nut.disabled = false; throw e; } }),
   tinNguoi: v => lam(async () => { S.tk = await goi('xemTongKet', { week: S.x.week.sheet }); A.xemTin(v); }), phatNguoi: v => lam(async () => { const r = S.x.rows.find(y => y.stt === +v); await goi('tickPhat', { week: S.x.week.sheet, stts: [+v], daPhat: !r.daPhat }); S.doi = 1; await taiX(); dlg.close(); }),
   thuChi: async () => { const r = await hoi('Nhập thu chi', h`<div class="loc"><label><input type="radio" name="loai" value="THU" checked>Thu</label><label><input type="radio" name="loai" value="CHI">Chi</label></div><label class="kimto"><input name="kim" inputmode="decimal" required autofocus autocomplete="off" placeholder="0" aria-label="Số kim">kim</label>${nhomQ(S.x, 'Vào nhóm nào?')}<p class="sub chichu" style="font-size:15px">Khoản chi luôn trừ vào nhóm PLD.</p>${o('ly', 'Ghi chú', '', 'maxlength="100"')}`, 'Thêm'); if (r) { await goi('themKim', { week: S.x.week.sheet, loai: r.loai, soKim: r.kim, quy: r.quy, ghiChu: r.ly }); bao('Đã thêm khoản ' + (r.loai === 'THU' ? 'thu ' : 'chi ') + r.kim + ' kim'); ve(); chuong(); } },
+  suaKimHang: async v => {
+    const k = (S.x.kim || []).find(y => y.Kim_ID === v); if (!k) return;
+    const ten = k.Loai === 'THU' ? 'thu' : 'chi';
+    const r = await hoi('Sửa khoản ' + ten, h`<label class="kimto"><input name="kim" inputmode="decimal" required autofocus autocomplete="off" value="${k.So_Kim}" aria-label="Số kim">kim</label>${k.Loai === 'THU' ? nhomQ(S.x, 'Vào nhóm nào?', k.Quy) : h`<p class="sub">Khoản chi luôn trừ vào nhóm PLD.</p>`}${o('ly', 'Ghi chú', k.Ghi_Chu || '', 'maxlength="100"')}`, 'Lưu');
+    if (!r) return;
+    await goi('suaKim', { id: v, soKim: r.kim, quy: k.Loai === 'THU' ? r.quy : 'PLD', ghiChu: r.ly });
+    bao('Đã lưu khoản ' + ten); ve(); chuong();
+  },
   moc: async () => { const m = S.ct.mocs.concat([['', '']]), r = await hoi('Mốc thưởng công', h`<p class="sub" style="font-size:15px">Chỉ lấy mốc cao nhất đạt được. Để trống cả hai ô để bỏ một mốc.</p>${m.map((v, i) => h`<div style="display:grid;grid-template-columns:auto 1fr auto 1fr;gap:10px;align-items:center"><span>Đủ</span><input name="a${i}" value="${String(v[0]).replace('.', ',')}" inputmode="decimal" aria-label="Mốc công"><span>thưởng</span><input name="b${i}" value="${String(v[1]).replace('.', ',')}" inputmode="decimal" aria-label="Công thưởng"></div>`)}`); if (r) { await goi('luuMoc', { mocs: m.map((_, i) => [r['a' + i].trim(), r['b' + i].trim()]).filter(v => v[0] || v[1]) }); bao('Đã lưu mốc thưởng'); ve(); } },
   danTen: async () => {
     const e = dangChon(); if (!e) return;
@@ -249,16 +257,16 @@ const A = {
   lai: () => ve(), chuong: async () => { await chuong(); ve(); }, chep: (v) => chep(v),
   ngay: v => { S.ngay = cong(S.ngay, +v); S.files = []; S.tg = ''; S.di = 0; ve(); }, chonEv: v => { S.ev = v; document.querySelectorAll('[data-a=chonEv]').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v)); const hd = $('.hd'); if (hd && !S.files.length) hd.innerHTML = out(nutAnh()); if (S.files.length) veCat(); }, cham: chamAnh, boAnh: () => { S.files = []; $('#cat').innerHTML = ''; if ($('.hd')) $('.hd').hidden = false; },
   chuyen: async (v, d) => { const ds = S.x.events.filter(e => +e.Thu === thu(S.ngay) && e.Event_ID !== d.e); if (!ds.length) return bao('Ngày này không có hoạt động khác'); const r = await hoi('Chuyển ảnh sang hoạt động khác', h`<label class="f">Hoạt động đúng<select name="e">${ds.map(e => h`<option value="${e.Event_ID}">${gio(e.Gio)} ${e.Ten_Hoat_Dong}</option>`)}</select></label><p class="sub">Công của mọi người trong ảnh cũng chuyển theo.</p>`, 'Chuyển'); if (r) { await goi('chuyenAnh', { imageKey: v, toEventId: r.e }); bao('Đã chuyển'); ve(); } },
-  dung: async (v, d) => { S.hoc = $('#hoc').checked; await goi('duyet', { logId: v, stt: +d.s, hocAlias: S.hoc }); xongDuyet(); }, boTen: async v => { await goi('duyet', { logId: v }); xongDuyet(); },
+  dung: async (v, d) => { await goi('duyet', { logId: v, stt: +d.s, hocAlias: S.duyetHoc[v] !== false }); delete S.duyetChon[v]; delete S.duyetHoc[v]; xongDuyet(); }, boTen: async v => { await goi('duyet', { logId: v }); delete S.duyetChon[v]; delete S.duyetHoc[v]; xongDuyet(); },
   themDuyet: async v => {
     const r = S.x.review.find(x => x.Log_ID === v), g = doanTen(r.Raw_Text);
     const d = await hoi('Thêm người mới vào bang', h`${o('stt', 'STT (bỏ trống để tự cấp số)', g.stt)}${o('ingame', 'Tên ingame', g.ingame, 'required')}${o('zalo', 'Tên Zalo', g.zalo)}`, 'Thêm');
     if (!d) return;
     const k = await goi('duyetThem', { logId: v, stt: d.stt.trim() ? +d.stt : undefined, ingame: d.ingame, zalo: d.zalo });
     bao('Đã thêm STT ' + k.stt + ' - ' + k.ingame + (k.ma ? ', mã: ' + k.ma : ''));
+    delete S.duyetChon[v]; delete S.duyetHoc[v];
     xongDuyet();
   },
-  chonKhac: async () => { S.hoc = $('#hoc').checked; const s = await chonNguoi('Đây là ai?'); if (s) { S.chon = s; ve(); } },
   loc: v => { S.loc = v; ve(); }, locCV: v => { S.locCV = v; ve(); }, doiTuan: async () => { const w = S.x && S.x.week ? S.x : await taiX(), r = await hoi('Chọn tuần phát lương', o('d', 'Một ngày bất kỳ trong tuần', S.ngay, 'type="date" required'), 'Xem'); if (r) { const x = await goi('xem', { date: r.d }); if (!x.coSheet) return bao('Tuần này chưa có bảng công'); S.wtv = x.week.sheet; ve(); } },
   chepMa: () => { const l = S.tv.list.filter(t => !t.roiBang && (ART || !t.daKetNoiZalo) && t.ma); return l.length ? chep(l.map(t => t.stt + '. ' + t.ingame + ': ' + t.ma).join('\n') + (ART ? '' : '\n\nMở Zalo Bot của bang, gửi đúng mã của mình để nhận tin công và lương.')) : bao('Ai cũng đã nối Zalo'); },
   chepMaHang: v => { const t = S.tv.list.find(x => x.stt === +v); return t && t.ma ? chep(t.ma) : bao('Chưa có mã'); },
@@ -304,7 +312,7 @@ const A = {
   doiCongThuc: async v => { await goi('doiCongThuc', { Cach_Chia: v }); bao('Đã đổi công thức lương'); ve(); },
   doiCheDoCTNguoiChoi: async v => { await goi('doiCheDoCTNguoiChoi', { che_do: v }); bao('Đã lưu'); ve(); },
   doiThuTuAnh: async v => { await goi('doiThuTuAnh', { Thu_Tu_Ten_Anh: v }); bao('Đã lưu'); ve(); },
-  viec: v => { const w = S.viec[+v]; S.g = w.guild; nho.ghi('vl_g', S.g, true); if (w.loai === 'CHUA_PHAT') { S.wpl = w.week; S.plTick = {}; return den('phatluong'); } if (w.loai === 'CHUA_NOI_ZALO') { S.timBZ = ''; return den('botzalo'); } if (w.week) { const s = w.week; S.ngay = '20' + s.slice(4, 6) + '-' + s.slice(2, 4) + '-' + s.slice(0, 2); if (S.ngay > homNay()) S.ngay = homNay(); S.x = null; } else S.wtv = ''; den({ Duyet: 'duyet', ChamCong: w.loai === 'THIEU_ANH' ? 'luong' : 'cham', Luong: 'luong', ThanhVien: 'tv', KhaoSat: 'khaosat', KetNoi: 'ketnoi', TongKet: 'tongket' }[w.toi]); }
+  viec: v => { const w = S.viec[+v]; S.g = w.guild; nho.ghi('vl_g', S.g, true); if (w.loai === 'CHUA_PHAT') { S.wpl = w.week; S.plTick = {}; return den('phatluong'); } if (w.loai === 'CHUA_NOI_ZALO') { S.timBZ = ''; return den('botzalo'); } if (w.week) { const s = w.week; S.ngay = '20' + s.slice(4, 6) + '-' + s.slice(2, 4) + '-' + s.slice(0, 2); if (S.ngay > homNay()) S.ngay = homNay(); S.x = null; } else S.wtv = ''; den({ Duyet: 'cham', ChamCong: w.loai === 'THIEU_ANH' ? 'luong' : 'cham', Luong: 'luong', ThanhVien: 'tv', KhaoSat: 'khaosat', KetNoi: 'ketnoi', TongKet: 'tongket' }[w.toi]); }
 };
 Object.assign(A, {
   ra: () => { xoaNho(); ['vl_key', 'vl_g'].forEach(nho.xoa); S.me = null; S.key = ''; S.viec = []; S.files = []; S.tvN = null; veLogin(); },
@@ -323,7 +331,7 @@ Object.assign(A, {
 ['Tinh_Luong', 'Bonus_Multiply_By_Factor', 'Chi_Tiet_Nhan_He_So', 'Thuong_Tru_Quy'].forEach(k => { A['ct_' + k] = async () => { await goi('caiLuong', { [k]: !S.ct[k] }); ve(); }; });
 
 document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b) return; const f = A[b.dataset.a]; if (!f) return; if (dlg.contains(b)) { const p = f(b.dataset.v, b.dataset, b); if (p && p.catch) p.catch(x => bao(x.message)); return; } lam(async () => f(b.dataset.v, b.dataset, b)); });
-document.addEventListener('change', e => { const t = e.target; if (t.id === 'gs') { S.g = t.value; nho.ghi('vl_g', S.g, true); S.wtv = ''; S.files = []; S.thuKn = null; S.tvN = null; S.di = 0; S.kt = null; S.timL = ''; if (S.t === 'kiemten') den('cham'); else ve(); } else if (t.id === 'tep') nhanTep(t.files);
+document.addEventListener('change', e => { const t = e.target; if (t.id === 'gs') { S.g = t.value; nho.ghi('vl_g', S.g, true); S.wtv = ''; S.files = []; S.thuKn = null; S.tvN = null; S.di = 0; S.kt = null; S.timL = ''; if (S.t === 'kiemten') den('cham'); else ve(); } else if (t.id === 'tep') nhanTep(t.files); else if (t.dataset.hocDuyet) S.duyetHoc[t.dataset.hocDuyet] = t.checked;
   else if (t.dataset.c === 'kt') { if (t.checked) S.kt.chon.add(+t.value); else S.kt.chon.delete(+t.value); ve(); }
   else if (t.dataset.c === 'plTick') { S.plTick[+t.value] = t.checked; ve(); }
   else if (t.id === 'plAll') { const on = t.checked; S.pl.list.filter(x => !x.roiBang && x.kim > 0).forEach(x => { const k = khoa(S.timPL || ''), m = !k || khoa(String(x.stt)).includes(k) || khoa(x.ingame).includes(k); if (m) S.plTick[x.stt] = on; }); ve(); }
