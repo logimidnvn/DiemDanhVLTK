@@ -1,0 +1,87 @@
+// Dispatcher duy nhat cho frontend cu (index.html): nhan {action, user, key, guild, ...}
+// qua 1 URL, dinh tuyen toi dung ham backend da port, tra ve dung dang JSON ma
+// frontend (ham gui()/soat() trong index.html) dang mong doi.
+'use strict';
+const auth = require('./auth');
+const dbio = require('./db');
+const bang = require('./bang');
+const members = require('./members');
+const mauTin = require('./mau_tin');
+const payroll = require('./payroll');
+const { xemLuongTuan } = require('./luong');
+const { chamBangTay, xoaCongHD, suaCong, duyet, congTen } = require('./cham_cong');
+
+/** Nhung action da port xong. moi muc: { quyen?: ten quyen trong auth.QUYEN (bo qua = khong kiem tra theo bang),
+ * can: 'q'|'guild'|'guildWeek'|'none', goi: async (nguoiGoi, q) => ket qua } */
+const HANH_DONG = {
+  toi: { goi: async (u) => ({ ok: true, user: auth.lo(u), bang: await bang.dsBang(u) }) },
+  dsBang: { goi: async (u) => ({ ok: true, ds: await bang.dsBang(u) }) },
+  themBang: { goi: (u, q) => bang.taoBangHoi(u, q) },
+  suaBang: { goi: (u, q) => bang.suaBangHoi(u, q) },
+
+  dsThanhVien: { quyen: 'dsThanhVien', goi: (u, q) => members.dsThanhVien(q.guild) },
+  themTV: { quyen: 'themTV', goi: (u, q) => members.themTV(q) },
+  napDanhSach: { quyen: 'napDanhSach', goi: (u, q) => members.napDanhSach(q) },
+  xoaDanhSach: { quyen: 'xoaDanhSach', goi: (u, q) => members.xoaDanhSach(q) },
+  suaTV: { quyen: 'suaTV', goi: (u, q) => members.suaTV(q) },
+  themVaiTro: { quyen: 'themVaiTro', goi: (u, q) => members.themVaiTro(q) },
+  suaVaiTro: { quyen: 'suaVaiTro', goi: (u, q) => members.suaVaiTro(q) },
+  xoaVaiTro: { quyen: 'xoaVaiTro', goi: (u, q) => members.xoaVaiTro(q) },
+
+  chamBangTay: { quyen: 'chamBangTay', goi: (u, q) => chamBangTay(q, u.ten || u.id) },
+  xoaCongHD: { quyen: 'xoaCongHD', goi: (u, q) => xoaCongHD(q, u.ten || u.id) },
+  suaCong: { quyen: 'suaCong', goi: (u, q) => suaCong(q, u.ten || u.id) },
+  duyet: { quyen: 'duyet', goi: (u, q) => duyet(q, u.ten || u.id) },
+  congTen: { quyen: 'congTen', goi: (u, q) => congTen(q, u.ten || u.id) },
+
+  chotLuong: { quyen: 'chotLuong', goi: (u, q) => payroll.chotLuong(q, u.ten || u.id) },
+  tickPhat: { quyen: 'tickPhat', goi: (u, q) => payroll.tickPhat(q) },
+  xemTongKet: {
+    quyen: 'xemTongKet',
+    goi: async (u, q) => {
+      const khoa = await payroll.daKhoaTuan(q.guild, q.week);
+      if (khoa) return Object.assign({ ok: true }, await payroll.xemDaChot(q.guild, q.week));
+      return Object.assign({ ok: true }, await xemLuongTuan(q.guild, q.week));
+    }
+  },
+
+  xemMau: { quyen: 'xemMau', goi: (u, q) => mauTin.xemMau(q.guild) },
+  dsMauTin: { quyen: 'dsMauTin', goi: (u, q) => mauTin.dsMauTin(q.guild) },
+  luuMauTin: { quyen: 'luuMauTin', goi: (u, q) => mauTin.luuMauTin(q) },
+  xoaMauTin: { quyen: 'xoaMauTin', goi: (u, q) => mauTin.xoaMauTin(q) },
+  luuMau: { quyen: 'luuMau', goi: (u, q) => mauTin.luuMau(q) }
+};
+
+/** Chay 1 lenh don: xac thuc -> kiem tra quyen (neu co khai bao) -> goi ham tuong ung. Tra ve object JSON, khong bao gio throw. */
+async function thucThi(q) {
+  try {
+    const u = await auth.xacThuc({ user: q.user, key: q.key });
+    if (!u) return { ok: false, code: 'SAI_DANG_NHAP' };
+
+    const dinhNghia = HANH_DONG[q.action];
+    if (!dinhNghia) return { ok: false, code: 'KHONG_CO_LENH' };
+
+    if (dinhNghia.quyen) {
+      const can = auth.QUYEN[dinhNghia.quyen] || 1;
+      const cap = await auth.capCua(u, q.guild);
+      if (cap < can) return { ok: false, code: 'KHONG_CO_QUYEN' };
+    }
+
+    return await dinhNghia.goi(u, q);
+  } catch (e) {
+    return { ok: false, code: 'LOI', message: e.message };
+  }
+}
+
+/** Dung cho exports.api trong index.js: xu ly 1 request HTTP, bao gom ca batch {action:'nhieu', ds:[...]} */
+async function xuLy(req, res) {
+  if (req.method !== 'POST') return res.status(405).json({ ok: false, error: 'Chỉ nhận POST' });
+  const body = req.body || {};
+  if (body.action === 'nhieu') {
+    const list = await Promise.all((body.ds || []).map(q => thucThi(Object.assign({}, q, { user: body.user, key: body.key }))));
+    return res.json({ ok: true, list });
+  }
+  res.json(await thucThi(body));
+}
+
+module.exports = { HANH_DONG, thucThi, xuLy };

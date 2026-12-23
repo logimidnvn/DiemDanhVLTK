@@ -8,6 +8,7 @@ const payroll = require("./payroll");
 const mauTin = require("./mau_tin");
 const auth = require("./auth");
 const bang = require("./bang");
+const api = require("./api");
 
 initializeApp();
 const db = getFirestore();
@@ -102,6 +103,15 @@ exports.dsBang = onRequest(async (req, res) => {
     const nguoiGoi = await auth.xacThuc({ user: q.user, key: q.key });
     if (!nguoiGoi) return res.status(401).json({ ok: false, code: "SAI_DANG_NHAP" });
     res.json({ ok: true, ds: await bang.dsBang(nguoiGoi) });
+  } catch (e) {
+    res.status(400).json({ ok: false, error: e.message });
+  }
+});
+
+// Dispatcher duy nhat cho frontend cu (index.html): tro S.url ve URL cua ham nay
+exports.api = onRequest(async (req, res) => {
+  try {
+    await api.xuLy(req, res);
   } catch (e) {
     res.status(400).json({ ok: false, error: e.message });
   }
