@@ -1,5 +1,6 @@
 const { setGlobalOptions } = require("firebase-functions/v2");
 const { onRequest: onRequestGoc } = require("firebase-functions/v2/https");
+const { onSchedule } = require("firebase-functions/v2/scheduler");
 // Dat vung chay cung khu vuc voi Firestore (asia-southeast1) de giam do tre, thay vi mac dinh us-central1
 setGlobalOptions({ region: "asia-southeast1" });
 const { initializeApp } = require("firebase-admin/app");
@@ -434,5 +435,19 @@ exports.luuMau = onRequest(async (req, res) => {
     res.json(await mauTin.luuMau(q));
   } catch (e) {
     res.status(400).json({ ok: false, error: e.message });
+  }
+});
+
+// Giu "am" ham dispatcher 'api' (gui 1 request vo hai moi 5 phut) de tranh cold-start lam cham trang,
+// khong can tra tien minInstances. Chay mien phi trong han muc Cloud Scheduler + Cloud Functions.
+exports.giuNong = onSchedule("*/5 * * * *", async () => {
+  try {
+    await fetch("https://asia-southeast1-diemdanhvltk-909a8.cloudfunctions.net/api", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "toi", user: "_giu_nong_", key: "_giu_nong_" })
+    });
+  } catch (e) {
+    console.log("giuNong: khong goi duoc (khong sao, chi la ping giu am)", e.message);
   }
 });
