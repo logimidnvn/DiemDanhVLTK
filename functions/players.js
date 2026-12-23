@@ -66,4 +66,34 @@ async function xemCaNhan(q) {
   };
 }
 
-module.exports = { xemCaNhan };
+/** Danh sach Bang cong khai (chi id + ten, khong du lieu nhay cam) de hien thi o man "Tu tim ma" - khong can
+ * tai khoan nen khong qua auth.xacThuc, giong xemMa (xem thucThi() trong api.js). */
+async function dsBangCongKhai() {
+  const ds = await dbio.moiBang();
+  return { ok: true, list: ds.filter(b => b.active !== false).map(b => ({ id: b.id, ten: b.ten })) };
+}
+
+/** Nguoi choi tu tim lai Ma kich hoat rieng bang 3 thong tin da co san trong du lieu Bang (khong can admin cap
+ * tay): STT + Ten ingame + Bang. STT+Bang da du de tra ra dung 1 nguoi (STT la id rieng trong tung Bang);
+ * Ten ingame chi dung de XAC THUC (khong dung de tim) - tranh truong hop do STT la so de doan (1,2,3...) ma
+ * khong co lop xac thuc nao thi ai cung do duoc ra ma cua nguoi khac. So sanh ten bo dau/hoa-thuong/khoang
+ * trang (logic.khoa) de khong bat nguoi dung phai go dau/hoa-thuong y het du lieu admin da nhap.
+ * q: { guild, stt, ingame }. Khong tiet lo rieng STT sai hay ten sai (deu tra KHONG_KHOP) de tranh do ngươc. */
+async function timMaTuDong(q) {
+  const guildId = String(q.guild || '').trim();
+  const stt = Number(q.stt);
+  const ingame = String(q.ingame || '').trim();
+  if (!guildId || !Number.isInteger(stt) || stt < 1 || !ingame) return { ok: false, code: 'THIEU_THONG_TIN' };
+
+  const doc = await dbio.db().collection('guilds').doc(guildId).collection('thanh_vien').doc(String(stt)).get();
+  if (!doc.exists) return { ok: false, code: 'KHONG_KHOP' };
+  const r = doc.data();
+  if (r.Status === 'LEFT') return { ok: false, code: 'KHONG_KHOP' };
+  if (logic.khoa(r.Ingame_Canonical) !== logic.khoa(ingame)) return { ok: false, code: 'KHONG_KHOP' };
+  if (!r.Activation_Code) return { ok: false, code: 'KHONG_KHOP' };
+
+  const bangDoc = await dbio.db().collection('guilds').doc(guildId).get();
+  return { ok: true, ma: r.Activation_Code, ingame: r.Ingame_Canonical, bang: (bangDoc.data() || {}).ten || '' };
+}
+
+module.exports = { xemCaNhan, dsBangCongKhai, timMaTuDong };

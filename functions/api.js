@@ -130,6 +130,10 @@ async function thucThi(q) {
     // 'xemMa': man hinh nguoi choi tu nhap Ma kich hoat rieng, khong co tai khoan quan tri (user/key) nen
     // khong qua auth.xacThuc nhu cac lenh khac - ham players.xemCaNhan tu xac thuc bang chinh ma do.
     if (q.action === 'xemMa') return await players.xemCaNhan(q);
+    // 'dsBangCongKhai'/'timMaTuDong': man hinh "Tu tim ma" cho nguoi choi, cung khong co tai khoan nen
+    // bo qua auth.xacThuc - chi tra ve id/ten Bang (khong du lieu nhay cam) va tu xac thuc bang STT+ten+Bang.
+    if (q.action === 'dsBangCongKhai') return await players.dsBangCongKhai();
+    if (q.action === 'timMaTuDong') return await players.timMaTuDong(q);
 
     const u = await auth.xacThuc({ user: q.user, key: q.key });
     if (!u) return { ok: false, code: 'SAI_DANG_NHAP' };
