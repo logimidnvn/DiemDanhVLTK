@@ -1,7 +1,7 @@
 const { onRequest: onRequestGoc } = require("firebase-functions/v2/https");
 const { initializeApp } = require("firebase-admin/app");
 const { getFirestore } = require("firebase-admin/firestore");
-const { chamBangTay, xoaCongHD, suaCong } = require("./cham_cong");
+const { chamBangTay, xoaCongHD, suaCong, duyet, congTen } = require("./cham_cong");
 const { xemLuongTuan } = require("./luong");
 const members = require("./members");
 const payroll = require("./payroll");
@@ -169,6 +169,34 @@ exports.suaCong = onRequest(async (req, res) => {
     const phien = await kiemTraQuyen(q, res, "suaCong", q.guild);
     if (!phien) return;
     res.json(await suaCong(q, phien.user.ten || phien.user.id));
+  } catch (e) {
+    res.status(400).json({ ok: false, error: e.message });
+  }
+});
+
+// Duyet 1 dong cham_cong dang cho duyet (POST { user, key, guild, logId, stt?, hocAlias? })
+exports.duyet = onRequest(async (req, res) => {
+  try {
+    if (req.method !== "POST") return res.status(405).json({ ok: false, error: "Chỉ nhận POST" });
+    const q = req.body || {};
+    if (!q.guild || !q.logId) return res.status(400).json({ ok: false, error: "Thiếu guild/logId" });
+    const phien = await kiemTraQuyen(q, res, "duyet", q.guild);
+    if (!phien) return;
+    res.json(await duyet(q, phien.user.ten || phien.user.id));
+  } catch (e) {
+    res.status(400).json({ ok: false, error: e.message });
+  }
+});
+
+// Cham cong nhanh theo danh sach STT da biet (POST { user, key, guild, eventId, date, stts: [] })
+exports.congTen = onRequest(async (req, res) => {
+  try {
+    if (req.method !== "POST") return res.status(405).json({ ok: false, error: "Chỉ nhận POST" });
+    const q = req.body || {};
+    if (!q.guild || !q.eventId || !q.date) return res.status(400).json({ ok: false, error: "Thiếu guild/eventId/date" });
+    const phien = await kiemTraQuyen(q, res, "congTen", q.guild);
+    if (!phien) return;
+    res.json(await congTen(q, phien.user.ten || phien.user.id));
   } catch (e) {
     res.status(400).json({ ok: false, error: e.message });
   }

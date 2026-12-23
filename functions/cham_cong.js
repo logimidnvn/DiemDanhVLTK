@@ -85,4 +85,60 @@ async function suaCong(q, by) {
   return { ok: true, them, go };
 }
 
-module.exports = { chamBangTay, xoaCongHD, suaCong };
+/** Duyet 1 dong cham_cong dang NEED_REVIEW (port cua duyet() cu).
+ * q.logId bat buoc (id cua doc trong collection cham_cong).
+ * Co q.stt -> duyet nhan (gan STT, Status=OK); khong co q.stt -> tu choi (Status=REJECTED).
+ * q.hocAlias=true + co q.stt -> ghi them Raw_Text lam alias cho thanh vien do, de lan sau tu nhan dung. */
+async function duyet(q, by) {
+  const ref = dbio.db().collection('guilds').doc(q.guild).collection('cham_cong').doc(String(q.logId));
+  const snap = await ref.get();
+  if (!snap.exists) throw new Error('Không tìm thấy dòng chấm công này');
+  const d = snap.data();
+  if (d.Status !== 'NEED_REVIEW') throw new Error('Dòng này không còn chờ duyệt');
+  await kiemTraChuaKhoa(q.guild, d.Date);
+
+  if (q.stt == null) {
+    await ref.update({ Status: 'REJECTED', Reviewed_By: by, Reviewed_At: new Date().toISOString() });
+    return { ok: true, status: 'REJECTED' };
+  }
+
+  const stt = Number(q.stt);
+  const roster = await dbio.layRoster(q.guild);
+  const tv = roster.find(r => r.STT === stt);
+  if (!tv) throw new Error('Không có STT ' + stt);
+  await ref.update({ STT: stt, Status: 'OK', Match_Method: 'TAY_DUYET', Reviewed_By: by, Reviewed_At: new Date().toISOString() });
+
+  if (q.hocAlias && d.Raw_Text) {
+    const aliasMoi = [tv.Aliases, d.Raw_Text].filter(String).join('|');
+    await dbio.suaThanhVien(q.guild, stt, { Aliases: aliasMoi });
+  }
+  return { ok: true, status: 'OK', stt };
+}
+
+/** Cong cong nhanh theo danh sach STT da biet truoc, khong can doi soat van ban (port cua congTen() cu).
+ * q: { eventId, date, stts: [so,...] }. Tra ve { granted, daCo }. */
+async function congTen(q, by) {
+  const ev = await dbio.layHoatDong(q.guild, q.eventId);
+  if (!ev) throw new Error('Không có hoạt động');
+  if (Number(ev.Thu) !== logic.thuCua(q.date)) throw new Error('Ngày không khớp thứ của hoạt động');
+  await kiemTraChuaKhoa(q.guild, q.date);
+  const stts = Array.from(new Set((q.stts || []).map(Number))).filter(n => Number.isFinite(n));
+  if (!stts.length) throw new Error('Chưa chọn thành viên nào');
+
+  const roster = await dbio.layRoster(q.guild);
+  const co1 = {}; roster.forEach(r => { co1[r.STT] = 1; });
+  stts.forEach(stt => { if (!co1[stt]) throw new Error('Không có STT ' + stt); });
+
+  const col = dbio.db().collection('guilds').doc(q.guild).collection('cham_cong');
+  const week = logic.tuanCua(q.date, 'END');
+  let granted = 0, daCo = 0;
+  for (const stt of stts) {
+    const snap = await col.where('Event_ID', '==', q.eventId).where('Date', '==', q.date).where('STT', '==', stt).where('Status', '==', 'OK').get();
+    if (!snap.empty) { daCo++; continue; }
+    await dbio.ghiChamCong(q.guild, [{ Created_At: new Date().toISOString(), Guild_ID: q.guild, Week_Sheet: week.sheet, Event_ID: q.eventId, Date: q.date, Source: 'MANUAL', STT: stt, Match_Method: 'TEN', Confidence: 1, Status: 'OK', Reviewed_By: by, Reviewed_At: new Date().toISOString() }]);
+    granted++;
+  }
+  return { ok: true, granted, daCo };
+}
+
+module.exports = { chamBangTay, xoaCongHD, suaCong, duyet, congTen };
