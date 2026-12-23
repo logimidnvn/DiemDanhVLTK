@@ -13,6 +13,7 @@ const mauTin = require("./mau_tin");
 const auth = require("./auth");
 const bang = require("./bang");
 const api = require("./api");
+const zalo = require("./zalo");
 
 initializeApp();
 const db = getFirestore();
@@ -435,6 +436,23 @@ exports.luuMau = onRequest(async (req, res) => {
     res.json(await mauTin.luuMau(q));
   } catch (e) {
     res.status(400).json({ ok: false, error: e.message });
+  }
+});
+
+// Make goi vao day thay vi URL Apps Script cu, giu NGUYEN dang body Make dang gui:
+// POST { action: 'zaloUpdate', relaySecret, update }. relaySecret phai khop RELAY_SECRET (Firebase secret),
+// khong lien quan den dang nhap user thuong (khong can user/key).
+exports.zaloRelay = onRequest(async (req, res) => {
+  try {
+    if (req.method !== "POST") return res.status(405).json({ ok: false, error: "Chỉ nhận POST" });
+    const q = req.body || {};
+    if (q.action !== "zaloUpdate") return res.status(400).json({ ok: false, code: "SAI_HANH_DONG" });
+    const s = process.env.RELAY_SECRET;
+    if (!s || q.relaySecret !== s) return res.status(403).json({ ok: false, code: "KHONG_CO_QUYEN" });
+    const st = await zalo.xuLyTin(q.update);
+    res.json({ ok: true, st });
+  } catch (e) {
+    res.json({ ok: false, code: "LOI", message: String(e.message) });
   }
 });
 

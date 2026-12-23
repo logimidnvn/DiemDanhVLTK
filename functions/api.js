@@ -13,6 +13,7 @@ const { chamBangTay, xoaCongHD, suaCong, duyet, congTen } = require('./cham_cong
 const trangchu = require('./trangchu');
 const caidat = require('./caidat');
 const khaosat = require('./khaosat');
+const zalo = require('./zalo');
 
 /** Nhung action da port xong. moi muc: { quyen?: ten quyen trong auth.QUYEN (bo qua = khong kiem tra theo bang),
  * can: 'q'|'guild'|'guildWeek'|'none', goi: async (nguoiGoi, q) => ket qua } */
@@ -72,7 +73,10 @@ const HANH_DONG = {
   dsMauTin: { quyen: 'dsMauTin', goi: (u, q) => mauTin.dsMauTin(q.guild) },
   luuMauTin: { quyen: 'luuMauTin', goi: (u, q) => mauTin.luuMauTin(q) },
   xoaMauTin: { quyen: 'xoaMauTin', goi: (u, q) => mauTin.xoaMauTin(q) },
-  luuMau: { quyen: 'luuMau', goi: (u, q) => mauTin.luuMau(q) }
+  luuMau: { quyen: 'luuMau', goi: (u, q) => mauTin.luuMau(q) },
+
+  guiThongBao: { quyen: 'guiThongBao', goi: (u, q) => zalo.guiThongBao(q, u.ten || u.id) },
+  dsThongBao: { quyen: 'dsThongBao', goi: (u, q) => zalo.dsThongBao(q) }
 };
 
 /** Chay 1 lenh don: xac thuc -> kiem tra quyen (neu co khai bao) -> goi ham tuong ung. Tra ve object JSON, khong bao gio throw. */
