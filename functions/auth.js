@@ -4,9 +4,24 @@
 const crypto = require('crypto');
 const dbio = require('./db');
 
-// Quyen gan rieng cho tung bang: {GUILD_A:'CHAM_CONG', GUILD_B:'XEM'}. CHU co moi bang.
+// Quyen gan rieng cho tung bang: moi bang la 1 MANG cac quyen DOC LAP, khong con xep chong len nhau
+// (vd {GUILD_A: ['CHAM_CONG','TINH_LUONG'], GUILD_B: ['XEM']} - GUILD_A duoc 2 quyen rieng, khong tu
+// dong co quyen con lai nao khac). CHU luon co du moi quyen o moi bang, khong luu trong quyen{}.
+// Tuong thich nguoc: du lieu cu luu 1 CHUOI don (vd 'TINH_LUONG') cho 1 bang van doc duoc, duoc
+// hieu la "co du quyen tu muc do cu tro xuong" (giu dung hanh vi cu cho tai khoan chua duoc sua lai) -
+// nhung tu nay ve sau moi lan luu deu luu dang MANG (doc lap that su).
 const CAP = { XEM: 1, CHAM_CONG: 2, TINH_LUONG: 3, ADMIN_BANG: 4, CHU: 5 };
-const QUYEN = { xem: 1, xemThang: 2, anh: 2, duyet: 2, chamTay: 2, chamBangTay: 2, xoaCongHD: 2, chuyenAnh: 2, hocAlias: 2, deXuatAlias: 4, themLich: 4, doiChieu: 4, chotLuong: 3, capMa: 4, guiLaiLoi: 4, caiLuong: 5, xemTongKet: 3, guiTinGiu: 4, themKim: 3, themThuong: 3, tatKim: 3, dsThanhVien: 1, themTV: 4, napDanhSach: 4, xoaDanhSach: 5, suaTV: 4, tickPhat: 3, xemKhaoSat: 4, ghiKhaoSat: 4, caiKhaoSat: 5, duyetThem: 2, suaLich: 4, luuMoc: 5, xemCachTinh: 5, kiemTen: 2, congTen: 2, suaCong: 2, themVaiTro: 4, suaVaiTro: 4, xoaVaiTro: 4, xemMau: 2, xemThuMau: 4, luuMau: 4, dsMauTin: 2, luuMauTin: 4, xoaMauTin: 4, dsLichGui: 4, luuLichGui: 4, tatLichGui: 4, xoaLichGui: 4, guiNgay: 4, guiThongBao: 1, dsThongBao: 1, xemCongThuc: 1, doiCongThuc: 3, xemThuTuAnh: 1, doiThuTuAnh: 4, xemCheDoCTNguoiChoi: 1, doiCheDoCTNguoiChoi: 3 };
+const DS_QUYEN_HOP_LE = ['XEM', 'CHAM_CONG', 'TINH_LUONG', 'ADMIN_BANG'];
+// Moi hanh dong doi hoi DUNG 1 quyen rieng (khong con la 1 "muc do", nen ADMIN_BANG khong con tu
+// dong di kem CHAM_CONG/TINH_LUONG nua - phai duoc tick rieng neu muon).
+const QUYEN = { xem: 'XEM', xemThang: 'CHAM_CONG', anh: 'CHAM_CONG', duyet: 'CHAM_CONG', chamTay: 'CHAM_CONG', chamBangTay: 'CHAM_CONG', xoaCongHD: 'CHAM_CONG', chuyenAnh: 'CHAM_CONG', hocAlias: 'CHAM_CONG', deXuatAlias: 'ADMIN_BANG', themLich: 'ADMIN_BANG', doiChieu: 'ADMIN_BANG', chotLuong: 'TINH_LUONG', capMa: 'ADMIN_BANG', guiLaiLoi: 'ADMIN_BANG', caiLuong: 'CHU', xemTongKet: 'TINH_LUONG', guiTinGiu: 'ADMIN_BANG', themKim: 'TINH_LUONG', themThuong: 'TINH_LUONG', tatKim: 'TINH_LUONG', dsThanhVien: 'XEM', themTV: 'ADMIN_BANG', napDanhSach: 'ADMIN_BANG', xoaDanhSach: 'CHU', suaTV: 'ADMIN_BANG', tickPhat: 'TINH_LUONG', xemKhaoSat: 'ADMIN_BANG', ghiKhaoSat: 'ADMIN_BANG', caiKhaoSat: 'CHU', duyetThem: 'CHAM_CONG', suaLich: 'ADMIN_BANG', luuMoc: 'CHU', xemCachTinh: 'CHU', kiemTen: 'CHAM_CONG', congTen: 'CHAM_CONG', suaCong: 'CHAM_CONG', themVaiTro: 'ADMIN_BANG', suaVaiTro: 'ADMIN_BANG', xoaVaiTro: 'ADMIN_BANG', xemMau: 'CHAM_CONG', xemThuMau: 'ADMIN_BANG', luuMau: 'ADMIN_BANG', dsMauTin: 'CHAM_CONG', luuMauTin: 'ADMIN_BANG', xoaMauTin: 'ADMIN_BANG', dsLichGui: 'ADMIN_BANG', luuLichGui: 'ADMIN_BANG', tatLichGui: 'ADMIN_BANG', xoaLichGui: 'ADMIN_BANG', guiNgay: 'ADMIN_BANG', guiThongBao: 'XEM', dsThongBao: 'XEM', xemCongThuc: 'XEM', doiCongThuc: 'TINH_LUONG', xemThuTuAnh: 'XEM', doiThuTuAnh: 'ADMIN_BANG', xemCheDoCTNguoiChoi: 'XEM', doiCheDoCTNguoiChoi: 'TINH_LUONG' };
+// Du lieu cu (1 chuoi) -> mang quyen tuong duong, de tai khoan chua duoc sua lai khong bi mat quyen dang co.
+const KE_THUA_CU = { XEM: ['XEM'], CHAM_CONG: ['XEM', 'CHAM_CONG'], TINH_LUONG: ['XEM', 'CHAM_CONG', 'TINH_LUONG'], ADMIN_BANG: ['XEM', 'CHAM_CONG', 'TINH_LUONG', 'ADMIN_BANG'] };
+/** Chuan hoa 1 gia tri quyen (string cu hoac mang moi) thanh mang quyen doc lap. */
+function chuanHoaQuyen(v) {
+  if (Array.isArray(v)) return v.filter(x => DS_QUYEN_HOP_LE.indexOf(x) >= 0);
+  return KE_THUA_CU[v] || [];
+}
 
 function sha256Hex(s) { return crypto.createHash('sha256').update(String(s), 'utf8').digest('hex'); }
 function bam(muoi, khoaDN) { return sha256Hex(muoi + '|' + khoaDN); }
@@ -30,19 +45,25 @@ async function xacThuc(q) {
   if (!u || !u.active) return null;
   return bam(u.muoi, String(q.key || '').trim()) === u.hash ? u : null;
 }
-/** Cap cua user u voi bang g (CAP.XEM..CAP.CHU, hoac 0 neu khong co quyen / bang khong active) */
+/** Mang cac quyen DOC LAP cua user u o bang g (vd ['CHAM_CONG','TINH_LUONG']), rong neu khong co quyen /
+ * bang khong active. CHU luon co du moi quyen (ke ca 'CHU', chi minh CHU moi co). */
 async function capCua(u, g) {
   const ds = await dbio.dsBangActive();
-  if (ds.indexOf(g) < 0) return 0;
-  return u.chu ? CAP.CHU : (CAP[(u.quyen || {})[g]] || 0);
+  if (ds.indexOf(g) < 0) return [];
+  if (u.chu) return DS_QUYEN_HOP_LE.concat(['CHU']);
+  return chuanHoaQuyen((u.quyen || {})[g]);
 }
+/** q.quyen: { guildId: ['XEM','CHAM_CONG',...] } - moi bang 1 mang quyen doc lap (khong nhan 'CHU', chi CHU
+ * moi co, khong gan duoc qua day). Van chap nhan 1 chuoi don (dang cu) cho tuong thich nguoc khi goi tu noi khac. */
 async function locQuyen(x) {
   const ds = await dbio.moiBang(), o = {};
   Object.keys(x || {}).forEach(g => {
     if (!ds.some(b => b.id === g)) throw new Error('Bang không hợp lệ: ' + g);
-    if (!x[g]) return;
-    if (['XEM', 'CHAM_CONG', 'TINH_LUONG', 'ADMIN_BANG'].indexOf(x[g]) < 0) throw new Error('Quyền không hợp lệ: ' + x[g]);
-    o[g] = x[g];
+    const mang = Array.isArray(x[g]) ? x[g] : (x[g] ? [x[g]] : []);
+    const sach = mang.filter(v => DS_QUYEN_HOP_LE.indexOf(v) >= 0);
+    if (mang.some(v => DS_QUYEN_HOP_LE.indexOf(v) < 0)) throw new Error('Quyền không hợp lệ: ' + mang.find(v => DS_QUYEN_HOP_LE.indexOf(v) < 0));
+    if (!sach.length) return;
+    o[g] = sach;
   });
   return o;
 }
@@ -65,7 +86,7 @@ async function khoiTaoChu(q) {
   return { ok: true, user: lo(u) };
 }
 
-/** Tao tai khoan moi (chi CHU duoc tao). q.quyen: {guildId: 'XEM'|'CHAM_CONG'|'TINH_LUONG'|'ADMIN_BANG'} */
+/** Tao tai khoan moi (chi CHU duoc tao). q.quyen: {guildId: ['XEM'|'CHAM_CONG'|'TINH_LUONG'|'ADMIN_BANG', ...]} (mang doc lap; cung nhan 1 chuoi don cho tuong thich nguoc) */
 async function taoTK(nguoiGoi, q) {
   if (!nguoiGoi.chu) throw new Error('Chỉ tài khoản chủ mới tạo được tài khoản mới');
   const id = String(q.user || '').toLowerCase().trim();
@@ -135,4 +156,4 @@ async function datLaiTatCaMK(nguoiGoi) {
   return { ok: true, soLuong: ds.length };
 }
 
-module.exports = { CAP, QUYEN, bam, matKhauHopLe, datMatKhau, khoaMoi, xacThuc, capCua, locQuyen, tenHienThi, lo, khoiTaoChu, taoTK, dsUser, taoUser, suaUser, doiTenCuaToi, doiMatKhauCuaToi, datLaiTatCaMK };
+module.exports = { CAP, QUYEN, DS_QUYEN_HOP_LE, chuanHoaQuyen, bam, matKhauHopLe, datMatKhau, khoaMoi, xacThuc, capCua, locQuyen, tenHienThi, lo, khoiTaoChu, taoTK, dsUser, taoUser, suaUser, doiTenCuaToi, doiMatKhauCuaToi, datLaiTatCaMK };
