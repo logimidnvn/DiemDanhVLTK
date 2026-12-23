@@ -11,6 +11,7 @@ const payroll = require('./payroll');
 const { xemLuongTuan } = require('./luong');
 const { chamBangTay, xoaCongHD, suaCong, duyet, congTen } = require('./cham_cong');
 const trangchu = require('./trangchu');
+const caidat = require('./caidat');
 
 /** Nhung action da port xong. moi muc: { quyen?: ten quyen trong auth.QUYEN (bo qua = khong kiem tra theo bang),
  * can: 'q'|'guild'|'guildWeek'|'none', goi: async (nguoiGoi, q) => ket qua } */
@@ -55,6 +56,12 @@ const HANH_DONG = {
       return Object.assign({ ok: true }, await xemLuongTuan(q.guild, q.week));
     }
   },
+
+  xemCongThuc: { quyen: 'xemCongThuc', goi: (u, q) => caidat.xemCongThuc(q) },
+  doiCongThuc: { quyen: 'doiCongThuc', goi: (u, q) => caidat.doiCongThuc(q) },
+  caiLuong: { quyen: 'caiLuong', goi: (u, q) => caidat.caiLuong(q) },
+  xemThuTuAnh: { quyen: 'xemThuTuAnh', goi: (u, q) => caidat.xemThuTuAnh(q) },
+  doiThuTuAnh: { quyen: 'doiThuTuAnh', goi: (u, q) => caidat.doiThuTuAnh(q) },
 
   xemMau: { quyen: 'xemMau', goi: (u, q) => mauTin.xemMau(q.guild) },
   dsMauTin: { quyen: 'dsMauTin', goi: (u, q) => mauTin.dsMauTin(q.guild) },
