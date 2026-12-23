@@ -82,17 +82,16 @@ function veBanLaAi() {
   document.title = 'Điểm Danh Jx1';
   app.innerHTML = out(h`<div class="login"><div class="sheet gate"><h1>Bạn là ai?</h1><p class="sub">Chào mừng bạn đến <b>Điểm Danh Jx1</b>, được phát triển bởi <b>AnhLongDay</b>.</p><p class="sub">Chọn đúng vai trò để vào giao diện phù hợp.</p>
   <button class="role-card" type="button" data-a="chonVaiTro" data-v="admin">${ic('caidat', 24, 2)}<div><strong>Quản trị Bang</strong><span>Chấm công, duyệt, lương, cài đặt...</span></div>${ic('phai', 20, 2.2)}</button>
-  <button class="role-card" type="button" data-a="chonVaiTro" data-v="player">${ic('tv', 24, 2)}<div><strong>Người trong Bang</strong><span>Xem công và lương của riêng mình</span></div>${ic('phai', 20, 2.2)}</button>
-  <p class="sub" style="text-align:center;margin-top:10px">🔒 Lựa chọn và mã (nếu có) được lưu trên máy — lần sau mở lại vào thẳng đúng giao diện.</p>
+  <button class="role-card" type="button" data-a="chonVaiTro" data-v="player">${ic('tv', 24, 2)}<div><strong>Người trong Bang</strong><span>Xem công, lương...</span></div>${ic('phai', 20, 2.2)}</button>
   </div></div>`);
 }
 function veNhapMa(loi) {
   document.title = 'Điểm Danh Jx1';
-  app.innerHTML = out(h`<div class="login"><div class="sheet gate"><h1>Xem lương &amp; bảng công của bạn</h1><p class="sub">Nhập mã riêng đã được cấp để xem công và lương của mình.</p>
+  app.innerHTML = out(h`<div class="login"><div class="sheet gate"><h1>Xem lương &amp; Bảng công</h1>
   <form id="fm" style="width:100%">${o('ma', 'Mã của bạn', '', 'required placeholder="vd: 12_quochung_langtu_014" style="font-family:ui-monospace,monospace;font-size:14.5px"')}
   ${loi && h`<p class="bad" role="alert">${loi}</p>`}
   <button class="btn main big" style="margin-top:10px;width:100%">Xem của tôi</button></form>
-  <p class="sub" style="margin-top:14px">Mã sẽ được lưu trên máy này — lần sau mở lại không cần nhập.</p>
+  <button class="btn chu" type="button" data-a="veTimMa" style="margin-top:8px">Không nhớ mã? Tìm ngay</button>
   <button class="btn chu" type="button" data-a="doiVaiTro">Không phải bạn? Chọn lại vai trò</button></div></div>`);
   $('#fm').onsubmit = async e => { e.preventDefault(); const ma = new FormData(e.target).get('ma').trim(); if (ma) await vaoCaNhan(ma, true); };
 }
@@ -101,6 +100,27 @@ async function vaoCaNhan(ma, luu) {
   if (!r.ok) return veNhapMa('Mã không đúng. Liên hệ thư ký bang để được cấp lại mã.');
   S.ca = r; S.maRieng = ma; S.caDoi = 0; if (luu) { nho.ghi('vl_vt', 'player', true); nho.ghi('vl_ma', ma, true); }
   vePersonal();
+}
+async function veTimMa(loi) {
+  document.title = 'Điểm Danh Jx1';
+  if (!S.dsBangCK) { try { S.dsBangCK = (await gui({ action: 'dsBangCongKhai' })).list || []; } catch { S.dsBangCK = []; } }
+  app.innerHTML = out(h`<div class="login"><div class="sheet gate" style="text-align:left;align-items:stretch"><h1 style="text-align:center">Tìm mã của bạn</h1><p class="sub" style="text-align:center">Trả lời câu hỏi để được cấp mã</p>
+  <form id="ftm" style="width:100%;display:flex;flex-direction:column;gap:16px">${o('stt', 'STT của bạn trong Bang là số mấy?', '', 'required type="number" min="1"')}${o('ingame', 'Tên ingame của bạn là gì?', '', 'required')}
+  <label class="f">Bạn ở Bang nào?<select name="bang" required><option value="">— Chọn Bang —</option>${S.dsBangCK.map(b => h`<option value="${b.id}">${b.ten}</option>`)}</select></label>${loi && h`<p class="bad" role="alert">${loi}</p>`}<button class="btn main big">Tìm mã</button></form>
+  <button class="btn chu" type="button" data-a="doiVaiTro">Không phải bạn? Chọn lại vai trò</button></div></div>`);
+  $('#ftm').onsubmit = async e => {
+    e.preventDefault(); const f = Object.fromEntries(new FormData(e.target)), guild = f.bang, stt = Number(f.stt), ingame = (f.ingame || '').trim();
+    if (!guild) return veTimMa('Chọn Bang của bạn.');
+    let r; try { r = await gui({ action: 'timMaTuDong', guild, stt, ingame }); } catch (e2) { return veTimMa(e2.message); }
+    if (!r.ok) return veTimMa('Không khớp STT/tên/Bang, kiểm tra lại hoặc hỏi thư ký bang.');
+    veKetQuaTimMa(r);
+  };
+}
+function veKetQuaTimMa(r) {
+  document.title = 'Điểm Danh Jx1';
+  app.innerHTML = out(h`<div class="login"><div class="sheet gate" style="align-items:stretch"><h1 style="text-align:center">Kết quả</h1>
+  <div class="card" style="align-items:center;text-align:center"><span class="sub">Mã của bạn là:</span><strong style="font-family:ui-monospace,monospace;font-size:15px;word-break:break-all">${r.ma}</strong><span class="sub">Lưu lại ngay để lần sau truy cập</span></div>
+  <button class="btn main big" type="button" data-a="dungMaTimDuoc" data-v="${r.ma}">Xem Ngay</button><button class="btn chu" type="button" data-a="doiVaiTro">Không phải bạn? Chọn lại vai trò</button></div></div>`);
 }
 async function doiTuanCaNhan(d) {
   const doi = S.caDoi + d; let r; try { r = await gui({ action: 'xemMa', ma: S.maRieng, doi }); } catch (e) { return bao(e.message); }
