@@ -56,7 +56,7 @@ async function xem(guildId, date) {
     dsLoai: payrollInfo.dsLoai || [], loai: payrollInfo.loai || [],
     cachChia: payrollInfo.theoLoai ? 'THEO_LOAI' : 'TONG',
     tinhLuong: !!payrollInfo.on, coSheet: true,
-    kim: payrollInfo.kim || [], quy: payrollInfo.quy || [], trong,
+    kim: payrollInfo.kim || [], quy: payrollInfo.quy || [], congLoai: payrollInfo.congLoai || [], trong,
     gia: payrollInfo.gia || [], tong: payrollInfo.tong || {}, sumCong: payrollInfo.sumCong || 0,
     rows: rowsOut, review, images: []
   };
