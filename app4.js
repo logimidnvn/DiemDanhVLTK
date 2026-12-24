@@ -31,14 +31,14 @@ function ngayTuanHD(hd, homT) { return [2, 3, 4, 5, 6, 7, 8].map(t => { const ds
 function nhomTheoLoai(hd) { const nhom = {}; hd.forEach(d => { const k = d.loai || 'KHAC'; (nhom[k] = nhom[k] || { loai: k, ten: d.ten, items: [] }).items.push(d); }); return Object.values(nhom); }
 function luongChiTietTongHtml(x) {
   const f = x.formula;
-  return h`<p class="sub" style="font-weight:700;margin:14px 0 2px;display:flex;align-items:center;gap:5px">Kim 1 công quy đổi: <b>${so(f.donGia)} kim</b><button type="button" class="ibtn" data-a="piTip" data-v="giadc" aria-label="Vì sao">i</button></p>
+  return h`<p class="sub" style="font-weight:700;margin:14px 0 2px;display:flex;align-items:center;gap:5px">Kim 1 công quy đổi: <b>${so(lamTronCong(f.donGia))} kim</b><button type="button" class="ibtn" data-a="piTip" data-v="giadc" aria-label="Vì sao">i</button></p>
   <p class="sub" style="font-weight:700;margin:10px 0 2px">Lương chi tiết</p>
   <p class="sub" style="margin:0 0 8px">Hệ số: ${so(f.heSo)}</p>
   <div class="formula-box">
   <div class="ln"><span>Công gốc</span><b>${so(f.congGoc)} công</b></div>
   <div class="ln"><span>Công thưởng</span><b>${so(f.thuong)}</b></div>
   <div class="ln"><span>Tổng công</span><b>${so(f.tong)}</b></div>
-  <div class="ln" style="margin-top:4px;border-top:1px solid var(--l);padding-top:6px"><span>${so(f.tong)} công × ${so(f.donGia)}</span><b style="color:var(--i)">${so(f.luong)} kim</b></div>
+  <div class="ln" style="margin-top:4px;border-top:1px solid var(--l);padding-top:6px"><span>${so(f.tong)} công × ${so(lamTronCong(f.donGia))}</span><b style="color:var(--i)">${so(f.luong)} kim</b></div>
   ${+x.kimRieng > 0 ? h`<div class="ln"><span>Thưởng kim</span><b>${so(x.kimRieng)}</b></div>` : ''}
   <div class="ln" style="margin-top:4px;border-top:1px solid var(--l);padding-top:6px"><span>Tổng nhận (đã làm tròn)</span><b>${so(x.tongKim)} kim</b></div>
   </div>`;
@@ -49,24 +49,24 @@ function piTipCaNhan(v) {
   else if (k === 'chi') return dsInfoPopup(x, 'CHI');
   else if (k === 'thuong') return dsInfoPopup(x, 'RIENG');
   else if (k === 'conlai') { tieu = 'Còn lại'; than = h`<p>Còn lại = Thu − Chi.</p><p class="calc-eq">${so(t.thu)} − ${so(t.chi)} = <b style="color:var(--ok)">${so(t.conLai)} kim</b></p>`; }
-  else if (k === 'giadc') { tieu = 'Kim 1 công quy đổi'; than = h`<p>Giá 1 công quy đổi = Còn lại / tổng công quy đổi của cả bang tuần này.</p><p class="calc-eq"><b style="color:var(--ok)">${so((x.formula || {}).donGia || 0, 2)} kim/công</b></p>`; }
+  else if (k === 'giadc') { tieu = 'Kim 1 công quy đổi'; than = h`<p>Giá 1 công quy đổi = Còn lại / tổng công quy đổi của cả bang tuần này.</p><p class="calc-eq"><b style="color:var(--ok)">${so(lamTronCong((x.formula || {}).donGia || 0))} kim/công</b></p>`; }
   else {
     const g = (x.giaChips || []).find(g => g.ma === p[1]), ma = g ? g.ma : p[1];
     const thuN = (x.kim || []).filter(k => k.Loai === 'THU' && k.Quy === ma).reduce((a, k) => a + (Number(k.So_Kim) || 0), 0);
     const chiN = (x.kim || []).filter(k => k.Loai === 'CHI' && k.Quy === ma).reduce((a, k) => a + (Number(k.So_Kim) || 0), 0);
     tieu = 'Kim 1 công ' + (g ? g.ten : '');
-    than = g && g.tongCong > 0 ? h`<p>Kim 1 công của nhóm này = (Thu − Chi của nhóm) / Tổng công nhóm này tuần này, làm tròn 1 số lẻ (≥0,05 thì lên):</p>${chiN > 0 ? h`<p class="calc-eq">${so(thuN)} − ${so(chiN)} = ${so(thuN - chiN)} kim</p>` : ''}<p class="calc-eq">${so(thuN - chiN)} / ${so(g.tongCong)} công = <b style="color:var(--ok)">${so(g.gia)} kim/công</b></p>` : h`<p>Nhóm này tuần này chưa có công, nên tạm tính 0 kim/công.</p>`;
+    than = g && g.tongCong > 0 ? h`<p>Kim 1 công của nhóm này = (Thu − Chi của nhóm) / Tổng công nhóm này tuần này, làm tròn đến số kim nguyên gần nhất:</p>${chiN > 0 ? h`<p class="calc-eq">${so(thuN)} − ${so(chiN)} = ${so(thuN - chiN)} kim</p>` : ''}<p class="calc-eq">${so(thuN - chiN)} / ${so(g.tongCong)} công = <b style="color:var(--ok)">${so(lamTronCong(g.gia))} kim/công</b></p>` : h`<p>Nhóm này tuần này chưa có công, nên tạm tính 0 kim/công.</p>`;
   }
   tip(tieu, than);
 }
 function luongChiTietCaNhanHtml(x) {
   const f = x.formula;
   return h`${(x.giaChips || []).length ? h`<p class="sub" style="font-weight:700;margin:14px 0 8px">Kim 1 công theo loại hoạt động</p>
-  <div style="display:flex;flex-wrap:wrap;gap:7px;margin-top:9px;margin-bottom:6px">${x.giaChips.map(g => h`<span class="${lop(g.ma)}" style="background:var(--cn);color:var(--ct);border-radius:999px;padding:4px 10px;font-size:12.5px;white-space:nowrap;display:inline-flex;align-items:center;gap:4px">${g.ten} <b>${so(g.gia)}</b><button type="button" class="ibtn" data-a="piTip" data-v="gia|${g.ma}" aria-label="Vì sao">i</button></span>`)}</div>
+  <div style="display:flex;flex-wrap:wrap;gap:7px;margin-top:9px;margin-bottom:6px">${x.giaChips.map(g => h`<span class="${lop(g.ma)}" style="background:var(--cn);color:var(--ct);border-radius:999px;padding:4px 10px;font-size:12.5px;white-space:nowrap;display:inline-flex;align-items:center;gap:4px">${g.ten} <b>${so(lamTronCong(g.gia))}</b><button type="button" class="ibtn" data-a="piTip" data-v="gia|${g.ma}" aria-label="Vì sao">i</button></span>`)}</div>
   <p class="sub" style="font-size:12px;margin:0 0 10px">Bấm vào i để kiểm tra chi tiết</p>` : ''}
   <p class="sub" style="font-weight:700;margin:10px 0 2px">Lương chi tiết</p>
   <p class="sub" style="margin:0 0 8px">Hệ số: ${so(f.heSo)}</p>
-  <div class="formula-box">${f.dong.map(d => h`<div class="ln"><span>${d.ten}: ${d.bonusCong ? '(' + so(d.cong) + ' + ' + so(d.bonusCong) + ')' : so(d.cong)} công × ${so(d.gia)} × hệ số ${so(f.heSo)}</span><b style="color:${d.gia ? 'var(--i)' : 'var(--m)'}">${so(d.kim)}</b></div>`)}
+  <div class="formula-box">${f.dong.map(d => h`<div class="ln"><span>${d.ten}: ${d.bonusCong ? '(' + so(d.cong) + ' + ' + so(d.bonusCong) + ')' : so(d.cong)} công × ${so(lamTronCong(d.gia))} × hệ số ${so(f.heSo)}</span><b style="color:${d.gia ? 'var(--i)' : 'var(--m)'}">${so(d.kim)}</b></div>`)}
   ${+x.kimRieng > 0 ? h`<div class="ln"><span>Thưởng kim</span><b>${so(x.kimRieng)}</b></div>` : ''}
   <div class="ln" style="margin-top:4px;border-top:1px solid var(--l);padding-top:6px"><span>Tổng nhận (đã làm tròn)</span><b>${so(x.tongKim)} kim</b></div>
   </div>`;
