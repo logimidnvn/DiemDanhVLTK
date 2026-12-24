@@ -12,7 +12,7 @@ const { xemLuongTuan } = require('./luong');
 const { chamBangTay, xoaCongHD, suaCong, duyet, duyetThem, congTen } = require('./cham_cong');
 const trangchu = require('./trangchu');
 const caidat = require('./caidat');
-const khaosat = require('./khaosat');
+const { xoaLichVaCong } = require('./xoa_du_lieu');
 const zalo = require('./zalo');
 const { themLich, suaLich, gopLichCu } = require('./lich');
 const { themKim, tatKim, suaKim, themThuong } = require('./thu_chi');
@@ -41,6 +41,7 @@ const HANH_DONG = {
   dsThanhVien: { quyen: 'dsThanhVien', goi: (u, q) => members.dsThanhVien(q.guild, q.week) },
   themTV: { quyen: 'themTV', goi: (u, q) => members.themTV(q) },
   napDanhSach: { quyen: 'napDanhSach', goi: (u, q) => members.napDanhSach(q) },
+  xoaLichVaCong: { goi: (u, q) => xoaLichVaCong(u, q) },
   xoaDanhSach: { quyen: 'xoaDanhSach', goi: (u, q) => members.xoaDanhSach(q) },
   suaTV: { quyen: 'suaTV', goi: (u, q) => members.suaTV(q) },
   themVaiTro: { quyen: 'themVaiTro', goi: (u, q) => members.themVaiTro(q) },
@@ -77,9 +78,6 @@ const HANH_DONG = {
   suaNhomPL: { quyen: 'suaNhomPL', goi: (u, q) => caidat.suaNhomPL(q) },
   xoaNhomPL: { quyen: 'xoaNhomPL', goi: (u, q) => caidat.xoaNhomPL(q) },
 
-  caiKhaoSat: { quyen: 'caiKhaoSat', goi: (u, q) => khaosat.caiKhaoSat(q) },
-  xemKhaoSat: { quyen: 'xemKhaoSat', goi: (u, q) => khaosat.xemKhaoSat(q) },
-  ghiKhaoSat: { quyen: 'ghiKhaoSat', goi: (u, q) => khaosat.ghiKhaoSat(q) },
 
   xemMau: { quyen: 'xemMau', goi: (u, q) => mauTin.xemMau(q.guild) },
   dsMauTin: { quyen: 'dsMauTin', goi: (u, q) => mauTin.dsMauTin(q.guild) },
