@@ -142,7 +142,6 @@ function vePersonal() {
   </div>
   <div class="card"><h3 class="sub">Thống kê theo hoạt động</h3>${hdChipsGonHtml(nd)}</div>
   <div class="card"><h3 class="sub">Tổng nhận tuần này (tạm tính)</h3><div class="big-num">${so(x.tongKim)} <small>kim</small></div>
-  <div class="meta-line sub">${x.heSo != null ? 'Hệ số ' + so(x.heSo) + ' · ' : ''}${x.congGoc} công</div>
   ${x.tongBang && h`<div class="paygrid mt10">
     <div class="pg-cell"><span class="pg-label">Thu<button type="button" class="ibtn" data-a="piTip" data-v="thu" aria-label="Vì sao">i</button></span><b class="pg-val ok">${so(x.tongBang.thu)}</b><span class="pg-unit">kim</span></div>
     <div class="pg-cell"><span class="pg-label">Chi<button type="button" class="ibtn" data-a="piTip" data-v="chi" aria-label="Vì sao">i</button></span><b class="pg-val bad">${so(x.tongBang.chi)}</b><span class="pg-unit">kim</span></div>
