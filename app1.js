@@ -295,9 +295,9 @@ async function chonNguoi(tieu) { const L = (S.tv || await goi('dsThanhVien', {})
 async function veTV() {
   S.tv = await goi('dsThanhVien', {}); const T = S.tv, ql = co('TINH_LUONG');
   const loc = T.list.filter(t => S.loc === 'roi' ? t.roiBang : !t.roiBang);
-  return [demTV(), h`<div style="display:flex;gap:8px"><input id="tim" type="search" placeholder="Tìm STT, ingame, Zalo" aria-label="Tìm thành viên" value="${S.tim}">${ql && h`<button class="btn main" data-a="themTV">Thêm</button><button class="btn nhat" data-a="vaiTroQL">Vai trò</button>`}</div>
+  return [demTV(), h`<div style="display:flex;gap:8px;flex-wrap:wrap"><input id="tim" type="search" placeholder="Tìm STT, ingame, Zalo" aria-label="Tìm thành viên" value="${S.tim}">${ql && h`<button class="btn main" data-a="themTVMoi">Thêm</button><button class="btn nhat" data-a="vaiTroQL">Vai trò</button><button class="btn nhat" data-a="nhomPLQL">Nhóm phân loại</button>`}</div>
   ${seg([['all', 'Tất cả'], ['roi', 'Đã rời']], S.loc, 'loc', 'Lọc thành viên')}
-  ${ql && h`<a class="btn sm wide" href="#khaosat">Nhập danh sách từ file (PDF, Excel, ảnh)</a><div class="ds">${di('phatluong', 'Phát lương', 'Tick / bỏ tick đã phát theo tuần')}${!ART && di('botzalo', 'Bot Zalo', 'Kết nối, mẫu tin nhắn, lịch gửi tự động')}</div>`}
+  ${ql && h`<a class="btn sm wide" href="#khaosat">Nhập danh sách từ file (PDF, Excel, ảnh)</a><button class="btn sm nhat wide" type="button" data-a="themTVHangLoat">Dán danh sách nhiều người cùng lúc</button><div class="ds">${di('phatluong', 'Phát lương', 'Tick / bỏ tick đã phát theo tuần')}${!ART && di('botzalo', 'Bot Zalo', 'Kết nối, mẫu tin nhắn, lịch gửi tự động')}</div>`}
   ${loc.length ? h`<div class="ds" id="ds">${loc.map(t => h`<div class="row" data-k="${t.stt + ' ' + khoa(t.ingame) + ' ' + khoa(t.zalo)}"><div><strong>${t.stt}. ${t.ingame || '(trống)'}</strong><span class="sub">${[t.zalo, t.phai, t.cap && 'cấp ' + t.cap, t.vaiTro, t.heSo && 'hệ số ' + so(t.heSo)].filter(Boolean).join(' · ')}</span>${ql && h`<span class="sub">${t.ma}</span>`}</div>
   ${ql && h`<button class="btn sm nhat" data-a="suaTV" data-v="${t.stt}" aria-label="Sửa ${t.ingame}">Sửa</button>`}</div>`)}</div>` : h`<p class="none">Không có ai trong mục này.</p>`}`, false, locTen];
 }
