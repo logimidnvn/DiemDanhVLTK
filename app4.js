@@ -42,6 +42,29 @@ function congThucHtml(x) {
     <div class="eq">Tổng theo loại × hệ số = <span class="res">${so(x.formula.luong)} kim</span></div>`}
     <div class="cmt sub">Số cuối cùng có thể đổi nếu admin chỉnh thu chi hoặc duyệt thêm công trước khi chốt tuần.</div></div>` : '';
 }
+function piTipCaNhan(v) {
+  const x = S.ca, p = v.split('|'), k = p[0]; let tieu, than, t = x.tongBang || {};
+  if (k === 'thu') { tieu = 'Thu'; than = h`<p>Tổng các khoản thu quỹ của cả bang tuần này (nhiều người cùng chia).</p>`; }
+  else if (k === 'chi') { tieu = 'Chi'; than = h`<p>Tổng các khoản chi quỹ của cả bang tuần này.</p>`; }
+  else if (k === 'thuong') { tieu = 'Thưởng'; than = h`<p>Tổng các khoản thưởng kim riêng admin đã duyệt cho cả bang tuần này.</p>`; }
+  else if (k === 'conlai') { tieu = 'Còn lại'; than = h`<p>Còn lại = Thu − Chi.</p><p class="calc-eq">${so(t.thu)} − ${so(t.chi)} = <b style="color:var(--ok)">${so(t.conLai)} kim</b></p>`; }
+  else { const g = (x.giaChips || []).find(g => g.ma === p[1]); tieu = 'Kim 1 công ' + (g ? g.ten : ''); than = g && g.gia > 0 ? h`<p>Giá 1 công của nhóm này = (Thu − Chi riêng của nhóm) / tổng công cả bang đi nhóm này tuần này.</p><p class="calc-eq"><b style="color:var(--ok)">${so(g.gia, 4)} kim/công</b></p>` : h`<p>Nhóm này chưa có khoản thu/chi riêng nào, nên tạm tính 0 kim/công.</p>`; }
+  tip(tieu, than);
+}
+function hdChipsHtml(nd) {
+  return nd.length ? h`<div class="chips mt10">${nd.map(n => { const dn = n.items.filter(d => d.co).length; return h`<span class="${lop(n.loai)}" style="background:var(--cn);color:var(--ct);border-radius:999px;padding:4px 10px;font-size:12.5px;white-space:nowrap">${n.ten} <b>${dn}</b></span>`; })}</div>` : '';
+}
+function luongChiTietCaNhanHtml(x) {
+  const f = x.formula;
+  return h`${(x.giaChips || []).length ? h`<p class="sub" style="font-weight:700;margin:14px 0 8px">Kim 1 công theo loại hoạt động</p>
+  <div class="chips mt10" style="margin-bottom:10px">${x.giaChips.map(g => h`<span class="${lop(g.ma)}" style="background:var(--cn);color:var(--ct);border-radius:999px;padding:4px 10px;font-size:12.5px;white-space:nowrap">${g.ten} <b>${so(g.gia)}</b><button type="button" class="ibtn" data-a="piTip" data-v="gia|${g.ma}" aria-label="Vì sao">i</button></span>`)}</div>` : ''}
+  <p class="sub" style="font-weight:700;margin:10px 0 2px">Lương chi tiết</p>
+  <p class="sub" style="margin:0 0 8px">Hệ số: ${so(f.heSo)}</p>
+  <div class="formula-box">${f.dong.map(d => h`<div class="ln"><span>${d.ten}: ${d.bonusCong ? '(' + so(d.cong) + ' + ' + so(d.bonusCong) + ')' : so(d.cong)} công × ${so(d.gia)} × hệ số ${so(f.heSo)}</span><b style="color:${d.gia ? 'var(--i)' : 'var(--m)'}">${so(d.kim)}</b></div>`)}
+  ${+x.kimRieng > 0 ? h`<div class="ln"><span>Thưởng kim</span><b>${so(x.kimRieng)}</b></div>` : ''}
+  <div class="ln" style="margin-top:4px;border-top:1px solid var(--l);padding-top:6px"><span>Tổng nhận (đã làm tròn)</span><b>${so(x.tongKim)} kim</b></div>
+  </div>`;
+}
 function tileGridHtml(nd) {
   return nd.length ? h`<div class="tilegrid">${nd.map(n => { const dn = n.items.filter(d => d.co).length, tt2 = n.items.length, dg = tt2 ? dn / tt2 * 360 : 0; return h`<div class="tile ${lop(n.loai)}" data-a="hdToggle" role="button" tabindex="0"><div class="tile-top"><div class="tile-ring" style="background:conic-gradient(var(--c) 0deg ${dg}deg, var(--cn) ${dg}deg 360deg)"><b>${dn}/${tt2}</b></div><div><div class="tile-name">${n.ten}</div><div class="tile-count">${tt2 ? Math.round(dn / tt2 * 100) : 0}% hoàn thành</div></div></div><div class="tile-detail">${n.items.map(d => h`<div class="td-row"><span>${tThu(d.thu)} · ${d.gio}</span><b style="color:${d.co ? 'var(--ok)' : 'var(--r)'}">${d.co ? '✓' : '✗'}</b></div>`)}</div></div>`; })}</div>` : h`<p class="sub">Tuần này bang chưa có hoạt động.</p>`;
 }
