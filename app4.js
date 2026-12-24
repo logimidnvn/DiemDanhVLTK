@@ -88,6 +88,18 @@ async function xoaLichHangDo(v, d) {
   if (!await hoi('Xoá hẳn lịch "' + d.gio + ' ' + d.ten + '"?', h`<p>Công đã chấm các ngày trước không bị mất. Không hoàn tác được.</p>`, 'Xoá', 'red')) return;
   await goi('xoaLich', { eventId: v }); ve();
 }
+async function xoaBangHangDo(v, d) {
+  const dem = await goi('xoaBang', { id: v, xemTruoc: true });
+  const dx = dem.daXoa || {}, tong = Object.values(dx).reduce((a, b) => a + (b || 0), 0);
+  const r = await hoi('Xoá hẳn bang "' + d.ten + '"?', h`<p class="bad">Xoá toàn bộ dữ liệu của bang này: lịch hoạt động, chấm công, thu/chi/thưởng, thành viên, cấu hình... (tổng ${tong} mục). Có sao lưu trước khi xoá nhưng không xem/khôi phục lại được qua app. Không hoàn tác được.</p>${o('xacNhan', 'Gõ chính xác XOA để xác nhận', '', 'required autocomplete="off"')}`, 'Xoá vĩnh viễn', 'red');
+  if (!r) return;
+  if (r.xacNhan.trim() !== 'XOA') { bao('Chưa gõ đúng XOA, chưa xoá gì'); return; }
+  await goi('xoaBang', { id: v, xacNhan: 'XOA' });
+  bao('Đã xoá bang ' + d.ten);
+  S.bang = (await goi('toi')).bang;
+  if (S.g === v) S.g = (S.bang[0] || {}).id;
+  den('bang');
+}
 async function xoaCongNguoiDo(v, d) {
   if (!await hoi('Xoá công của ' + d.ten + ' hoạt động này?', h`<p>Không hoàn tác được.</p>`, 'Xoá', 'red')) return;
   await goi('suaCong', { stt: +v, doi: [{ eventId: d.eid, date: d.ngay, co: false }] });
