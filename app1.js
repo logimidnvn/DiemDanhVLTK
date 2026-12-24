@@ -34,7 +34,7 @@ function hoi(tieu, than, nut = 'Lưu', loai = 'main') {
     const f = dlg.querySelector('form'); let kq = null;
     f.onsubmit = e => { if (e.submitter && e.submitter.value) kq = { ...Object.fromEntries(new FormData(f)), _nut: e.submitter.value }; };
     dlg.onclose = () => { dlg.onclose = null; dlg.innerHTML = ''; ok(kq); }; dlg.showModal();
-    if (tren) { const o1 = f.querySelector('input, textarea, select'); if (o1) o1.focus({ preventScroll: true }); }
+    if (tren) { const o1 = f.querySelector('input:not([data-nf]), textarea:not([data-nf]), select:not([data-nf])'); if (o1) o1.focus({ preventScroll: true }); }
   });
 }
 function tam(tieu, phu, than, khiDong) {
@@ -171,7 +171,7 @@ async function veCham() {
   ${(() => { const d = kha.find(k => k.e.Event_ID === S.ev && k.st === 'xong'); return d && co('CHAM_CONG') && h`<div class="g2"><button class="btn sm nhat" data-a="kqKiemTra">${ic('duyet', 20, 2.2)}Kiểm tra ${d.n} người đã chấm</button><button class="btn sm chu" data-a="xoaCongHD" data-v="${S.ev}" style="color:var(--r)">Xoá công đã chấm của "${d.e.Ten_Hoat_Dong}"</button></div>`; })()}
   ${(() => { const kq = ketQuaCham(); return kq && h`<div class="box" style="display:flex;flex-direction:column;gap:8px"><p><b class="ok">Đã chấm công cho ${kq.granted} người</b>${kq.review ? h`, ${kq.review} dòng chưa khớp ai` : ''}.</p>
   ${kq.review > 0 && h`<p class="sub">Những dòng này chưa cộng công, có thể gõ sai tên hoặc người đó chưa có trong Bang. Danh sách cần duyệt đã hiện ở trên, chọn đúng người ngay tại đó.</p>`}</div>`; })()}
-  <div id="cat"></div><div id="kqa" style="display:flex;flex-direction:column;gap:10px"></div>
+  <div id="cat"></div><div id="kqa" class="dcg10"></div>
   ${anh.length > 0 && h`<details class="xo"><summary>${anh.length} ảnh đã gửi trong ngày</summary>${anh.map(i => h`<div class="row"><span><strong>${tenHd(E(i.Event_ID))}</strong><span class="sub ${i.Status === 'ERROR' ? 'bad' : ''}">${i.Status === 'ERROR' ? 'Đọc lỗi, gửi lại ảnh này' : String(i.Note).replace('OK', 'Nhận')} · ${i.By}</span></span>${i.Status === 'DONE' && !x.daChot && h`<button class="btn sm" data-a="chuyen" data-v="${i.Dedupe_Key}" data-e="${i.Event_ID}">Chuyển</button>`}</div>`)}</details>`}
   <button class="btn sm chu" data-a="chonNgay" style="align-self:center">Chọn ngày khác</button>`, false, () => { if (S.files.length) veCat(); }, mo && nutAnh()];
 }
@@ -312,7 +312,7 @@ async function noidungPhatLuong() {
   return [`Tuần ${d.week.slice(0, 2)}/${d.week.slice(2, 4)}: ${all.length - chua}/${all.length} đã phát`,
   h`<div class="box" style="display:flex;justify-content:space-between;align-items:center;gap:10px"><span>${d.daChot ? 'Đã chốt, có thể tick phát lương' : 'Tuần chưa chốt nên chưa tick được'}</span><button class="btn sm nhat" data-a="doiTuanPL">Đổi tuần</button></div>
   <input id="timPL" type="search" placeholder="Tìm STT, tên ingame" aria-label="Tìm thành viên" value="${S.timPL || ''}">
-  ${d.daChot && all.length > 0 && h`<label class="ck" style="gap:10px"><input type="checkbox" id="plAll" ${loc.length && loc.every(t => tick(t.stt)) ? 'checked' : ''}><span>Chọn tất cả (đang lọc)</span></label>`}
+  ${d.daChot && all.length > 0 && h`<label class="ck g10"><input type="checkbox" id="plAll" ${loc.length && loc.every(t => tick(t.stt)) ? 'checked' : ''}><span>Chọn tất cả (đang lọc)</span></label>`}
   ${loc.length ? h`<div class="ds">${loc.map(t => h`<div class="row"><div><strong>${t.stt}. ${t.ingame}</strong><span class="sub">${so(t.kim)} kim</span></div>${d.daChot ? h`<label class="ck"><span class="sub">${tick(t.stt) ? 'Đã phát' : 'Chưa phát'}</span><input type="checkbox" data-c="plTick" value="${t.stt}" ${tick(t.stt) ? 'checked' : ''} aria-label="Đã phát cho ${t.ingame}"></label>` : h`<span class="sub">${t.daPhat ? 'Đã phát' : 'Chưa phát'}</span>`}</div>`)}</div>` : h`<p class="none">Không có ai có lương tuần này.</p>`}`,
   false, null, d.daChot && soLuu > 0 && h`<button class="btn big" data-a="luuPhatLuong">Lưu ${soLuu} thay đổi</button>`];
 }
@@ -324,7 +324,7 @@ async function veBotZalo() {
   if (kinds.indexOf(S.bz.kind) < 0) S.bz.kind = kinds[0];
   const soGui = chon ? Object.keys(S.bz.chon).length : noi.length;
   return [`${d.tong.ketNoi}/${d.tong.thanhVien} đã nối Zalo`,
-  h`<section class="box" style="display:flex;flex-direction:column;gap:10px"><h2 style="font-size:15px;margin:0">Gửi ngay</h2>
+  h`<section class="box dcg10"><h2 style="font-size:15px;margin:0">Gửi ngay</h2>
   <label class="f">Nội dung gửi<select id="bzKind">${kinds.map(ki => h`<option value="${ki}" ${ki === S.bz.kind ? 'selected' : ''}>${TEN_TIN[ki]}</option>`)}</select></label>
   <div class="g2"><button class="seg ${chon ? '' : 'on'}" aria-pressed="${chon ? 'false' : 'true'}" data-a="bzMode" data-v="all">Tất cả đã nối (${noi.length})</button><button class="seg ${chon ? 'on' : ''}" aria-pressed="${chon ? 'true' : 'false'}" data-a="bzMode" data-v="chon">Chọn người</button></div>
   <button class="btn main big" data-a="guiNgay" ${soGui ? '' : 'disabled'}>Gửi ngay cho ${soGui} người</button>
@@ -359,7 +359,7 @@ async function veThongBao() {
   h`<label class="f">Nội dung<textarea id="tbNoi" rows="6" maxlength="2000" placeholder="Ví dụ: Bang nghỉ Tết từ 29 Tết đến mùng 4, mùng 5 hoạt động lại bình thường.">${S.tb.noiDung}</textarea><span class="sub" style="display:block;text-align:right" id="tbDem">${(S.tb.noiDung || '').length} / 2000</span></label>
   <div><span class="sub" style="display:block;font-weight:700;margin-bottom:6px">Gửi cho</span><div class="g2"><button class="seg ${chon ? '' : 'on'}" aria-pressed="${chon ? 'false' : 'true'}" data-a="tbLoai" data-v="CA_BANG">Cả bang</button><button class="seg ${chon ? 'on' : ''}" aria-pressed="${chon ? 'true' : 'false'}" data-a="tbLoai" data-v="CHON">Chọn người</button></div></div>
   ${chon ? h`<input id="tbQ" type="search" placeholder="Tìm STT, ingame, Zalo" aria-label="Tìm thành viên" value="${S.tb.q || ''}">
-  <div class="row" style="justify-content:space-between"><label class="ck" style="gap:10px"><input type="checkbox" id="tbAll" ${loc.length && loc.every(t => S.tb.chon[t.stt]) ? 'checked' : ''}>Chọn tất cả (${noi.length})</label><span class="sub">Đã chọn: ${soNhan}</span></div>
+  <div class="row" style="justify-content:space-between"><label class="ck g10"><input type="checkbox" id="tbAll" ${loc.length && loc.every(t => S.tb.chon[t.stt]) ? 'checked' : ''}>Chọn tất cả (${noi.length})</label><span class="sub">Đã chọn: ${soNhan}</span></div>
   <div class="ds" id="tbDs">${loc.map(t => h`<div class="row" data-k="${khoa(t.stt + ' ' + t.ingame + ' ' + (t.zalo || ''))}"><div><strong>${t.stt}. ${t.ingame || '(trống)'}</strong><span class="sub">${t.vaiTro || ''}</span></div><label class="ck"><input type="checkbox" data-c="tbChon" value="${t.stt}" ${S.tb.chon[t.stt] ? 'checked' : ''} aria-label="Chọn ${t.ingame || 'STT ' + t.stt}"></label></div>`)}</div>${!loc.length && h`<p class="none">Không có ai.</p>`}`
   : h`<div class="box" style="display:flex;align-items:center;gap:12px"><span class="sub">${noi.length} người sẽ nhận. ${chuaNoi > 0 ? chuaNoi + ' người chưa nối Zalo sẽ không nhận được.' : 'Mọi người trong bang đã kết nối Zalo.'}</span></div>`}
   ${di('thongbaols', 'Lịch sử thông báo', 'Các tin đã gửi, đã gửi cho bao nhiêu người')}`,
