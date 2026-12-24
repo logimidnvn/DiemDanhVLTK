@@ -328,6 +328,7 @@ const A = {
   xoaCongTheoNgay: async v => { const ev = (S.x.events.find(e => e.Event_ID === v) || {}).Ten_Hoat_Dong || ''; if (!await hoi('Xoá công "' + ev + '" ngày ' + ngan(S.xcNgay) + '?', h`<p>Toàn bộ công đã chấm và tên đang chờ duyệt của hoạt động này trong ngày đã chọn sẽ bị xoá. Không hoàn tác được.</p>`, 'Xoá công', 'red')) return; const r = await goi('xoaCongHD', { eventId: v, date: S.xcNgay }); bao('Đã xoá công của ' + r.count + ' lượt chấm'); S.xcEv = ''; ve(); chuong(); },
    thuKn: async () => { S.thuKn = await goi('thuKetNoi'); ve(); },
   doiTuanPL: async () => { const r = await hoi('Chọn tuần phát lương', o('d', 'Một ngày bất kỳ trong tuần', S.ngay, 'type="date" required'), 'Xem'); if (r) { const x = await goi('xem', { date: r.d }); if (!x.coSheet) return bao('Tuần này chưa có bảng công'); S.wpl = x.week.sheet; S.plTick = {}; ve(); } },
+  plLoc: v => { S.plLoc = v; ve(); },
   luuPhatLuong: async () => { const d = S.pl, ds = Object.entries(S.plTick); const on = ds.filter(x => x[1]).map(x => +x[0]), off = ds.filter(x => !x[1]).map(x => +x[0]); if (on.length) await goi('tickPhat', { week: d.week, stts: on, daPhat: true }); if (off.length) await goi('tickPhat', { week: d.week, stts: off, daPhat: false }); S.plTick = {}; bao('Đã lưu phát lương'); ve(); chuong(); },
   tatLichGui: async (v, d, b) => { await goi('tatLichGui', { id: v, active: b.getAttribute('aria-checked') !== 'true' }); ve(); },
   themLichGui: () => { S.lg = null; den('lichgui'); },
