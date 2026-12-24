@@ -33,8 +33,6 @@ function hoi(tieu, than, nut = 'Lưu', loai = 'main') {
     const f = dlg.querySelector('form'); let kq = null;
     f.onsubmit = e => { if (e.submitter && e.submitter.value) kq = { ...Object.fromEntries(new FormData(f)), _nut: e.submitter.value }; };
     dlg.onclose = () => { dlg.onclose = null; dlg.innerHTML = ''; ok(kq); }; dlg.showModal();
-    // Mac dinh trinh duyet se focus nut dau tien trong form khi mo dialog - voi bo cuc "tren" do la nut Huy,
-    // khien no bi vien cam (focus-visible) ngay khi vua mo, nhin nhu loi. Chuyen focus sang o nhap dau tien thay vao do.
     if (tren) { const o1 = f.querySelector('input, textarea, select'); if (o1) o1.focus({ preventScroll: true }); }
   });
 }
@@ -77,7 +75,6 @@ function veLogin(loi) {
     S.user = f.user.trim().toLowerCase(); S.key = f.key.trim(); await vao(!!f.nho); };
 }
 
-/* ---------- Bạn là ai? / người chơi tự xem bằng mã riêng (không cần tài khoản) ---------- */
 function veBanLaAi() {
   document.title = 'Điểm Danh Jx1';
   app.innerHTML = out(h`<div class="login"><div class="sheet gate"><h1>Bạn là ai?</h1><p class="sub">Chào mừng bạn đến <b>Điểm Danh Jx1</b>, được phát triển bởi <b>AnhLongDay</b>.</p><p class="sub">Chọn đúng vai trò để vào giao diện phù hợp.</p>
@@ -260,7 +257,6 @@ async function veKiemTen() {
   ${moi.length > 0 && h`<div class="ds"><h2 style="padding-top:12px">Nhận đúng ${moi.length} người</h2>${moi.map(s => nguoi(s))}</div>`}
   ${daCo.length > 0 && h`<div class="ds"><h2 style="padding-top:12px">Đã có công, không cộng thêm</h2>${daCo.map(s => nguoi(s, 'đã có'))}</div>`}`, false, null, so1 ? h`<button class="btn main big" data-a="ktCong">${ic('xong', 22, 2.6)}Cộng công cho ${so1} người</button>` : h`<button class="btn big" data-a="danTen">Sửa danh sách</button>`];
 }
-/* Trang Duyệt đã gộp thẳng vào Chấm công (xem duyetItem/duyetBlock bên dưới) - không còn là trang riêng. */
 function duyetItem(x, T, r) {
   const e = x.events.find(v => v.Event_ID === r.Event_ID) || { Gio: '', Ten_Hoat_Dong: '' }, L = T.list.filter(t => !t.roiBang), tim = s => L.find(t => t.stt === +s);
   const sm = (String(r.Raw_Text).match(/^\D{0,3}0*(\d{1,4})(?!\d)/) || [])[1];
@@ -294,14 +290,20 @@ async function chonNguoi(tieu) { const L = (S.tv || await goi('dsThanhVien', {})
   const m = r.q.match(/^\s*(\d+)/), k = khoa(r.q), c = m ? L.filter(t => t.stt === +m[1]) : L.filter(t => khoa(t.ingame).includes(k) || khoa(t.zalo).includes(k)); if (c.length !== 1) { bao(c.length ? 'Có ' + c.length + ' người khớp, gõ thêm hoặc dùng STT' : 'Không tìm thấy người này'); return 0; } return c[0].stt; }
 async function veTV() {
   S.tv = await goi('dsThanhVien', {}); const T = S.tv, ql = co('TINH_LUONG');
-  const loc = T.list.filter(t => S.loc === 'roi' ? t.roiBang : !t.roiBang);
-  return [demTV(), h`<div style="display:flex;gap:8px;flex-wrap:wrap"><input id="tim" type="search" placeholder="Tìm STT, ingame, Zalo" aria-label="Tìm thành viên" value="${S.tim}">${ql && h`<button class="btn main" data-a="themTVMoi">Thêm</button><button class="btn nhat" data-a="vaiTroQL">Vai trò</button><button class="btn nhat" data-a="nhomPLQL">Nhóm phân loại</button>`}</div>
-  ${seg([['all', 'Tất cả'], ['roi', 'Đã rời']], S.loc, 'loc', 'Lọc thành viên')}
-  ${ql && h`<a class="btn sm wide" href="#khaosat">Nhập danh sách từ file (PDF, Excel, ảnh)</a><button class="btn sm nhat wide" type="button" data-a="themTVHangLoat">Dán danh sách nhiều người cùng lúc</button><div class="ds">${di('phatluong', 'Phát lương', 'Tick / bỏ tick đã phát theo tuần')}${!ART && di('botzalo', 'Bot Zalo', 'Kết nối, mẫu tin nhắn, lịch gửi tự động')}</div>`}
+  const demLoc = v => T.list.filter(t => v === 'all' ? !t.roiBang : v === 'roi' ? t.roiBang : v === 'co' ? (!t.roiBang && t.daKetNoiZalo) : (!t.roiBang && !t.daKetNoiZalo)).length;
+  const loc = T.list.filter(t => { const v = S.loc || 'all'; return v === 'all' ? !t.roiBang : v === 'roi' ? t.roiBang : v === 'co' ? (!t.roiBang && t.daKetNoiZalo) : (!t.roiBang && !t.daKetNoiZalo); });
+  const chipTV = (v, ten) => h`<button class="lchip ${(S.loc || 'all') === v ? 'on' : ''}" aria-pressed="${(S.loc || 'all') === v ? 'true' : 'false'}" data-a="loc" data-v="${v}">${ten}<span class="n">${demLoc(v)}</span></button>`;
+  return [demTV(), h`${ql && h`<button class="btn main wide" data-a="themTVMoi">+ Thêm thành viên</button>`}
+  <div class="timo-wrap">
+  <label class="timo"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.500 15.500l5 5"/></svg><input id="tim" type="search" placeholder="Tìm STT, ingame, Zalo" aria-label="Tìm thành viên" autocomplete="off" value="${S.tim}"><button type="button" class="xoa" data-a="xoaTimTV" aria-label="Xoá tìm kiếm">✕</button></label>
+  <div class="chips" role="group" aria-label="Lọc thành viên">${chipTV('all', 'Tất cả')}${chipTV('roi', 'Đã rời')}${chipTV('co', 'Đã nối Zalo')}${chipTV('khong', 'Chưa nối Zalo')}</div>
+  </div>
+  ${ql && h`<a class="btn sm wide" href="#khaosat">Nhập danh sách từ file (PDF, Excel, ảnh)</a>`}
   ${loc.length ? h`<div class="ds" id="ds">${loc.map(t => h`<div class="row" data-k="${t.stt + ' ' + khoa(t.ingame) + ' ' + khoa(t.zalo)}"><div><strong>${t.stt}. ${t.ingame || '(trống)'}</strong><span class="sub">${[t.zalo, t.phai, t.cap && 'cấp ' + t.cap, t.vaiTro, t.heSo && 'hệ số ' + so(t.heSo)].filter(Boolean).join(' · ')}</span>${ql && h`<span class="sub">${t.ma}</span>`}</div>
   ${ql && h`<button class="btn sm nhat" data-a="suaTV" data-v="${t.stt}" aria-label="Sửa ${t.ingame}">Sửa</button>`}</div>`)}</div>` : h`<p class="none">Không có ai trong mục này.</p>`}`, false, locTen];
 }
-async function vePhatLuong() {
+async function vePhatLuong() { return noidungPhatLuong(); }
+async function noidungPhatLuong() {
   const d = await goi('dsThanhVien', S.wpl ? { week: S.wpl } : {}); S.pl = d; S.plTick = S.plTick || {};
   const all = d.list.filter(t => !t.roiBang && t.kim > 0), k = khoa(S.timPL || ''), loc = k ? all.filter(t => khoa(String(t.stt)).includes(k) || khoa(t.ingame).includes(k)) : all;
   const tick = stt => stt in S.plTick ? S.plTick[stt] : all.find(t => t.stt === stt).daPhat, chua = all.filter(t => !tick(t.stt)).length, soLuu = Object.keys(S.plTick).length;
