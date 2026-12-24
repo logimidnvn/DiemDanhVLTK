@@ -52,17 +52,34 @@ async function xemCaNhan(q) {
   const mode = cfg.Hien_Thi_CT_Nguoi_Choi || 'TONG';
   let formula = null;
   if (row && mode !== 'TAT') {
-    formula = data.theoLoai
-      ? { kieu: 'THEO_LOAI', heSo: row.heSo, thuong: row.thuong, dong: data.dsLoai.map((l, i) => ({ ten: l.ten, cong: row.theoLoai[i], gia: data.gia[i] })), luong: row.luong }
-      : { kieu: 'TONG', congGoc: row.goc, heSo: row.heSo, quyDoi: row.quyDoi, thuong: row.thuong, tong: row.tong, donGia: data.tong.donGia, luong: row.luong };
+    if (data.theoLoai) {
+      const hs = Number(row.heSo) || 1, nhan = logic.nhanThuong(cfg);
+      const nhanT = Number(row.bac) > 0 && Math.abs((row.thuong || 0) - row.bac * hs) < .001;
+      const bacHs = nhanT ? Number(row.bac) : 0;
+      const dong = data.dsLoai.map((l, i) => {
+        const g = (row.theoLoai[i] || 0) / hs, b = l.ma === data.vao ? bacHs : 0, p = Number(data.gia[i]) || 0;
+        if (g + b <= 0) return null;
+        return { ten: l.ten, cong: logic.tron(g, 2), bonusCong: b ? logic.tron(b, 2) : 0, gia: p, kim: p > 0 ? logic.tron((g + b) * hs * p, 2) : 0 };
+      }).filter(Boolean);
+      const thg = Number(row.thuong) || 0;
+      if (thg > 0 && !nhanT) {
+        const idx = data.loai.indexOf(data.vao), p = idx >= 0 ? Number(data.gia[idx]) || 0 : 0;
+        dong.push({ ten: 'Thưởng công', cong: logic.tron(thg, 2), bonusCong: 0, gia: p, kim: p > 0 ? logic.tron(thg * p, 2) : 0, isBonus: true });
+      }
+      formula = { kieu: 'THEO_LOAI', heSo: hs, thuong: row.thuong, dong, luong: row.luong };
+    } else {
+      formula = { kieu: 'TONG', congGoc: row.goc, heSo: row.heSo, quyDoi: row.quyDoi, thuong: row.thuong, tong: row.tong, donGia: data.tong.donGia, luong: row.luong };
+    }
   }
+  const giaChips = data.theoLoai ? data.dsLoai.map((l, i) => ({ ma: l.ma, ten: l.ten, gia: Number(data.gia[i]) || 0 })) : [];
 
   return {
     ok: true, stt, ingame: r.Ingame_Canonical, zalo: r.Zalo_Name, bang: tenBang, roiBang: r.Status === 'LEFT',
     week: { start: week.start, end: week.end, sheet: week.sheet },
     luong: row ? row.luong : 0, tongKim: row ? row.tongKim : 0, kimRieng: row ? row.kimRieng : 0, congGoc: row ? row.goc : 0,
     heSo: row ? row.heSo : (r.He_So !== '' && r.He_So != null ? Number(r.He_So) : null),
-    mode, formula, hoatDong, dsLoai: data.dsLoai || []
+    mode, formula, giaChips, tongBang: { thu: data.tong.thu, chi: data.tong.chi, thuong: data.tong.tongThuong, conLai: data.tong.conLai },
+    hoatDong, dsLoai: data.dsLoai || []
   };
 }
 
