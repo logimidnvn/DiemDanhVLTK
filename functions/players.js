@@ -79,7 +79,7 @@ async function xemCaNhan(q) {
     luong: row ? row.luong : 0, tongKim: row ? row.tongKim : 0, kimRieng: row ? row.kimRieng : 0, congGoc: row ? row.goc : 0,
     heSo: row ? row.heSo : (r.He_So !== '' && r.He_So != null ? Number(r.He_So) : null),
     mode, formula, giaChips, tongBang: { thu: data.tong.thu, chi: data.tong.chi, thuong: data.tong.tongThuong, conLai: data.tong.conLai },
-    hoatDong, dsLoai: data.dsLoai || []
+    hoatDong, dsLoai: data.dsLoai || [], kim: data.kim || [], loai: data.loai || []
   };
 }
 
