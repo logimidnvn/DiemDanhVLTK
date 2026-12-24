@@ -278,7 +278,11 @@ const A = {
     delete S.duyetChon[v]; delete S.duyetHoc[v];
     xongDuyet();
   },
-  loc: v => { S.loc = v; ve(); }, locCV: v => { S.locCV = v; ve(); }, doiTuan: async () => { const w = S.x && S.x.week ? S.x : await taiX(), r = await hoi('Chọn tuần phát lương', o('d', 'Một ngày bất kỳ trong tuần', S.ngay, 'type="date" required'), 'Xem'); if (r) { const x = await goi('xem', { date: r.d }); if (!x.coSheet) return bao('Tuần này chưa có bảng công'); S.wtv = x.week.sheet; ve(); } },
+  loc: v => { S.loc = v; ve(); },
+  locBo: (v, d) => { if (d.f === 'cv') S.locCV = v; else S.locZalo = v; ve(); },
+  xoaTimL: () => { S.timL = ''; const i = $('#timL'); if (i) i.value = ''; locLuong(); i && i.focus(); },
+  dsThuGon: (v, d, b) => { const body = $('#dsBody'); if (!body) return; S.dsGon = !S.dsGon; body.classList.toggle('dong', S.dsGon); b.classList.toggle('dong', S.dsGon); const t = b.querySelector('.tlabel'); if (t) t.textContent = S.dsGon ? 'Mở rộng' : 'Thu gọn'; },
+  doiTuan: async () => { const w = S.x && S.x.week ? S.x : await taiX(), r = await hoi('Chọn tuần phát lương', o('d', 'Một ngày bất kỳ trong tuần', S.ngay, 'type="date" required'), 'Xem'); if (r) { const x = await goi('xem', { date: r.d }); if (!x.coSheet) return bao('Tuần này chưa có bảng công'); S.wtv = x.week.sheet; ve(); } },
   chepMa: () => { const l = S.tv.list.filter(t => !t.roiBang && (ART || !t.daKetNoiZalo) && t.ma); return l.length ? chep(l.map(t => t.stt + '. ' + t.ingame + ': ' + t.ma).join('\n') + (ART ? '' : '\n\nMở Zalo Bot của bang, gửi đúng mã của mình để nhận tin công và lương.')) : bao('Ai cũng đã nối Zalo'); },
   chepMaHang: v => { const t = S.tv.list.find(x => x.stt === +v); return t && t.ma ? chep(t.ma) : bao('Chưa có mã'); },
   capMaHang: async v => {
@@ -353,7 +357,7 @@ Object.assign(A, {
 ['Tinh_Luong', 'Bonus_Multiply_By_Factor', 'Chi_Tiet_Nhan_He_So', 'Thuong_Tru_Quy'].forEach(k => { A['ct_' + k] = async () => { await goi('caiLuong', { [k]: !S.ct[k] }); ve(); }; });
 
 document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b) return; const f = A[b.dataset.a]; if (!f) return; if (dlg.contains(b)) { const p = f(b.dataset.v, b.dataset, b); if (p && p.catch) p.catch(x => bao(x.message)); return; } lam(async () => f(b.dataset.v, b.dataset, b)); });
-document.addEventListener('change', e => { const t = e.target; if (t.id === 'gs') { S.g = t.value; nho.ghi('vl_g', S.g, true); S.wtv = ''; S.files = []; S.thuKn = null; S.tvN = null; S.di = 0; S.kt = null; S.timL = ''; if (S.t === 'kiemten') den('cham'); else ve(); } else if (t.id === 'tep') nhanTep(t.files); else if (t.dataset.hocDuyet) S.duyetHoc[t.dataset.hocDuyet] = t.checked;
+document.addEventListener('change', e => { const t = e.target; if (t.id === 'gs') { S.g = t.value; nho.ghi('vl_g', S.g, true); S.wtv = ''; S.files = []; S.thuKn = null; S.tvN = null; S.di = 0; S.kt = null; S.timL = ''; S.locCV = null; S.locZalo = null; if (S.t === 'kiemten') den('cham'); else ve(); } else if (t.id === 'tep') nhanTep(t.files); else if (t.dataset.hocDuyet) S.duyetHoc[t.dataset.hocDuyet] = t.checked;
   else if (t.dataset.c === 'kt') { if (t.checked) S.kt.chon.add(+t.value); else S.kt.chon.delete(+t.value); ve(); }
   else if (t.dataset.c === 'plTick') { S.plTick[+t.value] = t.checked; ve(); }
   else if (t.id === 'plAll') { const on = t.checked; S.pl.list.filter(x => !x.roiBang && x.kim > 0).forEach(x => { const k = khoa(S.timPL || ''), m = !k || khoa(String(x.stt)).includes(k) || khoa(x.ingame).includes(k); if (m) S.plTick[x.stt] = on; }); ve(); }
