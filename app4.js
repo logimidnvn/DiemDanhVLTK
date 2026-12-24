@@ -110,3 +110,23 @@ async function xoaCongNguoiDo(v, d) {
   await goi('suaCong', { stt: +v, doi: [{ eventId: d.eid, date: d.ngay, co: false }] });
   bao('Đã xoá công của ' + d.ten); ve();
 }
+async function noidungPhatLuong() {
+  let week = S.wpl; if (!week) { const x0 = S.x && S.x.week ? S.x : await taiX(); week = x0.week.sheet; }
+  const d = await goi('dsThanhVien', { week }); S.pl = d; S.plTick = S.plTick || {}; S.plLoc = S.plLoc || 'all';
+  const all = d.list.filter(t => !t.roiBang && t.kim > 0);
+  const tick = stt => stt in S.plTick ? S.plTick[stt] : all.find(t => t.stt === stt).daPhat;
+  const daPhat = all.filter(t => tick(t.stt)), chuaPhat = all.filter(t => !tick(t.stt));
+  const kimDaPhat = daPhat.reduce((a, t) => a + t.kim, 0), kimChuaPhat = chuaPhat.reduce((a, t) => a + t.kim, 0);
+  const theoLoc = S.plLoc === 'co' ? daPhat : S.plLoc === 'khong' ? chuaPhat : all;
+  const k = khoa(S.timPL || ''), loc = k ? theoLoc.filter(t => khoa(String(t.stt)).includes(k) || khoa(t.ingame).includes(k)) : theoLoc;
+  const soLuu = Object.keys(S.plTick).length;
+  const locChip = (v, ten, dem) => h`<button class="lchip ${S.plLoc === v ? 'on' : ''}" aria-pressed="${S.plLoc === v ? 'true' : 'false'}" data-a="plLoc" data-v="${v}">${ten}<span class="n">${dem}</span></button>`;
+  return [`Tuần ${d.week.slice(0, 2)}/${d.week.slice(2, 4)}: ${daPhat.length}/${all.length} đã phát`,
+  h`<div class="box" style="display:flex;justify-content:space-between;align-items:center;gap:10px"><span>${d.daChot ? 'Đã chốt, có thể tick phát lương' : 'Tuần chưa chốt nên chưa tick được'}</span><button class="btn sm nhat" data-a="doiTuanPL">Đổi tuần</button></div>
+  <div class="paygrid">${pg('Đã phát', kimDaPhat, '', 'ok', 'kim · ' + daPhat.length + ' người')}${pg('Chưa phát', kimChuaPhat, '', 'bad', 'kim · ' + chuaPhat.length + ' người')}</div>
+  <div class="chips">${locChip('all', 'Tất cả', all.length)}${locChip('khong', 'Chưa phát', chuaPhat.length)}${locChip('co', 'Đã phát', daPhat.length)}</div>
+  <input id="timPL" type="search" placeholder="Tìm STT, tên ingame" aria-label="Tìm thành viên" value="${S.timPL || ''}">
+  ${d.daChot && all.length > 0 && h`<label class="ck g10"><input type="checkbox" id="plAll" ${loc.length && loc.every(t => tick(t.stt)) ? 'checked' : ''}><span>Chọn tất cả (đang lọc)</span></label>`}
+  ${loc.length ? h`<div class="ds">${loc.map(t => h`<div class="row"><div><strong>${t.stt}. ${t.ingame}</strong><span class="sub">${so(t.kim)} kim</span></div>${d.daChot ? h`<label class="ck"><span class="sub">${tick(t.stt) ? 'Đã phát' : 'Chưa phát'}</span><input type="checkbox" data-c="plTick" value="${t.stt}" ${tick(t.stt) ? 'checked' : ''} aria-label="Đã phát cho ${t.ingame}"></label>` : h`<span class="sub">${t.daPhat ? 'Đã phát' : 'Chưa phát'}</span>`}</div>`)}</div>` : h`<p class="none">Không có ai khớp bộ lọc.</p>`}`,
+  false, null, d.daChot && soLuu > 0 && h`<button class="btn big" data-a="luuPhatLuong">Lưu ${soLuu} thay đổi</button>`];
+}
