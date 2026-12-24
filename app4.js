@@ -130,3 +130,15 @@ async function noidungPhatLuong() {
   ${loc.length ? h`<div class="ds">${loc.map(t => h`<div class="row"><div><strong>${t.stt}. ${t.ingame}</strong><span class="sub">${so(t.kim)} kim</span></div>${d.daChot ? h`<label class="ck"><span class="sub">${tick(t.stt) ? 'Đã phát' : 'Chưa phát'}</span><input type="checkbox" data-c="plTick" value="${t.stt}" ${tick(t.stt) ? 'checked' : ''} aria-label="Đã phát cho ${t.ingame}"></label>` : h`<span class="sub">${t.daPhat ? 'Đã phát' : 'Chưa phát'}</span>`}</div>`)}</div>` : h`<p class="none">Không có ai khớp bộ lọc.</p>`}`,
   false, null, d.daChot && soLuu > 0 && h`<button class="btn big" data-a="luuPhatLuong">Lưu ${soLuu} thay đổi</button>`];
 }
+async function themNhomPLHangDo() {
+  const r = await hoi('Thêm loại hoạt động', h`${o('ten', 'Tên hoạt động', '', 'maxlength="30" required autocomplete="off"')}${o('gio', 'Thời gian A', '21:00', 'type="time" required')}${o('gio2', 'Thời gian B (không bắt buộc)', '', 'type="time"')}<label class="f">Lặp lại vào thứ</label>${tuanChk()}<p class="sub">Màu tự động chọn. Bỏ trống thứ nếu chỉ thêm loại. Nhập thêm Thời gian B nếu hoạt động này có 2 khung giờ (vd PLD 12h và 21h) — ai đi cả 2 khung giờ trong ngày sẽ được cộng dồn công.</p>`, 'Lưu', 'main', true);
+  if (!r) return;
+  const k = await goi('themNhomPL', { ten: r.ten }), dsThu = tuanTick(r);
+  if (dsThu.length) {
+    await goi('themLich', { event: { ThuList: dsThu, Gio: r.gio.slice(0, 5), Ten_Hoat_Dong: r.ten, Loai: k.ma } });
+    if (r.gio2) await goi('themLich', { event: { ThuList: dsThu, Gio: r.gio2.slice(0, 5), Ten_Hoat_Dong: r.ten, Loai: k.ma } });
+  }
+  if (S.x) await taiX();
+  bao('Đã thêm loại ' + r.ten + (dsThu.length ? (r.gio2 ? ', đã tạo lịch 2 khung giờ' : ', đã tạo lịch lặp lại') : ''));
+  A.nhomPLQL();
+}
