@@ -46,7 +46,7 @@ function locLuong() {
 const tabBarLuong = tab => seg([['luong', 'Lương'], ['thuchi', 'Thu Chi'], ['thuong', 'Thưởng riêng'], ['phatluong', 'Phát lương']], tab, 'luongTab', 'Chức năng');
 async function veLuong() {
   const tab = S.luongTab || 'luong';
-  if (tab === 'thuong') { const r = await noidungThuong(); return [r[0], h`${tabBarLuong(tab)}${r[1]}`, r[2], r[3]]; }
+  if (tab === 'thuong') { const r = await noidungThuong(); return [r[0], h`${tabBarLuong(tab)}${r[1]}`, r[2], r[3], r[4]]; }
   if (tab === 'phatluong') { const r = await noidungPhatLuong(); return [r[0], h`${tabBarLuong(tab)}${r[1]}`, r[2], r[3], r[4]]; }
   if (tab === 'thuchi') return veLuongThuChi();
   return veLuongChinh();
@@ -59,7 +59,7 @@ async function veLuongThuChi() {
   return ['Tuần ' + ngan(x.week.start) + ' đến ' + ngan(x.week.end) + '.', h`${tabBarLuong('thuchi')}
   <section class="box" style="margin-top:14px">
   ${!x.daChot && h`<button class="btn main wide" data-a="thuChi">+ Nhập thu chi</button>`}
-  ${kho.length ? h`<div style="margin-top:${x.daChot ? '0' : '12px'}">${kho.map(k => h`<div class="row2" id="kh-${k.Kim_ID}"><div class="row2-top" ${!x.daChot ? new Raw(`data-a="kebabKim" data-v="${k.Kim_ID}"`) : ''}><span><strong>${{ THU: 'Thu', CHI: 'Chi', RIENG: 'Thưởng STT ' + k.STT }[k.Loai]}</strong><span class="sub">${[k.Quy === 'CHUNG' ? 'Quỹ thưởng riêng' : 'Nhóm ' + tenL(k.Quy), k.Ghi_Chu].filter(Boolean).join(' · ')}</span></span><span class="right"><b class="amt ${k.Loai === 'CHI' ? 'chi' : 'thu'}">${k.Loai === 'CHI' ? '-' : '+'}${so(k.So_Kim)} kim</b>${!x.daChot && h`<span class="kebab">⋮</span>`}</span></div>${!x.daChot && h`<div class="row2-actions">${(k.Loai === 'THU' || k.Loai === 'CHI') && h`<button class="minibtn" data-a="suaKimHang" data-v="${k.Kim_ID}">Sửa</button>`}<button class="minibtn del" data-a="boKim" data-v="${k.Kim_ID}">Xoá</button></div>`}</div>`)}</div>` : h`<p class="none" style="margin-top:12px">Chưa có khoản thu, chi, thưởng nào.</p>`}
+  ${kho.length ? h`<div style="margin-top:${x.daChot ? '0' : '12px'}">${kho.map(k => h`<div class="row2" id="kh-${k.Kim_ID}"><div class="row2-top" ${!x.daChot ? new Raw(`data-a="kebabKim" data-v="${k.Kim_ID}"`) : ''}><span><strong>${{ THU: 'Thu', CHI: 'Chi', RIENG: 'Thưởng STT ' + k.STT }[k.Loai]}</strong><span class="sub">${[k.Quy === 'CHUNG' ? 'Quỹ thưởng riêng' : 'Nhóm ' + tenL(k.Quy), k.Ghi_Chu].filter(Boolean).join(' · ')}</span></span><span class="right"><b class="amt ${k.Loai === 'CHI' ? 'amchi' : 'thu'}">${k.Loai === 'CHI' ? '-' : '+'}${so(k.So_Kim)} kim</b>${!x.daChot && h`<span class="kebab">⋮</span>`}</span></div>${!x.daChot && h`<div class="row2-actions">${(k.Loai === 'THU' || k.Loai === 'CHI') && h`<button class="minibtn" data-a="suaKimHang" data-v="${k.Kim_ID}">Sửa</button>`}<button class="minibtn del" data-a="boKim" data-v="${k.Kim_ID}">Xoá</button></div>`}</div>`)}</div>` : h`<p class="none" style="margin-top:12px">Chưa có khoản thu, chi, thưởng nào.</p>`}
   </section>`, false];
 }
 async function veLuongChinh() {
@@ -153,7 +153,7 @@ async function noidungThuong() {
   ${dan ? h`<label class="f">Mỗi dòng một người<textarea name="text" required placeholder="12: 10&#10;Độc Cô: 15&#10;33 - Nhất Vân Long: 5"></textarea></label><p class="sub">Ghi "STT hoặc tên: số kim", tổng sẽ tự cộng ở bước kiểm tra. Nếu ai cũng được như nhau thì điền ô Kim mỗi người và chỉ dán tên.</p>` : h`
   <label class="timo"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.500 15.500l5 5"/></svg><input id="timTh" placeholder="Nhập tên ingame/zalo/stt" aria-label="Tìm người để chọn" autocomplete="off"><button type="button" class="xoa" data-a="xoaTimTh" aria-label="Xoá tìm kiếm">✕</button></label>
   <div class="ds" id="dsTh">${S.tv.list.filter(t => !t.roiBang && t.ingame).map(t => h`<label class="row" data-n="${t.ingame}" data-z="${t.zalo || ''}" data-stt="${t.stt}"><span><strong>${t.stt}. ${t.ingame}</strong><span class="sub">${t.zalo ? 'Zalo: ' + t.zalo + ' · ' : ''}${so(t.cong)} công</span></span><input type="checkbox" name="stt" value="${t.stt}"></label>`)}</div>`}
-  <div class="box" style="display:flex;justify-content:space-between;align-items:baseline;position:sticky;bottom:84px;box-shadow:0 0 0 6px var(--bg);z-index:3"><span id="tt">Chưa chọn ai</span><b id="tk" class="ok" style="font-size:22px"></b></div><button class="btn main big">Kiểm tra và thưởng</button></form>`, false, () => {
+  </form>`, false, () => {
     const f = $('#ft'), t = () => { const n = f.querySelectorAll('[name=stt]:checked').length, k = Number(String(f.kim.value).replace(',', '.')) || 0; if (dan) { $('#tt').textContent = 'Tổng hiện ở bước kiểm tra'; $('#tk').textContent = ''; } else { $('#tt').textContent = n ? n + ' người được chọn' : 'Chưa chọn ai'; $('#tk').textContent = n && k ? so(k / n) + ' kim/người' : ''; } }; f.oninput = t; t();
     const timTh = $('#timTh'); if (timTh) timTh.oninput = () => locThuong(timTh.value);
     f.onsubmit = async e => {
@@ -161,7 +161,7 @@ async function noidungThuong() {
       const q = { week: x.week.sheet, soKim: dan ? d.get('kim').trim() : (n ? String(kNhap / n) : ''), ghiChu: d.get('ly'), quy: d.get('quy') || 'CHUNG', maLenh: S.ma, stts: d.getAll('stt').map(Number), text: d.get('text') || '' };
       if (!dan && !q.stts.length) return bao('Chưa chọn ai');
       lam(async () => { const r = await goi('themThuong', { ...q, xacNhan: false }); if (!r.ok) return hoi('Cần sửa danh sách', h`<div>${(r.loi || []).map(l => h`<p class="bad">${l}</p>`)}</div><p class="sub">Chưa ghi khoản nào.</p>`, ''); if (!await hoi('Thưởng ' + so(r.tong) + ' kim?', h`<div style="max-height:40vh;overflow:auto">${r.list.map(l => h`<div class="row"><span>${l.stt}. ${l.ten}</span><b>${so(l.kim)} kim</b></div>`)}</div>`, 'Thưởng ' + r.list.length + ' người')) return; const y = await goi('themThuong', q); bao('Đã thưởng ' + so(y.tong) + ' kim cho ' + y.list.length + ' người'); chuong(); den('luong'); }); };
-  }];
+  }, h`<div class="box" style="display:flex;justify-content:space-between;align-items:baseline"><span id="tt">Chưa chọn ai</span><b id="tk" class="ok" style="font-size:22px"></b></div><button class="btn main big" type="submit" form="ft">Xác nhận</button>`];
 }
 function locThuong(raw) {
   const k = khoa(raw || ''), r = (raw || '').trim();
