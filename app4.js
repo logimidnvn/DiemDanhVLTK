@@ -56,14 +56,15 @@ function piTipCaNhan(v) {
     const thuN = (x.kim || []).filter(k => k.Loai === 'THU' && k.Quy === ma).reduce((a, k) => a + (Number(k.So_Kim) || 0), 0);
     const chiN = (x.kim || []).filter(k => k.Loai === 'CHI' && k.Quy === ma).reduce((a, k) => a + (Number(k.So_Kim) || 0), 0);
     tieu = 'Kim 1 công ' + (g ? g.ten : '');
-    than = g && g.tongCong > 0 ? h`<p>Kim 1 công của nhóm này = (Thu − Chi của nhóm) / Tổng công nhóm này tuần này, làm tròn 1 số lẻ (≥0,05 thì lên):</p><p class="calc-eq">${so(thuN)} − ${so(chiN)} = ${so(thuN - chiN)} kim</p><p class="calc-eq">${so(thuN - chiN)} / ${so(g.tongCong)} công = <b style="color:var(--ok)">${so(g.gia)} kim/công</b></p>` : h`<p>Nhóm này tuần này chưa có công, nên tạm tính 0 kim/công.</p>`;
+    than = g && g.tongCong > 0 ? h`<p>Kim 1 công của nhóm này = (Thu − Chi của nhóm) / Tổng công nhóm này tuần này, làm tròn 1 số lẻ (≥0,05 thì lên):</p>${chiN > 0 ? h`<p class="calc-eq">${so(thuN)} − ${so(chiN)} = ${so(thuN - chiN)} kim</p>` : ''}<p class="calc-eq">${so(thuN - chiN)} / ${so(g.tongCong)} công = <b style="color:var(--ok)">${so(g.gia)} kim/công</b></p>` : h`<p>Nhóm này tuần này chưa có công, nên tạm tính 0 kim/công.</p>`;
   }
   tip(tieu, than);
 }
 function luongChiTietCaNhanHtml(x) {
   const f = x.formula;
   return h`${(x.giaChips || []).length ? h`<p class="sub" style="font-weight:700;margin:14px 0 8px">Kim 1 công theo loại hoạt động</p>
-  <div style="display:flex;flex-wrap:wrap;gap:7px;margin-top:9px;margin-bottom:10px">${x.giaChips.map(g => h`<span class="${lop(g.ma)}" style="background:var(--cn);color:var(--ct);border-radius:999px;padding:4px 10px;font-size:12.5px;white-space:nowrap;display:inline-flex;align-items:center;gap:4px">${g.ten} <b>${so(g.gia)}</b><button type="button" class="ibtn" data-a="piTip" data-v="gia|${g.ma}" aria-label="Vì sao">i</button></span>`)}</div>` : ''}
+  <div style="display:flex;flex-wrap:wrap;gap:7px;margin-top:9px;margin-bottom:6px">${x.giaChips.map(g => h`<span class="${lop(g.ma)}" style="background:var(--cn);color:var(--ct);border-radius:999px;padding:4px 10px;font-size:12.5px;white-space:nowrap;display:inline-flex;align-items:center;gap:4px">${g.ten} <b>${so(g.gia)}</b><button type="button" class="ibtn" data-a="piTip" data-v="gia|${g.ma}" aria-label="Vì sao">i</button></span>`)}</div>
+  <p class="sub" style="font-size:12px;margin:0 0 10px">Bấm vào i để kiểm tra chi tiết</p>` : ''}
   <p class="sub" style="font-weight:700;margin:10px 0 2px">Lương chi tiết</p>
   <p class="sub" style="margin:0 0 8px">Hệ số: ${so(f.heSo)}</p>
   <div class="formula-box">${f.dong.map(d => h`<div class="ln"><span>${d.ten}: ${d.bonusCong ? '(' + so(d.cong) + ' + ' + so(d.bonusCong) + ')' : so(d.cong)} công × ${so(d.gia)} × hệ số ${so(f.heSo)}</span><b style="color:${d.gia ? 'var(--i)' : 'var(--m)'}">${so(d.kim)}</b></div>`)}
