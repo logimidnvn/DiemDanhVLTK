@@ -163,6 +163,7 @@ const ks = d => S.ks.list.find(x => x.dong === +d);
 
 const xongDuyet = async () => { ve(); chuong(); };
 const A = {
+  xoaLichCong: () => xoaLichCongDo(),
   chonVaiTro: v => { if (v === 'player') { nho.ghi('vl_vt', 'player', true); veTimMa(); } else { nho.xoa('vl_vt'); nho.xoa('vl_ma'); veLogin(); } },
   doiVaiTro: () => { nho.xoa('vl_vt'); nho.xoa('vl_ma'); S.ca = null; S.caDoi = 0; veBanLaAi(); },
   veTimMa: () => veTimMa(),
