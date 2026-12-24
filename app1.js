@@ -168,7 +168,7 @@ async function veCham() {
   return [phuNgay(ds), h`${boLoc()}
   ${duyetBlock(x, T)}
   ${x.daChot && h`<div class="box">Tuần này đã chốt, không chấm thêm được.</div>`}
-  ${ds.length ? h`<div class="dsev" id="dsev">${ds.map(oHd)}</div>` : h`<div class="box"><h2 style="font-size:19px;font-weight:800">${thuDai(S.ngay)} bang nghỉ</h2>${gan && h`<p class="sub" style="font-size:15px;margin:6px 0 14px">Ngày gần nhất có hoạt động là ${thuDai(gan)}, ${ngan(gan)}.</p><button class="btn wide" data-a="toi" data-v="${gan}">Xem ${thuDai(gan)}, ${ngan(gan)}</button>`}</div>`}
+  ${ds.length ? h`<div class="dsev" id="dsev">${ds.map(oHd)}</div>` : oNghi(x, gan)}
   ${(() => { const d = kha.find(k => k.e.Event_ID === S.ev && k.st === 'xong'); return d && co('CHAM_CONG') && h`<div class="g2"><button class="btn sm nhat" data-a="kqKiemTra">${ic('duyet', 20, 2.2)}Kiểm tra ${d.n} người đã chấm</button><button class="btn sm chu" data-a="xoaCongHD" data-v="${S.ev}" style="color:var(--r)">Xoá công đã chấm của "${d.e.Ten_Hoat_Dong}"</button></div>`; })()}
   ${(() => { const kq = ketQuaCham(); return kq && h`<div class="box" style="display:flex;flex-direction:column;gap:8px"><p><b class="ok">Đã chấm công cho ${kq.granted} người</b>${kq.review ? h`, ${kq.review} dòng chưa khớp ai` : ''}.</p>
   ${kq.review > 0 && h`<p class="sub">Những dòng này chưa cộng công, có thể gõ sai tên hoặc người đó chưa có trong Bang. Danh sách cần duyệt đã hiện ở trên, chọn đúng người ngay tại đó.</p>`}</div>`; })()}
