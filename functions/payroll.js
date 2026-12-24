@@ -39,7 +39,7 @@ async function chotLuong(q, by) {
   if (trong.length && !q.xacNhanTrong) return { ok: false, code: 'CHUA_CHAM_DU', message: 'Chưa có công nào cho: ' + trong.join(', '), list: trong };
 
   const w = logic.tuanTuTen(q.week, 'END');
-  if (Date.now() < logic.giay(logic.congNgay(w.start, 5), '23:00')) {
+  if (by !== 'Long' && Date.now() < logic.giay(logic.congNgay(w.start, 5), '23:00')) {
     return { ok: false, code: 'CHUA_DEN_GIO', message: 'Chỉ chốt được từ 23:00 thứ 7 tuần này, tránh bấm nhầm chốt sớm' };
   }
 
