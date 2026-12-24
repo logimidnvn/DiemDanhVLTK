@@ -271,9 +271,9 @@ const A = {
   dung: async (v, d) => { await goi('duyet', { logId: v, stt: +d.s, hocAlias: S.duyetHoc[v] !== false }); delete S.duyetChon[v]; delete S.duyetHoc[v]; xongDuyet(); }, boTen: async v => { await goi('duyet', { logId: v }); delete S.duyetChon[v]; delete S.duyetHoc[v]; xongDuyet(); },
   themDuyet: async v => {
     const r = S.x.review.find(x => x.Log_ID === v), g = doanTen(r.Raw_Text);
-    const d = await hoi('Thêm người mới vào bang', h`${o('stt', 'STT (bỏ trống để tự cấp số)', g.stt)}${o('ingame', 'Tên ingame', g.ingame, 'required')}${o('zalo', 'Tên Zalo', g.zalo)}`, 'Thêm');
+    const d = await hoi('Thêm người mới vào bang', h`${o('stt', 'STT (bỏ trống để tự cấp số)', g.stt)}${o('ingame', 'Tên ingame', g.ingame, 'required')}${o('zalo', 'Tên Zalo', g.zalo)}${o('heSo', 'Hệ số', '1', 'inputmode="decimal"')}`, 'Thêm');
     if (!d) return;
-    const k = await goi('duyetThem', { logId: v, stt: d.stt.trim() ? +d.stt : undefined, ingame: d.ingame, zalo: d.zalo });
+    const k = await goi('duyetThem', { logId: v, stt: d.stt.trim() ? +d.stt : undefined, ingame: d.ingame, zalo: d.zalo, heSo: d.heSo.trim() });
     bao('Đã thêm STT ' + k.stt + ' - ' + k.ingame + (k.ma ? ', mã: ' + k.ma : ''));
     delete S.duyetChon[v]; delete S.duyetHoc[v];
     xongDuyet();
