@@ -139,13 +139,17 @@ function vePersonal() {
   <div class="hero">${streak >= 2 ? h`<div class="streakbadge">🔥 ${streak} ngày liền</div>` : ''}<div class="hero-top"><div class="avatar" style="background:rgba(255,255,255,.22);color:inherit">${tat}</div><div class="who"><strong>${x.ingame}</strong><span>${x.bang} · STT ${x.stt}${x.roiBang ? ' · đã rời bang' : ''}</span></div></div><p class="hero-greet">${greet}</p></div>
   <div class="card"><div class="weekbar"><button type="button" data-a="tuanCaNhan" data-v="-1" aria-label="Tuần trước">${ic('trai', 18, 2.2)}</button><strong>Tuần ${ngan(x.week.start)} đến ${ngan(x.week.end)}</strong><button type="button" data-a="tuanCaNhan" data-v="1" aria-label="Tuần sau">${ic('phai', 18, 2.2)}</button></div>
   <div class="ring-row"><div class="ring" style="background:conic-gradient(var(--ok) 0deg ${deg0}deg, var(--l) ${deg0}deg 360deg)"><b>${td}/${tt}</b><span>tổng công</span></div><div class="ring-info"><span class="lbl">Tiến độ điểm danh tuần này</span><div class="weekpills">${nk.map(g => h`<div class="wp ${g.st} ${g.today ? 'today' : ''}" title="${tThu(g.t)}"></div>`)}</div></div></div>
+  ${hdChipsHtml(nd)}
   </div>
   <div class="card"><h3 class="sub">Tổng nhận tuần này (tạm tính)</h3><div class="big-num">${so(x.tongKim)} <small>kim</small></div>
   <div class="meta-line sub">${x.heSo != null ? 'Hệ số ' + so(x.heSo) + ' · ' : ''}${x.congGoc} công</div>
-  ${!!x.kimRieng && h`<div class="formula-box" style="margin-top:2px"><div class="ln"><span>Lương</span><b>${so(x.luong)} kim</b></div><div class="ln"><span>Thưởng kim</span><b>${so(x.kimRieng)} kim</b></div></div>`}
-  ${congThucHtml(x)}
-  </div>
-  <div class="card"><h3 class="sub">Thống kê theo hoạt động</h3>${tileGridHtml(nd)}
+  ${x.tongBang && h`<div class="paygrid mt10">
+    <div class="pg-cell"><span class="pg-label">Thu<button type="button" class="ibtn" data-a="piTip" data-v="thu" aria-label="Vì sao">i</button></span><b class="pg-val ok">${so(x.tongBang.thu)}</b><span class="pg-unit">kim</span></div>
+    <div class="pg-cell"><span class="pg-label">Chi<button type="button" class="ibtn" data-a="piTip" data-v="chi" aria-label="Vì sao">i</button></span><b class="pg-val bad">${so(x.tongBang.chi)}</b><span class="pg-unit">kim</span></div>
+    <div class="pg-cell"><span class="pg-label">Thưởng<button type="button" class="ibtn" data-a="piTip" data-v="thuong" aria-label="Vì sao">i</button></span><b class="pg-val ok">${so(x.tongBang.thuong)}</b><span class="pg-unit">kim</span></div>
+    <div class="pg-cell"><span class="pg-label">Còn lại<button type="button" class="ibtn" data-a="piTip" data-v="conlai" aria-label="Vì sao">i</button></span><b class="pg-val">${so(x.tongBang.conLai)}</b><span class="pg-unit">kim</span></div>
+  </div>`}
+  ${x.formula && x.formula.kieu === 'THEO_LOAI' ? luongChiTietCaNhanHtml(x) : h`${!!x.kimRieng && h`<div class="formula-box" style="margin-top:2px"><div class="ln"><span>Lương</span><b>${so(x.luong)} kim</b></div><div class="ln"><span>Thưởng kim</span><b>${so(x.kimRieng)} kim</b></div></div>`}${congThucHtml(x)}`}
   </div>
   <button class="btn chu wide" type="button" data-a="doiVaiTro">Không phải bạn? Đổi mã khác</button>
   </div>`);
