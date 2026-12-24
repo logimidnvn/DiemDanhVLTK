@@ -40,9 +40,10 @@ async function xem(guildId, date) {
   const rosterByStt = {}; roster.forEach(r => { rosterByStt[Number(r.STT)] = r; });
 
   const rowsOut = Object.keys(bySTT).map(Number).sort((a, b) => a - b).map(stt => {
-    const p = payrollByStt[stt] || {};
-    const ten = (rosterByStt[stt] || {}).Ingame_Canonical || ('STT ' + stt);
-    return Object.assign({ ten }, p, { stt, cham: bySTT[stt], daPhat: !!phatMap[stt] });
+    const p = payrollByStt[stt] || {}, ros = rosterByStt[stt] || {};
+    const ten = ros.Ingame_Canonical || ('STT ' + stt);
+    // zalo: ten Zalo de FE tim kiem; zaloLinked: da nap/kich hoat bot Zalo (co Zalo_User_ID) hay chua, de FE loc.
+    return Object.assign({ ten, zalo: ros.Zalo_Name || '', zaloLinked: !!ros.Zalo_User_ID }, p, { stt, cham: bySTT[stt], daPhat: !!phatMap[stt] });
   });
 
   const review = chamRows.filter(r => r.Status === 'NEED_REVIEW')
