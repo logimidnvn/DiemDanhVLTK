@@ -72,6 +72,10 @@ const HANH_DONG = {
   doiThuTuAnh: { quyen: 'doiThuTuAnh', goi: (u, q) => caidat.doiThuTuAnh(q) },
   xemCheDoCTNguoiChoi: { quyen: 'xemCheDoCTNguoiChoi', goi: (u, q) => caidat.xemCheDoCTNguoiChoi(q) },
   doiCheDoCTNguoiChoi: { quyen: 'doiCheDoCTNguoiChoi', goi: (u, q) => caidat.doiCheDoCTNguoiChoi(q) },
+  xemNhomPL: { quyen: 'xemNhomPL', goi: (u, q) => caidat.xemNhomPL(q) },
+  themNhomPL: { quyen: 'themNhomPL', goi: (u, q) => caidat.themNhomPL(q) },
+  suaNhomPL: { quyen: 'suaNhomPL', goi: (u, q) => caidat.suaNhomPL(q) },
+  xoaNhomPL: { quyen: 'xoaNhomPL', goi: (u, q) => caidat.xoaNhomPL(q) },
 
   caiKhaoSat: { quyen: 'caiKhaoSat', goi: (u, q) => khaosat.caiKhaoSat(q) },
   xemKhaoSat: { quyen: 'xemKhaoSat', goi: (u, q) => khaosat.xemKhaoSat(q) },

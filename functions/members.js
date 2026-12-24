@@ -70,7 +70,7 @@ async function themTV(q) {
     if (so[stt]) return loi.push(nhan + 'STT ' + stt + ' đã có');
     if (ten[kt]) return loi.push(nhan + 'tên đã có ở STT ' + ten[kt]);
     so[stt] = 1; ten[kt] = stt;
-    moi.push({ STT: stt, Discord_Raw: [stt, name].concat(v.zalo || []).join(' - '), Ingame_Canonical: name, Zalo_Name: v.zalo || '', Phai: v.phai || '', Vai_Tro: v.vaiTro || '', He_So: v.heSo ? logic.heSoHopLe(v.heSo) : '', Status: 'ACTIVE' });
+    moi.push({ STT: stt, Discord_Raw: [stt, name].concat(v.zalo || []).join(' - '), Ingame_Canonical: name, Zalo_Name: v.zalo || '', Phai: v.phai || '', Cap: v.cap ? String(v.cap).trim() : '', Vai_Tro: v.vaiTro || '', He_So: v.heSo ? logic.heSoHopLe(v.heSo) : '', Status: 'ACTIVE' });
   });
   const xem = moi.map(m => ({ stt: m.STT, ingame: m.Ingame_Canonical, zalo: m.Zalo_Name }));
   if (loi.length || !moi.length || q.xacNhan === false) return { ok: !loi.length && moi.length > 0, xemTruoc: true, loi, list: xem };

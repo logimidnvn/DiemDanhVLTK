@@ -4,7 +4,11 @@
 const logic = require('./logic_thuan');
 const dbio = require('./db');
 const payroll = require('./payroll');
-const { xemLuongTuan } = require('./luong');
+const { xemLuongTuan, MA_LOAI_MAC_DINH, mauCuaMa } = require('./luong');
+
+const TEN_NHOM_TOI_DA = 30;
+const SO_NHOM_TOI_DA = 24;
+const tenNhomHopLe = t => String(t || '').replace(/[|\s]+/g, ' ').trim().slice(0, TEN_NHOM_TOI_DA);
 
 const CACH_CHIA_HOP_LE = ['TONG', 'THEO_LOAI'];
 const THU_TU_TEN_HOP_LE = ['INGAME_ZALO', 'ZALO_INGAME'];
@@ -117,4 +121,71 @@ async function xemCachTinh(q) {
   };
 }
 
-module.exports = { xemCongThuc, doiCongThuc, caiLuong, xemThuTuAnh, doiThuTuAnh, luuMoc, xemCachTinh, xemCheDoCTNguoiChoi, doiCheDoCTNguoiChoi };
+/* ----- Nhom phan loai (Thu/Chi) - dung chung Danh_Sach_Loai voi luong.js ----- */
+async function dsNhomPL(guildId) {
+  const cfg = await dbio.cauHinh(guildId);
+  const ds = (cfg.Danh_Sach_Loai && cfg.Danh_Sach_Loai.length) ? cfg.Danh_Sach_Loai : MA_LOAI_MAC_DINH;
+  return ds.map(ma => ({ ma, ten: cfg['Ten_Loai_' + ma] || ma, mau: mauCuaMa(ma, cfg) }));
+}
+
+/** Xem danh sach nhom phan loai dang dung (Vao nhom nao? trong Nhap thu chi). q: { guild } */
+async function xemNhomPL(q) {
+  return { ok: true, nhom: await dsNhomPL(q.guild) };
+}
+
+/** Them 1 nhom phan loai moi - tu sinh ma rieng (khong trung 6 ma mac dinh/ma dang co), tu gan mau ke tiep
+ * chua dung (khong can chon mau tay). Dung chung cho ca Thu lan Chi.
+ * q: { guild, ten } */
+async function themNhomPL(q) {
+  const ten = tenNhomHopLe(q.ten);
+  if (!ten) throw new Error('Thiếu tên nhóm');
+  const cfg = await dbio.cauHinh(q.guild);
+  const ds = (cfg.Danh_Sach_Loai && cfg.Danh_Sach_Loai.length) ? cfg.Danh_Sach_Loai.slice() : MA_LOAI_MAC_DINH.slice();
+  if (ds.length >= SO_NHOM_TOI_DA) throw new Error('Đã đạt tối đa ' + SO_NHOM_TOI_DA + ' nhóm');
+  const tenHienTai = ds.map(ma => cfg['Ten_Loai_' + ma] || ma);
+  if (tenHienTai.some(t => t.toLowerCase() === ten.toLowerCase())) throw new Error('Tên nhóm này đã có');
+  const taCa = ds.concat(MA_LOAI_MAC_DINH);
+  let n = 1, maMoi;
+  do { maMoi = 'NL' + n; n++; } while (taCa.indexOf(maMoi) >= 0);
+  const mauDem = Number(cfg.Mau_Loai_Dem != null ? cfg.Mau_Loai_Dem : MA_LOAI_MAC_DINH.length);
+  ds.push(maMoi);
+  await dbio.datCauHinh(q.guild, 'Danh_Sach_Loai', ds);
+  await dbio.datCauHinh(q.guild, 'Ten_Loai_' + maMoi, ten);
+  await dbio.datCauHinh(q.guild, 'Mau_Loai_' + maMoi, mauDem);
+  await dbio.datCauHinh(q.guild, 'Mau_Loai_Dem', mauDem + 1);
+  return { ok: true, ma: maMoi, nhom: await dsNhomPL(q.guild) };
+}
+
+/** Doi ten hien thi cua 1 nhom (ap dung duoc ca cho 6 nhom mac dinh lan nhom tu them). Khong doi ma/mau.
+ * q: { guild, ma, ten } */
+async function suaNhomPL(q) {
+  const ma = String(q.ma || '').trim();
+  const ten = tenNhomHopLe(q.ten);
+  if (!ma) throw new Error('Thiếu mã nhóm');
+  if (!ten) throw new Error('Thiếu tên nhóm');
+  const cfg = await dbio.cauHinh(q.guild);
+  const ds = (cfg.Danh_Sach_Loai && cfg.Danh_Sach_Loai.length) ? cfg.Danh_Sach_Loai : MA_LOAI_MAC_DINH;
+  if (ds.indexOf(ma) < 0) throw new Error('Không có nhóm này');
+  const trungTen = ds.filter(m => m !== ma).some(m => (cfg['Ten_Loai_' + m] || m).toLowerCase() === ten.toLowerCase());
+  if (trungTen) throw new Error('Tên nhóm này đã có');
+  await dbio.datCauHinh(q.guild, 'Ten_Loai_' + ma, ten);
+  return { ok: true, nhom: await dsNhomPL(q.guild) };
+}
+
+/** Xoa 1 nhom khoi danh sach dang dung (an khoi lua chon khi nhap moi). Khong xoa cac khoan Thu/Chi da nhap
+ * theo nhom nay, khong xoa ten/mau da luu - chi go ma khoi Danh_Sach_Loai. Phai con it nhat 1 nhom.
+ * q: { guild, ma } */
+async function xoaNhomPL(q) {
+  const ma = String(q.ma || '').trim();
+  if (!ma) throw new Error('Thiếu mã nhóm');
+  const cfg = await dbio.cauHinh(q.guild);
+  const ds = (cfg.Danh_Sach_Loai && cfg.Danh_Sach_Loai.length) ? cfg.Danh_Sach_Loai.slice() : MA_LOAI_MAC_DINH.slice();
+  const i = ds.indexOf(ma);
+  if (i < 0) throw new Error('Không có nhóm này');
+  if (ds.length <= 1) throw new Error('Phải còn ít nhất 1 nhóm');
+  ds.splice(i, 1);
+  await dbio.datCauHinh(q.guild, 'Danh_Sach_Loai', ds);
+  return { ok: true, nhom: await dsNhomPL(q.guild) };
+}
+
+module.exports = { xemCongThuc, doiCongThuc, caiLuong, xemThuTuAnh, doiThuTuAnh, luuMoc, xemCachTinh, xemCheDoCTNguoiChoi, doiCheDoCTNguoiChoi, xemNhomPL, themNhomPL, suaNhomPL, xoaNhomPL };
