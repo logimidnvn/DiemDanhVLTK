@@ -63,6 +63,48 @@ async function suaBangHoi(nguoiGoi, q) {
   return { ok: true };
 }
 
+const CAC_SUB_BANG = ['cau_hinh', 'cham_cong', 'he_so_cong', 'kim', 'lich_gui', 'lich_hoat_dong', 'mau_tin', 'muc_thuong', 'thanh_vien', 'thong_bao_log', 'tin_log', 'tuan_chot'];
+const CHUNK_XOA = 400;
+async function xoaTheoLo(ds, fn) {
+  for (let i = 0; i < ds.length; i += CHUNK_XOA) {
+    const batch = dbio.db().batch();
+    ds.slice(i, i + CHUNK_XOA).forEach(d => fn(batch, d));
+    await batch.commit();
+  }
+}
+
+/** Xoa han 1 bang hoi + MOI du lieu cua no (lich, cham cong, thu chi thuong, cau hinh, thanh vien,...).
+ * Chi tai khoan CHU. Co sao luu truoc khi xoa (sao_luu/{dau_thoi_gian}/...). Khong hoan tac duoc qua app.
+ * q: { id, xemTruoc?: true (chi dem, khong xoa), xacNhan: 'XOA' (bat buoc khi xoa that) } */
+async function xoaBangHoi(nguoiGoi, q) {
+  if (!nguoiGoi.chu) throw new Error('Chỉ tài khoản chủ mới xoá được bang hội');
+  const id = idHopLe(q.id);
+  const ds = await dbio.moiBang();
+  if (!ds.some(b => b.id === id)) throw new Error('Không tìm thấy bang hội: ' + id);
+  const xemTruoc = q.xemTruoc === true;
+  if (!xemTruoc && q.xacNhan !== 'XOA') throw new Error('Cần gõ XOA để xác nhận');
+  const goc = dbio.db().collection('guilds').doc(id);
+  const dem = {};
+  const snaps = {};
+  for (const ten of CAC_SUB_BANG) {
+    const snap = await goc.collection(ten).get();
+    snaps[ten] = snap; dem[ten] = snap.size;
+  }
+  if (xemTruoc) return { ok: true, xemTruoc: true, daXoa: dem };
+  const dau = new Date().toISOString().replace(/[:.]/g, '-');
+  for (const ten of CAC_SUB_BANG) {
+    const snap = snaps[ten];
+    if (!snap.size) continue;
+    const luu = dbio.db().collection('sao_luu').doc(dau).collection(id + '__' + ten);
+    await xoaTheoLo(snap.docs, (b, d) => b.set(luu.doc(d.id), d.data()));
+    await xoaTheoLo(snap.docs, (b, d) => b.delete(d.ref));
+  }
+  const metaCu = (await goc.get()).data() || {};
+  await dbio.db().collection('sao_luu').doc(dau).set({ luc: new Date().toISOString(), boi: nguoiGoi.id, bang: [id], metaBang: { [id]: metaCu } }, { merge: true });
+  await goc.delete();
+  return { ok: true, xemTruoc: false, saoLuu: dau, daXoa: dem };
+}
+
 /** Danh sach bang hoi ma nguoi goi duoc thay: CHU thay het, nguoi khac chi thay bang minh co quyen.
  * Moi bang tra ve kem truong 'quyen' - 1 MANG cac quyen doc lap, vd ['CHAM_CONG','TINH_LUONG'] - de FE
  * tinh menu hien ra. Du lieu cu (1 chuoi) duoc tu dong chuyen thanh mang tuong duong (xem auth.chuanHoaQuyen). */
@@ -74,4 +116,4 @@ async function dsBang(nguoiGoi) {
     .map(b => Object.assign({}, b, { quyen: auth.chuanHoaQuyen(quyen[b.id]) }));
 }
 
-module.exports = { taoBangHoi, suaBangHoi, dsBang, idHopLe, tenHopLe };
+module.exports = { taoBangHoi, suaBangHoi, xoaBangHoi, dsBang, idHopLe, tenHopLe };
