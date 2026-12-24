@@ -62,7 +62,7 @@ async function xemCaNhan(q) {
     week: { start: week.start, end: week.end, sheet: week.sheet },
     luong: row ? row.luong : 0, tongKim: row ? row.tongKim : 0, kimRieng: row ? row.kimRieng : 0, congGoc: row ? row.goc : 0,
     heSo: row ? row.heSo : (r.He_So !== '' && r.He_So != null ? Number(r.He_So) : null),
-    mode, formula, hoatDong
+    mode, formula, hoatDong, dsLoai: data.dsLoai || []
   };
 }
 
