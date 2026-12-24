@@ -124,7 +124,7 @@ async function xemCachTinh(q) {
 /* ----- Nhom phan loai (Thu/Chi) - dung chung Danh_Sach_Loai voi luong.js ----- */
 async function dsNhomPL(guildId) {
   const cfg = await dbio.cauHinh(guildId);
-  const ds = (cfg.Danh_Sach_Loai && cfg.Danh_Sach_Loai.length) ? cfg.Danh_Sach_Loai : MA_LOAI_MAC_DINH;
+  const ds = cfg.Danh_Sach_Loai !== undefined ? cfg.Danh_Sach_Loai : MA_LOAI_MAC_DINH;
   return ds.map(ma => ({ ma, ten: cfg['Ten_Loai_' + ma] || ma, mau: mauCuaMa(ma, cfg) }));
 }
 
@@ -140,7 +140,7 @@ async function themNhomPL(q) {
   const ten = tenNhomHopLe(q.ten);
   if (!ten) throw new Error('Thiếu tên nhóm');
   const cfg = await dbio.cauHinh(q.guild);
-  const ds = (cfg.Danh_Sach_Loai && cfg.Danh_Sach_Loai.length) ? cfg.Danh_Sach_Loai.slice() : MA_LOAI_MAC_DINH.slice();
+  const ds = cfg.Danh_Sach_Loai !== undefined ? cfg.Danh_Sach_Loai.slice() : MA_LOAI_MAC_DINH.slice();
   if (ds.length >= SO_NHOM_TOI_DA) throw new Error('Đã đạt tối đa ' + SO_NHOM_TOI_DA + ' nhóm');
   const tenHienTai = ds.map(ma => cfg['Ten_Loai_' + ma] || ma);
   if (tenHienTai.some(t => t.toLowerCase() === ten.toLowerCase())) throw new Error('Tên nhóm này đã có');
@@ -164,7 +164,7 @@ async function suaNhomPL(q) {
   if (!ma) throw new Error('Thiếu mã nhóm');
   if (!ten) throw new Error('Thiếu tên nhóm');
   const cfg = await dbio.cauHinh(q.guild);
-  const ds = (cfg.Danh_Sach_Loai && cfg.Danh_Sach_Loai.length) ? cfg.Danh_Sach_Loai : MA_LOAI_MAC_DINH;
+  const ds = cfg.Danh_Sach_Loai !== undefined ? cfg.Danh_Sach_Loai : MA_LOAI_MAC_DINH;
   if (ds.indexOf(ma) < 0) throw new Error('Không có nhóm này');
   const trungTen = ds.filter(m => m !== ma).some(m => (cfg['Ten_Loai_' + m] || m).toLowerCase() === ten.toLowerCase());
   if (trungTen) throw new Error('Tên nhóm này đã có');
@@ -179,10 +179,9 @@ async function xoaNhomPL(q) {
   const ma = String(q.ma || '').trim();
   if (!ma) throw new Error('Thiếu mã nhóm');
   const cfg = await dbio.cauHinh(q.guild);
-  const ds = (cfg.Danh_Sach_Loai && cfg.Danh_Sach_Loai.length) ? cfg.Danh_Sach_Loai.slice() : MA_LOAI_MAC_DINH.slice();
+  const ds = cfg.Danh_Sach_Loai !== undefined ? cfg.Danh_Sach_Loai.slice() : MA_LOAI_MAC_DINH.slice();
   const i = ds.indexOf(ma);
   if (i < 0) throw new Error('Không có nhóm này');
-  if (ds.length <= 1) throw new Error('Phải còn ít nhất 1 nhóm');
   ds.splice(i, 1);
   await dbio.datCauHinh(q.guild, 'Danh_Sach_Loai', ds);
   return { ok: true, nhom: await dsNhomPL(q.guild) };

@@ -41,6 +41,10 @@ async function taoBangHoi(nguoiGoi, q) {
   await dbio.ghiBang(id, data);
   if (q.saoChepTu && dsId.includes(q.saoChepTu)) {
     await dbio.chepCauHinhVaLich(q.saoChepTu, id);
+  } else {
+    // Bang hoan toan moi (khong sao chep): bat dau khong co loai hoat dong nao san, chu khong tu dung
+    // 6 ma mac dinh (PLD/QUA/BOSS/MB/VTT/CTC) nhu truoc - chu bang tu them loai thi moi co.
+    await dbio.datCauHinh(id, 'Danh_Sach_Loai', []);
   }
   return { ok: true, id, ten };
 }

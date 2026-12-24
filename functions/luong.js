@@ -19,7 +19,7 @@ async function xemLuongTuan(guildId, week) {
     layDanhSach(guildId, 'muc_thuong'),
     layDanhSach(guildId, 'kim')
   ]);
-  const loaiDanhSach = (cfg.Danh_Sach_Loai && cfg.Danh_Sach_Loai.length) ? cfg.Danh_Sach_Loai : MA_LOAI_MAC_DINH;
+  const loaiDanhSach = cfg.Danh_Sach_Loai !== undefined ? cfg.Danh_Sach_Loai : MA_LOAI_MAC_DINH;
   const eventMap = {};
   (await layDanhSach(guildId, 'lich_hoat_dong')).forEach(e => { eventMap[e._id] = e; });
 
