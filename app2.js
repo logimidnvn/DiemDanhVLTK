@@ -148,18 +148,28 @@ async function noidungThuong() {
   const x = await taiX(); if (x.daChot) return ['Tuần ' + ngan(x.week.start) + ' đến ' + ngan(x.week.end) + '.', h`<p class="none">Tuần này đã chốt.</p>`]; if (!x.tinhLuong) return ['Tuần ' + ngan(x.week.start) + ' đến ' + ngan(x.week.end) + '.', h`<p class="none">Bang này đang tắt tính lương. Tài khoản chủ bật trong Cài đặt, Cách tính lương.</p>`];
   S.tv = await goi('dsThanhVien', { week: x.week.sheet }); const dan = S.kieu === 'dan'; S.ma = Math.random().toString(36).slice(2, 12);
   return ['Tuần ' + ngan(x.week.start) + ' đến ' + ngan(x.week.end) + '.', h`${seg([['', 'Chia đều'], ['dan', 'Riêng']], S.kieu || '', 'kieu', 'Cách thưởng')}
-  <form id="ft" style="display:flex;flex-direction:column;gap:14px"><div class="g2">${o('kim', dan ? 'Kim mỗi người (nếu ai cũng như nhau)' : 'Tổng kim thưởng', '', 'inputmode="decimal"' + (dan ? '' : ' required'))}${o('ly', 'Ghi chú', '', 'maxlength="100"')}</div>
+  <form id="ft" style="display:flex;flex-direction:column;gap:14px">${dan ? h`${o('tongR', 'Tổng kim thưởng (tự cộng)', '0', 'disabled class="tr-auto"')}${o('ly', 'Ghi chú', '', 'maxlength="100"')}` : h`<div class="g2">${o('kim', 'Tổng kim thưởng', '', 'inputmode="decimal" required')}${o('ly', 'Ghi chú', '', 'maxlength="100"')}</div>`}
   ${nhomQ(x, 'Lấy từ nhóm nào?')}
-  ${dan ? h`<label class="f">Mỗi dòng một người<textarea name="text" required placeholder="12: 10&#10;Độc Cô: 15&#10;33 - Nhất Vân Long: 5"></textarea></label><p class="sub">Ghi "STT hoặc tên: số kim", tổng sẽ tự cộng ở bước kiểm tra. Nếu ai cũng được như nhau thì điền ô Kim mỗi người và chỉ dán tên.</p>` : h`
-  <label class="timo"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.500 15.500l5 5"/></svg><input id="timTh" placeholder="Nhập tên ingame/zalo/stt" aria-label="Tìm người để chọn" autocomplete="off"><button type="button" class="xoa" data-a="xoaTimTh" aria-label="Xoá tìm kiếm">✕</button></label>
-  <div class="ds" id="dsTh">${S.tv.list.filter(t => !t.roiBang && t.ingame).map(t => h`<label class="row" data-n="${t.ingame}" data-z="${t.zalo || ''}" data-stt="${t.stt}"><span><strong>${t.stt}. ${t.ingame}</strong><span class="sub">${t.zalo ? 'Zalo: ' + t.zalo + ' · ' : ''}${so(t.cong)} công</span></span><input type="checkbox" name="stt" value="${t.stt}"></label>`)}</div>`}
+  <label class="timo"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.500 15.500l5 5"/></svg><input id="timTh" placeholder="Nhập tên ingame/zalo/stt" aria-label="Tìm người" autocomplete="off"><button type="button" class="xoa" data-a="xoaTimTh" aria-label="Xoá tìm kiếm">✕</button></label>
+  <div class="ds" id="dsTh">${S.tv.list.filter(t => !t.roiBang && t.ingame).map(t => dan
+    ? h`<div class="row" data-n="${t.ingame}" data-z="${t.zalo || ''}" data-stt="${t.stt}"><span><strong>${t.stt}. ${t.ingame}</strong>${t.zalo && h`<span class="sub">Zalo: ${t.zalo}</span>`}</span><input type="number" class="krin" inputmode="decimal" placeholder="0"></div>`
+    : h`<label class="row" data-n="${t.ingame}" data-z="${t.zalo || ''}" data-stt="${t.stt}"><span><strong>${t.stt}. ${t.ingame}</strong><span class="sub">${t.zalo ? 'Zalo: ' + t.zalo + ' · ' : ''}${so(t.cong)} công</span></span><input type="checkbox" name="stt" value="${t.stt}"></label>`)}</div>
   </form>`, false, () => {
-    const f = $('#ft'), t = () => { const n = f.querySelectorAll('[name=stt]:checked').length, k = Number(String(f.kim.value).replace(',', '.')) || 0; if (dan) { $('#tt').textContent = 'Tổng hiện ở bước kiểm tra'; $('#tk').textContent = ''; } else { $('#tt').textContent = n ? n + ' người được chọn' : 'Chưa chọn ai'; $('#tk').textContent = n && k ? so(k / n) + ' kim/người' : ''; } }; f.oninput = t; t();
+    const f = $('#ft'), tinhRieng = () => { const vs = [...f.querySelectorAll('.krin')].map(i => Number(String(i.value).replace(',', '.')) || 0), n = vs.filter(v => v > 0).length, tong = vs.reduce((a, b) => a + b, 0); const tr = $('#tongR'); if (tr) tr.value = so(tong); $('#tt').textContent = n ? n + ' người có kim' : 'Chưa nhập kim'; $('#tk').textContent = n ? so(tong) + ' kim' : ''; },
+    t = () => { if (dan) return tinhRieng(); const n = f.querySelectorAll('[name=stt]:checked').length, k = Number(String(f.kim.value).replace(',', '.')) || 0; $('#tt').textContent = n ? n + ' người được chọn' : 'Chưa chọn ai'; $('#tk').textContent = n && k ? so(k / n) + ' kim/người' : ''; }; f.oninput = t; t();
     const timTh = $('#timTh'); if (timTh) timTh.oninput = () => locThuong(timTh.value);
     f.onsubmit = async e => {
-      e.preventDefault(); const d = new FormData(f), n = f.querySelectorAll('[name=stt]:checked').length, kNhap = Number(String(d.get('kim')).replace(',', '.')) || 0;
-      const q = { week: x.week.sheet, soKim: dan ? d.get('kim').trim() : (n ? String(kNhap / n) : ''), ghiChu: d.get('ly'), quy: d.get('quy') || 'CHUNG', maLenh: S.ma, stts: d.getAll('stt').map(Number), text: d.get('text') || '' };
-      if (!dan && !q.stts.length) return bao('Chưa chọn ai');
+      e.preventDefault(); const d = new FormData(f), bs = { week: x.week.sheet, ghiChu: d.get('ly'), quy: d.get('quy') || 'CHUNG', maLenh: S.ma };
+      let q;
+      if (dan) {
+        const tx = [...f.querySelectorAll('.krin')].map(i => { const v = Number(String(i.value).replace(',', '.')) || 0; return v > 0 ? i.closest('.row').dataset.stt + ': ' + v : ''; }).filter(Boolean).join('\n');
+        if (!tx) return bao('Chưa nhập kim');
+        q = { ...bs, soKim: '', stts: [], text: tx };
+      } else {
+        const n = f.querySelectorAll('[name=stt]:checked').length, k = Number(String(d.get('kim')).replace(',', '.')) || 0;
+        if (!n) return bao('Chưa chọn ai');
+        q = { ...bs, soKim: String(k / n), stts: d.getAll('stt').map(Number), text: '' };
+      }
       lam(async () => { const r = await goi('themThuong', { ...q, xacNhan: false }); if (!r.ok) return hoi('Cần sửa danh sách', h`<div>${(r.loi || []).map(l => h`<p class="bad">${l}</p>`)}</div><p class="sub">Chưa ghi khoản nào.</p>`, ''); if (!await hoi('Thưởng ' + so(r.tong) + ' kim?', h`<div style="max-height:40vh;overflow:auto">${r.list.map(l => h`<div class="row"><span>${l.stt}. ${l.ten}</span><b>${so(l.kim)} kim</b></div>`)}</div>`, 'Thưởng ' + r.list.length + ' người')) return; const y = await goi('themThuong', q); bao('Đã thưởng ' + so(y.tong) + ' kim cho ' + y.list.length + ' người'); chuong(); den('luong'); }); };
   }, h`<div class="box" style="display:flex;justify-content:space-between;align-items:baseline"><span id="tt">Chưa chọn ai</span><b id="tk" class="ok" style="font-size:22px"></b></div><button class="btn main big" type="submit" form="ft">Xác nhận</button>`];
 }
