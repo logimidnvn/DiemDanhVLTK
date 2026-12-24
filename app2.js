@@ -87,13 +87,15 @@ async function veLuongChinh() {
     const demCv = v => x.rows.filter(r => { const c = +r.goc || +r.tongKim; return v === 'all' || (v === 'co' ? c : !c); }).length;
     const demZ = v => x.rows.filter(r => v === 'all' || (v === 'co' ? r.zaloLinked : !r.zaloLinked)).length;
     const chip = (f, v, ten, dem) => h`<button class="lchip ${(f === 'cv' ? cv : z) === v ? 'on' : ''}" aria-pressed="${(f === 'cv' ? cv : z) === v ? 'true' : 'false'}" data-a="locBo" data-f="${f}" data-v="${v}">${ten}<span class="n">${dem}</span></button>`;
+    const tatCaOn = cv === 'all' && z === 'all';
     return h`<div class="timo-wrap">
     <label class="timo"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.500 15.500l5 5"/></svg><input id="timL" type="search" placeholder="Nhập tên ingame/zalo/stt" aria-label="Tìm theo tên ingame, tên zalo hoặc số thứ tự" autocomplete="off" value="${S.timL || ''}"><button type="button" class="xoa" data-a="xoaTimL" aria-label="Xoá tìm kiếm">✕</button></label>
-    ${!locLKOn && h`<div class="chips" role="group" aria-label="Lọc theo tình trạng công">
-      ${chip('cv', 'all', 'Tất cả', x.rows.length)}${chip('cv', 'co', 'Đã chấm công', demCv('co'))}${chip('cv', 'khong', 'Chưa công', demCv('khong'))}
-    </div>
-    <div class="chips" style="margin-top:7px" role="group" aria-label="Lọc theo Zalo">
-      ${chip('z', 'all', 'Tất cả', x.rows.length)}${chip('z', 'co', 'Đã nối Zalo', demZ('co'))}${chip('z', 'chua', 'Chưa nối Zalo', demZ('chua'))}
+    ${!locLKOn && h`<div class="chips" role="group" aria-label="Lọc danh sách">
+      <button class="lchip ${tatCaOn ? 'on' : ''}" aria-pressed="${tatCaOn ? 'true' : 'false'}" data-a="locBo" data-f="all" data-v="all">Tất cả<span class="n">${x.rows.length}</span></button>
+      <span class="lchip-sep"></span>
+      ${chip('cv', 'co', 'Đã chấm công', demCv('co'))}${chip('cv', 'khong', 'Chưa công', demCv('khong'))}
+      <span class="lchip-sep"></span>
+      ${chip('z', 'co', 'Đã nối Zalo', demZ('co'))}${chip('z', 'chua', 'Chưa nối Zalo', demZ('chua'))}
     </div>`}
     <p class="sub" id="demL" role="status" hidden></p>
     </div>`;
