@@ -129,7 +129,7 @@ async function doiTuanCaNhan(d) {
 }
 function vePersonal() {
   const x = S.ca; document.title = 'Lương của tôi - Điểm Danh Jx1';
-  (x.dsLoai || []).forEach(l => { MAU_MAP[l.ma] = l.mau; });
+  (x.dsLoai || []).forEach(l => { MAU_MAP[l.ma] = l.mau; TENL[l.ma] = l.ten; });
   const tat = (x.ingame || '').trim().split(/\s+/).map(w => w[0]).join('').slice(-2).toUpperCase();
   const hd = x.hoatDong || [], td = hd.filter(d => d.co).length, tt = hd.length, deg0 = tt ? td / tt * 360 : 0;
   const nk = ngayTuanHD(hd, thu(homNay()));
