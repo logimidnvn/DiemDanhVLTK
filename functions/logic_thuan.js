@@ -44,7 +44,8 @@ function chuanBiRoster(roster) {
     if (seen[stt]) throw new Error('STT bị trùng trong Roster_Mapping: ' + stt);
     seen[stt] = 1;
     const al = String(r.Aliases || '').split('|').map(khoa).filter(String), dr = tachDong(r.Discord_Raw);
-    return { stt: stt, active: r.Status !== 'LEFT', dau: khoaDau(String(r.Ingame_Canonical).replace(/\([^)]*\)/g, '')),
+    const ca = String(r.Aliases || '').split('|').filter(String).map(a => { const t = tachDong(a); return { k: khoa(a), stt: t.stt, rest: khoa(t.rest), cut: t.cut }; });
+    return { stt: stt, active: r.Status !== 'LEFT', ca: ca, dau: khoaDau(String(r.Ingame_Canonical).replace(/\([^)]*\)/g, '')),
       ds: phanTen(r.Ingame_Canonical).concat(phanTen(dr.ingame), al), zl: phanTen(r.Zalo_Name).concat(dr.cut ? [] : phanTen(dr.zalo)),
       zt: String(r.Zalo_Name || '').split('/').map(z => z.split(/\s+/).map(khoa).filter(String)) };
   });
@@ -58,6 +59,14 @@ function doiSoat(raw, idx) {
   const d = tachDong(raw), ten = phanTen(d.ingame), kz = khoa(d.zalo), tz = d.zalo.split(/\s+/).map(khoa).filter(String);
   const kq = (st, stt, how, conf, why, sg) => ({ raw: d.raw, status: st, stt: stt, method: how, conf: Math.round(conf * 100) / 100, reason: why || '', suggest: sg || '', phai: d.phai });
   const act = idx.filter(r => r.active), cutTen = d.cut && !d.zalo;
+  // Ca dong da duoc admin duyet va bat "Nho cach viet nay": nhan lai ngay (alias luu nguyen dong, gom ca STT va ten Zalo).
+  // Dong bi cat "..." thi diem cat moi lan co the khac nhau: chap nhan phan dau trung nhau neu cung STT.
+  if (ten.length) {
+    const kd = khoa(d.raw), kr = khoa(d.rest);
+    const nho = act.filter(r => r.ca.some(a => a.k === kd || (d.stt != null && a.stt === d.stt && (a.rest === kr ||
+      ((a.cut || d.cut) && Math.min(a.rest.length, kr.length) >= 8 && (d.cut && a.rest.indexOf(kr) === 0 || a.cut && kr.indexOf(a.rest) === 0))))));
+    if (nho.length === 1) return kq('OK', nho[0].stt, 'DA_NHO', 1);
+  }
   const trung = r => ten.some(t => r.ds.indexOf(t) >= 0);
   const diem = r => !ten.length ? 0 : trung(r) ? 1 : Math.max.apply(null, [0].concat(r.ds.map(k => Math.max.apply(null, ten.map(t => cutTen && t.length >= 4 && k.indexOf(t) === 0 ? 0.95 : giong(t, k))))));
   const dZalo = r => { // khớp tên Zalo, kể cả gọi tắt ("Cát" / "Hoàng Cát") hoặc bị cắt ("Minh Tr...")
