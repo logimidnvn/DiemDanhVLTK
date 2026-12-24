@@ -26,14 +26,15 @@ async function goi(action, q = {}, im) {
   if (!im && !dang++) document.body.append(bz);
   try { const j = soat(await gui(day)); if (!CHI_DOC.includes(action) && q.xacNhan !== false) xoaNho(); return j; } finally { if (!im && !--dang) bz.remove(); }
 }
-function hoi(tieu, than, nut = 'Lưu', loai = 'main') {
+function hoi(tieu, than, nut = 'Lưu', loai = 'main', giua = false) {
   return new Promise(ok => {
     const T = out(than), tren = nut && /<(input(?! type="(checkbox|radio|hidden))|textarea|select)/.test(T); // có ô gõ chữ: nút Lưu nằm trên để bàn phím không che
+    dlg.classList.toggle('giua', !!giua);
     dlg.innerHTML = out(tren ? h`<form method="dialog"><header class="hdt"><button class="btn chu" type="button" data-a="dong">Hủy</button><h2>${tieu}</h2><button class="btn sm ${loai}" value="ok">${nut}</button></header>${new Raw(T)}</form>`
       : h`<form method="dialog"><h2 style="font-size:22px;line-height:1.25;font-weight:800">${tieu}</h2>${new Raw(T)}<div class="${nut ? 'g2' : ''}" style="display:grid"><button class="btn" type="button" data-a="dong">${nut ? 'Hủy' : 'Đóng'}</button>${nut && h`<button class="btn ${loai}" value="ok">${nut}</button>`}</div></form>`);
     const f = dlg.querySelector('form'); let kq = null;
     f.onsubmit = e => { if (e.submitter && e.submitter.value) kq = { ...Object.fromEntries(new FormData(f)), _nut: e.submitter.value }; };
-    dlg.onclose = () => { dlg.onclose = null; dlg.innerHTML = ''; ok(kq); }; dlg.showModal();
+    dlg.onclose = () => { dlg.onclose = null; dlg.innerHTML = ''; dlg.classList.remove('giua'); ok(kq); }; dlg.showModal();
     if (tren) { const o1 = f.querySelector('input:not([data-nf]), textarea:not([data-nf]), select:not([data-nf])'); if (o1) o1.focus({ preventScroll: true }); }
   });
 }
