@@ -29,31 +29,68 @@ async function xacNhanKS(xacNhan) {
 }
 function toTen(t, k) { let s = ''; const c = [...String(t).normalize('NFC')], m = []; c.forEach((x, i) => { for (const q of khoa(x)) { s += q; m.push(i); } }); const i = k ? s.indexOf(k) : -1; if (i < 0) return t; const a = m[i], z = m[i + k.length - 1] + 1; return h`${c.slice(0, a).join('')}<mark>${c.slice(a, z).join('')}</mark>${c.slice(z).join('')}`; }
 function locLuong() {
-  const k = khoa(S.timL || ''), L = [...document.querySelectorAll('main [data-n]')]; let n = 0; L.forEach(e => { const co = !k || khoa(e.dataset.n).includes(k) || e.dataset.v === k; e.hidden = !co; if (co) n++; const c = e.querySelector('.tnn'); if (c) c.innerHTML = out(h`${e.dataset.v}. ${toTen(e.dataset.n, k)}`); });
-  const d = $('#demL'), kh = $('#kcong'); if (d) { d.hidden = !k; d.textContent = n ? n + ' trên ' + L.length + ' người' : 'Không có ai tên này trong tuần'; } if (kh && k) kh.open = [...kh.querySelectorAll('[data-n]')].some(e => !e.hidden);
+  const k = khoa(S.timL || ''), raw = (S.timL || '').trim(), cv = S.locCV || 'co', z = S.locZalo || 'all';
+  const L = [...document.querySelectorAll('main [data-n]')]; let n = 0;
+  L.forEach(e => {
+    const khopTim = !k || khoa(e.dataset.n).includes(k) || khoa(e.dataset.z || '').includes(k) || e.dataset.v === raw;
+    const khopCong = cv === 'all' || (cv === 'co' ? e.dataset.cong === '1' : e.dataset.cong === '0');
+    const khopZalo = z === 'all' || (z === 'co' ? e.dataset.zalo === '1' : e.dataset.zalo === '0');
+    const co = khopTim && khopCong && khopZalo;
+    e.hidden = !co; if (co) n++;
+    const c = e.querySelector('.tnn'); if (c) c.innerHTML = out(h`${e.dataset.v}. ${toTen(e.dataset.n, k)}`);
+  });
+  const d = $('#demL'), kh = $('#kcong');
+  if (d) { d.hidden = !k && cv === 'all' && z === 'all'; d.textContent = n ? n + ' trên ' + L.length + ' người' : 'Không có ai khớp bộ lọc'; }
+  if (kh && (k || cv !== 'all' || z !== 'all')) kh.open = [...kh.querySelectorAll('[data-n]')].some(e => !e.hidden);
 }
 async function veLuong() {
   const x = await taiX(), ql = co('TINH_LUONG'), E = id => x.events.find(e => e.Event_ID === id) || { Gio: '', Ten_Hoat_Dong: id }, on = ql && x.tinhLuong, sua = co('CHAM_CONG') && !x.daChot; x.dsLoai.forEach(l => { TENL[l.ma] = l.ten; });
   if (!x.coSheet) return ['Chưa có bảng công', h`${tuan(x)}<p class="none">Tuần này chưa có bảng công.</p>`];
   const nbT = S.g + x.week.sheet; if (S.nbT !== nbT) { S.nbT = nbT; S.nb = {}; } const kl = S.kl || (innerWidth >= 1000 ? 'bang' : 'ds'), K = l => (x.kim || []).filter(k => k.Loai === l), kho = K('THU').concat(K('CHI'), K('RIENG')), daCo = x.rows.filter(r => +r.goc || +r.tongKim), khong = x.rows.filter(r => !daCo.includes(r)), chi = x.cachChia === 'THEO_LOAI';
+  if (S.locCV == null) S.locCV = kl === 'ds' ? 'co' : 'all'; // mặc định: danh sách chỉ hiện người có công, bảng chi tiết hiện tất cả (để còn chấm công người chưa có)
   const dau = x.cot.map((c, i) => { const [id, d] = c.split('@'), e = E(id); return h`<th class="c ${lop(x.evLoai[i])}" scope="col">${e.Ten_Hoat_Dong}<br>${gio(e.Gio)}</th>`; });
   const nhomNgay = []; x.cot.forEach(c => { const d = c.split('@')[1], ok = nhomNgay[nhomNgay.length - 1]; if (ok && ok.d === d) ok.n++; else nhomNgay.push({ d, n: 1 }); });
   const ngayRow = nhomNgay.map(g => h`<th colspan="${g.n}" scope="colgroup" class="ngayTh"><span class="th">${+thu(g.d) === 8 ? 'Chủ Nhật' : 'Thứ ' + thu(g.d)}</span><span class="tn">${ngan(g.d)}</span></th>`);
   const dauTinh = h`<th rowspan="2" scope="col">STT</th><th rowspan="2" scope="col">Ingame</th><th rowspan="2" scope="col">Công đi</th>${ql && h`<th rowspan="2" scope="col">Hệ số</th>${x.loai.map(l => h`<th rowspan="2" scope="col" class="m ${lop(l)}">${tenL(l)}</th>`)}<th rowspan="2" scope="col">Thưởng<br>công</th><th rowspan="2" scope="col">Tổng<br>công</th>${on && h`<th rowspan="2" scope="col">Lương</th><th rowspan="2" scope="col">Thưởng<br>kim</th><th rowspan="2" scope="col">Tổng<br>nhận</th>`}`}`;
   const bangRong = () => h`<div class="scroll"><table><thead><tr>${dauTinh}${ngayRow}</tr><tr>${dau}</tr></thead>
-  <tbody>${x.rows.map(r => h`<tr data-n="${r.ten}" data-v="${r.stt}"><td>${r.stt}</td><th scope="row">${r.ten}</th><td>${so(r.goc)}</td>${ql && h`<td>${so(r.heSo)}</td>${r.theoLoai.map(v => h`<td>${so(v)}</td>`)}<td>${so(r.thuong)}</td><td class="hot">${so(r.tong)}</td>${on && h`<td>${so(r.luong)}</td><td>${so(r.kimRieng)}</td><td class="hot">${so(r.tongKim)}</td>`}`}${r.cham.map((c, i) => { const nk = r.stt + '|' + x.cot[i], goc = +c > 0, co = nk in S.nb ? S.nb[nk] : goc; return h`<td class="c ${lop(x.evLoai[i])} ${co ? 'd' : 'xam'} ${co !== goc ? 'moi' : ''}">${sua ? h`<button data-a="o" data-v="${x.cot[i]}" data-s="${r.stt}" data-c="${goc ? 1 : ''}" aria-pressed="${co ? 'true' : 'false'}" aria-label="${r.ten}, ${E(x.cot[i].split('@')[0]).Ten_Hoat_Dong} ${ngan(x.cot[i].split('@')[1])}: ${goc ? 'có công' : 'chưa có'}">${co ? (goc ? c : 1) : h`<span class="k">—</span>`}</button>` : goc ? c : h`<span class="k">—</span>`}</td>`; })}</tr>`)}</tbody></table></div>`;
+  <tbody>${x.rows.map(r => h`<tr data-n="${r.ten}" data-v="${r.stt}" data-z="${r.zalo || ''}" data-cong="${(+r.goc || +r.tongKim) ? 1 : 0}" data-zalo="${r.zaloLinked ? 1 : 0}"><td>${r.stt}</td><th scope="row">${r.ten}</th><td>${so(r.goc)}</td>${ql && h`<td>${so(r.heSo)}</td>${r.theoLoai.map(v => h`<td>${so(v)}</td>`)}<td>${so(r.thuong)}</td><td class="hot">${so(r.tong)}</td>${on && h`<td>${so(r.luong)}</td><td>${so(r.kimRieng)}</td><td class="hot">${so(r.tongKim)}</td>`}`}${r.cham.map((c, i) => { const nk = r.stt + '|' + x.cot[i], goc = +c > 0, co = nk in S.nb ? S.nb[nk] : goc; return h`<td class="c ${lop(x.evLoai[i])} ${co ? 'd' : 'xam'} ${co !== goc ? 'moi' : ''}">${sua ? h`<button data-a="o" data-v="${x.cot[i]}" data-s="${r.stt}" data-c="${goc ? 1 : ''}" aria-pressed="${co ? 'true' : 'false'}" aria-label="${r.ten}, ${E(x.cot[i].split('@')[0]).Ten_Hoat_Dong} ${ngan(x.cot[i].split('@')[1])}: ${goc ? 'có công' : 'chưa có'}">${co ? (goc ? c : 1) : h`<span class="k">—</span>`}</button>` : goc ? c : h`<span class="k">—</span>`}</td>`; })}</tr>`)}</tbody></table></div>`;
   return [x.daChot ? 'Tuần đã chốt.' : 'Tuần đang mở, số còn thay đổi.', h`${tuan(x)}
   <section class="box"><div class="cp-top"><div><h2 style="font-size:15px;font-weight:600;color:var(--m)">${on ? 'Cần phát' : 'Tổng công'}</h2><p class="to">${on ? h`${so(x.tong.canPhat)} <small>kim</small>` : h`${so(daCo.reduce((a, r) => a + +r.goc, 0))} <small>công</small>`}</p></div></div>
   ${(on && !x.daChot || sua) && h`<div class="cp-actions">${on && !x.daChot && h`<button class="btn nhat" data-a="thuChi">Nhập thu chi</button>`}${sua && h`<a class="btn nhat" style="color:var(--r)" href="#xoacong">Xoá công</a>`}</div>`}
   ${on ? h`<div class="stat-grid"><div class="stat"><span>Thu</span><b>${so(x.tong.thu)}</b></div><div class="stat"><span>Chi</span><b>${so(x.tong.chi)}</b></div><div class="stat"><span>Thưởng</span><b>${so(x.tong.tongThuong)}</b></div></div>${chi ? h`<div class="gia" style="margin-top:12px">${x.loai.map((l, i) => l !== 'BOSS' && h`<span class="${lop(l)}">${tenL(l)}<b>${so(x.gia[i])}</b></span>`)}</div>` : h`<div class="price-row"><span class="lbl">Giá 1 công</span><b>${so(x.tong.donGia, 4)} kim</b></div>`}` : h`<p class="sub" style="margin-top:6px">${daCo.length} người có công.</p>`}</section>
   ${kho.length > 0 && on && h`<details class="xo"><summary>${kho.length} khoản thu, chi, thưởng</summary>${kho.map(k => h`<div class="row"><span><strong>${{ THU: 'Thu', CHI: 'Chi', RIENG: 'Thưởng STT ' + k.STT }[k.Loai]}: ${so(k.So_Kim)} kim</strong><span class="sub">${[k.Quy === 'CHUNG' ? 'Quỹ thưởng riêng' : 'Nhóm ' + tenL(k.Quy), k.Ghi_Chu].filter(Boolean).join(' · ')}</span></span>${!x.daChot && h`<span class="g2" style="display:flex;gap:6px">${(k.Loai === 'THU' || k.Loai === 'CHI') && h`<button class="btn sm" data-a="suaKimHang" data-v="${k.Kim_ID}">Sửa</button>`}<button class="btn sm" data-a="boKim" data-v="${k.Kim_ID}">Gỡ</button></span>`}</div>`)}</details>`}
   ${x.trong.length > 0 && !x.daChot && h`<div class="alert"><p><b class="bad">Chưa có công nào:</b> ${x.trong.slice(0, 4).join(', ')}${x.trong.length > 4 && ' và ' + (x.trong.length - 4) + ' hoạt động khác'}.</p></div>`}
-  <label class="timo"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.500 15.500l5 5"/></svg><input id="timL" type="search" placeholder="Tìm tên ingame" aria-label="Tìm theo tên ingame" autocomplete="off" value="${S.timL || ''}"></label><p class="sub" id="demL" role="status" hidden></p>
+  ${(() => {
+    const iLK = S.locLK ? x.cot.indexOf(S.locLK) : -1, locLKOn = kl === 'ds' && iLK >= 0;
+    const cv = S.locCV || 'co', z = S.locZalo || 'all';
+    const demCv = v => x.rows.filter(r => { const c = +r.goc || +r.tongKim; return v === 'all' || (v === 'co' ? c : !c); }).length;
+    const demZ = v => x.rows.filter(r => v === 'all' || (v === 'co' ? r.zaloLinked : !r.zaloLinked)).length;
+    const chip = (f, v, ten, dem) => h`<button class="chip ${(f === 'cv' ? cv : z) === v ? 'on' : ''}" aria-pressed="${(f === 'cv' ? cv : z) === v ? 'true' : 'false'}" data-a="locBo" data-f="${f}" data-v="${v}">${ten}<span class="n">${dem}</span></button>`;
+    return h`<div class="timo-wrap">
+    <label class="timo"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.500 15.500l5 5"/></svg><input id="timL" type="search" placeholder="Nhập tên ingame/zalo/stt" aria-label="Tìm theo tên ingame, tên zalo hoặc số thứ tự" autocomplete="off" value="${S.timL || ''}"><button type="button" class="xoa" data-a="xoaTimL" aria-label="Xoá tìm kiếm">✕</button></label>
+    ${!locLKOn && h`<div class="chips" role="group" aria-label="Lọc theo tình trạng">
+      ${chip('cv', 'all', 'Tất cả', x.rows.length)}${chip('cv', 'co', 'Đã chấm công', demCv('co'))}${chip('cv', 'khong', 'Chưa công', demCv('khong'))}
+      <span class="chip-sep"></span>
+      ${chip('z', 'all', 'Tất cả', x.rows.length)}${chip('z', 'co', 'Đã nối Zalo', demZ('co'))}${chip('z', 'chua', 'Chưa nối Zalo', demZ('chua'))}
+    </div>`}
+    <p class="sub" id="demL" role="status" hidden></p>
+    </div>`;
+  })()}
   ${seg([['ds', 'Danh sách'], ['bang', 'Chi Tiết']], kl, 'kl', 'Kiểu xem')}
   ${(() => { const iLK = S.locLK ? x.cot.indexOf(S.locLK) : -1, locLKOn = kl === 'ds' && iLK >= 0; if (!locLKOn) return ''; const coF = daCo.filter(r => +r.cham[iLK] > 0), [idLK, dLK] = S.locLK.split('@'); return h`<div class="row" style="justify-content:space-between;padding:0 0 4px"><span class="sub">Đang lọc: ${E(idLK).Ten_Hoat_Dong}, ${ngan(dLK)} (${coF.length} người)</span><button class="btn sm" data-a="boLocLK">Bỏ lọc</button></div>`; })()}
-  ${(() => { const iLK = S.locLK ? x.cot.indexOf(S.locLK) : -1, locLKOn = kl === 'ds' && iLK >= 0; return !locLKOn && kl === 'ds' && h`<div class="g2" role="group" aria-label="Lọc theo tình trạng chấm công"><button class="seg ${(S.locCV || 'co') === 'co' ? 'on' : ''}" aria-pressed="${(S.locCV || 'co') === 'co' ? 'true' : 'false'}" data-a="locCV" data-v="co">Đã chấm công <b>${daCo.length}</b></button><button class="seg ${S.locCV === 'khong' ? 'on' : ''}" aria-pressed="${S.locCV === 'khong' ? 'true' : 'false'}" data-a="locCV" data-v="khong">Chưa có công <b>${khong.length}</b></button></div>`; })()}
-  ${(() => { const iLK = S.locLK ? x.cot.indexOf(S.locLK) : -1, locLKOn = kl === 'ds' && iLK >= 0, dsHien = locLKOn ? daCo.filter(r => +r.cham[iLK] > 0) : (S.locCV || 'co') === 'khong' ? khong : daCo, chuaCo = !locLKOn && (S.locCV || 'co') === 'khong';
-    return kl === 'bang' ? bangRong() : (dsHien.length ? h`<div class="ds hai" id="kcong">${dsHien.map(r => chuaCo ? h`<button class="nguoi" data-a="nguoi" data-v="${r.stt}" data-n="${r.ten}"><span><span class="tnn">${r.stt}. ${r.ten}</span></span></button>` : h`<button class="nguoi" data-a="nguoi" data-v="${r.stt}" data-n="${r.ten}"><span><span class="tnn">${r.stt}. ${r.ten}</span><b>${on ? so(r.tongKim) : so(r.goc)} <small>${on ? 'kim' : 'công'}</small></b></span><span class="sub">${so(r.goc)} công${ql && +r.bac ? ', thưởng ' + so(r.bac) : ''}${ql ? ', hệ số ' + so(r.heSo) : ''}${on && r.daPhat ? ', đã phát' : ''}</span>${demMau(x, r)}</button>`)}</div>` : h`<p class="none">${chuaCo ? 'Ai cũng đã có công trong tuần này.' : 'Chưa ai có công trong tuần này.'}</p>`);
+  ${(() => {
+    const iLK = S.locLK ? x.cot.indexOf(S.locLK) : -1, locLKOn = kl === 'ds' && iLK >= 0;
+    const cv = S.locCV || 'co', z = S.locZalo || 'all';
+    const dsHien = locLKOn ? daCo.filter(r => +r.cham[iLK] > 0) : x.rows.filter(r => {
+      const coCong = +r.goc || +r.tongKim;
+      return (cv === 'all' || (cv === 'co' ? coCong : !coCong)) && (z === 'all' || (z === 'co' ? r.zaloLinked : !r.zaloLinked));
+    });
+    const than = kl === 'bang' ? bangRong() : (dsHien.length ? h`<div class="ds hai" id="kcong">${dsHien.map(r => { const chuaCoR = !locLKOn && !(+r.goc || +r.tongKim); return chuaCoR
+      ? h`<button class="nguoi" data-a="nguoi" data-v="${r.stt}" data-n="${r.ten}" data-z="${r.zalo || ''}" data-cong="0" data-zalo="${r.zaloLinked ? 1 : 0}"><span><span class="tnn">${r.stt}. ${r.ten}</span></span></button>`
+      : h`<button class="nguoi" data-a="nguoi" data-v="${r.stt}" data-n="${r.ten}" data-z="${r.zalo || ''}" data-cong="1" data-zalo="${r.zaloLinked ? 1 : 0}"><span><span class="tnn">${r.stt}. ${r.ten}</span><b>${on ? so(r.tongKim) : so(r.goc)} <small>${on ? 'kim' : 'công'}</small></b></span><span class="sub">${so(r.goc)} công${ql && +r.bac ? ', thưởng ' + so(r.bac) : ''}${ql ? ', hệ số ' + so(r.heSo) : ''}${on && r.daPhat ? ', đã phát' : ''}</span>${demMau(x, r)}</button>`; })}</div>`
+      : h`<p class="none">Không có ai khớp bộ lọc hiện tại.</p>`);
+    return h`<div class="list-head"><h3>${kl === 'bang' ? x.rows.length : dsHien.length} người</h3><button type="button" class="thugon ${S.dsGon ? 'dong' : ''}" data-a="dsThuGon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg><span class="tlabel">${S.dsGon ? 'Mở rộng' : 'Thu gọn'}</span></button></div>
+    <div class="list-body ${S.dsGon ? 'dong' : ''}" id="dsBody">${than}</div>`;
   })()}
   ${kl === 'bang' && sua && h`<p class="sub">Bấm vào ô để thêm hoặc gỡ công, rồi bấm Lưu ở dưới. Ô xám là chưa có công. Mọi lần sửa đều có lưu người sửa.</p>`}
   <div class="ds">${ql && di('tongket', 'Bảng tổng kết và tin Zalo', 'Xem tin của từng người')}${on && !x.daChot && di('thuong', 'Thưởng riêng', 'Chọn người hoặc dán danh sách')}${ql && nutRieng(x)}</div>`, kl === 'bang', locLuong,
