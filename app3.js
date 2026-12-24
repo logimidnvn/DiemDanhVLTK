@@ -166,7 +166,7 @@ const A = {
   xoaLichCong: () => xoaLichCongDo(),
   chonVaiTro: v => { if (v === 'player') { nho.ghi('vl_vt', 'player', true); veTimMa(); } else { nho.xoa('vl_vt'); nho.xoa('vl_ma'); veLogin(); } },
   doiVaiTro: () => { nho.xoa('vl_vt'); nho.xoa('vl_ma'); S.ca = null; S.caDoi = 0; veBanLaAi(); },
-  veTimMa: () => veTimMa(),
+  veTimMa: () => veTimMa(), veNhapMa: () => veNhapMa(),
   dungMaTimDuoc: v => vaoCaNhan(v, true),
   tuanCaNhan: v => doiTuanCaNhan(+v),
   ctToggle: () => { const b = $('#ctBox'), c = $('#ctCar'); if (!b) return; b.hidden = !b.hidden; if (c) c.style.transform = b.hidden ? '' : 'rotate(180deg)'; },
