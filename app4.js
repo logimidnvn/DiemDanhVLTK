@@ -55,7 +55,13 @@ function dsInfoPopup(x, v) {
     return tip('Tổng công', rows.length ? h`<div class="iplist">${rows.map(r => h`<div class="irow ${lop(r.ma)}"><span class="ichip ${lop(r.ma)}">${tenL(r.ma)}</span><span class="isub"></span><b>${so(r.n)} công</b></div>`)}</div>` : h`<p class="none">Chưa có công.</p>`);
   }
   const ds = (x.kim || []).filter(k => k.Loai === v), tieu = { THU: 'Thu', CHI: 'Chi', RIENG: 'Thưởng' }[v];
-  return tip(tieu, ds.length ? h`<div class="iplist">${ds.map(k => { const cl = v === 'RIENG' ? 'c-KHAC' : lop(k.Quy), nhan = v === 'RIENG' ? 'STT ' + k.STT : k.Quy === 'CHUNG' ? 'Riêng' : tenL(k.Quy); return h`<div class="irow ${cl}"><span class="ichip ${cl}">${nhan}</span><span class="isub">${k.Ghi_Chu || ''}</span><b class="${v === 'CHI' ? 'chi' : 'thu'}">${v === 'CHI' ? '-' : '+'}${so(k.So_Kim)} kim</b></div>`; })}</div>` : h`<p class="none">Chưa có khoản nào.</p>`);
+  if (v === 'RIENG') {
+    const nhom = {};
+    ds.forEach(k => { const key = k.Ma_Lenh || ('gc:' + (k.Ghi_Chu || '')); const n = nhom[key] = nhom[key] || { ghiChu: k.Ghi_Chu || '', soNguoi: 0, tong: 0 }; n.soNguoi++; n.tong += Number(k.So_Kim) || 0; });
+    const rows = Object.values(nhom);
+    return tip(tieu, rows.length ? h`<div class="iplist">${rows.map(r => h`<div class="irow c-KHAC"><span class="ichip c-KHAC">${r.soNguoi} người</span><span class="isub">${r.ghiChu || 'Không ghi lý do'}</span><b class="thu">+${so(r.tong)} kim</b></div>`)}</div>` : h`<p class="none">Chưa có khoản nào.</p>`);
+  }
+  return tip(tieu, ds.length ? h`<div class="iplist">${ds.map(k => { const quy = k.Quy || 'CHUNG', cl = lop(quy), nhan = quy === 'CHUNG' ? 'Riêng' : (tenL(quy) || quy); return h`<div class="irow ${cl}"><span class="ichip ${cl}">${nhan}</span><span class="isub">${k.Ghi_Chu || 'Không ghi nội dung'}</span><b class="${v === 'CHI' ? 'chi' : 'thu'}">${v === 'CHI' ? '-' : '+'}${so(k.So_Kim)} kim</b></div>`; })}</div>` : h`<p class="none">Chưa có khoản nào.</p>`);
 }
 const pgI = (lb, v, ma, cls, unit) => h`<div class="pg-cell" data-a="dsInfo" data-v="${ma}"><span class="pg-label">${lb}${ic('phai', 15, 2.6)}</span><b class="pg-val ${cls || ''}">${so(v)}</b>${unit ? h`<span class="pg-unit">${unit}</span>` : ''}</div>`;
 
