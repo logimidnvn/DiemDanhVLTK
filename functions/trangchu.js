@@ -39,11 +39,16 @@ async function xem(guildId, date) {
   const payrollByStt = {}; (payrollInfo.rows || []).forEach(r => { payrollByStt[r.stt] = r; });
   const rosterByStt = {}; roster.forEach(r => { rosterByStt[Number(r.STT)] = r; });
 
-  const rowsOut = Object.keys(bySTT).map(Number).sort((a, b) => a - b).map(stt => {
+  // Hien tat ca thanh vien dang hoat dong (ke ca chua co cong nao tuan nay, vd vua them hang loat), cong them
+  // ai da roi bang nhung van con cong tuan nay (giu lich su). Khong the chi lay Object.keys(bySTT) vi se an mat
+  // nguoi moi them (chua duoc cham cong lan nao) khoi ca trang Cham cong lan Luong.
+  const sttSet = new Set(Object.keys(bySTT).map(Number));
+  roster.forEach(r => { if (r.Status !== 'LEFT') sttSet.add(Number(r.STT)); });
+  const rowsOut = Array.from(sttSet).sort((a, b) => a - b).map(stt => {
     const p = payrollByStt[stt] || {}, ros = rosterByStt[stt] || {};
     const ten = ros.Ingame_Canonical || ('STT ' + stt);
     // zalo: ten Zalo de FE tim kiem; zaloLinked: da nap/kich hoat bot Zalo (co Zalo_User_ID) hay chua, de FE loc.
-    return Object.assign({ ten, zalo: ros.Zalo_Name || '', zaloLinked: !!ros.Zalo_User_ID }, p, { stt, cham: bySTT[stt], daPhat: !!phatMap[stt] });
+    return Object.assign({ ten, zalo: ros.Zalo_Name || '', zaloLinked: !!ros.Zalo_User_ID }, p, { stt, cham: bySTT[stt] || Array(cot.length).fill(0), daPhat: !!phatMap[stt] });
   });
 
   const review = chamRows.filter(r => r.Status === 'NEED_REVIEW')
