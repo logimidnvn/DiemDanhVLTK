@@ -307,18 +307,6 @@ async function veTV() {
   ${ql && h`<button class="btn sm nhat" data-a="suaTV" data-v="${t.stt}" aria-label="Sửa ${t.ingame}">Sửa</button>`}</div>`)}</div>` : h`<p class="none">Không có ai trong mục này.</p>`}`, false, locTen];
 }
 async function vePhatLuong() { return noidungPhatLuong(); }
-async function noidungPhatLuong() {
-  let week = S.wpl; if (!week) { const x0 = S.x && S.x.week ? S.x : await taiX(); week = x0.week.sheet; }
-  const d = await goi('dsThanhVien', { week }); S.pl = d; S.plTick = S.plTick || {};
-  const all = d.list.filter(t => !t.roiBang && t.kim > 0), k = khoa(S.timPL || ''), loc = k ? all.filter(t => khoa(String(t.stt)).includes(k) || khoa(t.ingame).includes(k)) : all;
-  const tick = stt => stt in S.plTick ? S.plTick[stt] : all.find(t => t.stt === stt).daPhat, chua = all.filter(t => !tick(t.stt)).length, soLuu = Object.keys(S.plTick).length;
-  return [`Tuần ${d.week.slice(0, 2)}/${d.week.slice(2, 4)}: ${all.length - chua}/${all.length} đã phát`,
-  h`<div class="box" style="display:flex;justify-content:space-between;align-items:center;gap:10px"><span>${d.daChot ? 'Đã chốt, có thể tick phát lương' : 'Tuần chưa chốt nên chưa tick được'}</span><button class="btn sm nhat" data-a="doiTuanPL">Đổi tuần</button></div>
-  <input id="timPL" type="search" placeholder="Tìm STT, tên ingame" aria-label="Tìm thành viên" value="${S.timPL || ''}">
-  ${d.daChot && all.length > 0 && h`<label class="ck g10"><input type="checkbox" id="plAll" ${loc.length && loc.every(t => tick(t.stt)) ? 'checked' : ''}><span>Chọn tất cả (đang lọc)</span></label>`}
-  ${loc.length ? h`<div class="ds">${loc.map(t => h`<div class="row"><div><strong>${t.stt}. ${t.ingame}</strong><span class="sub">${so(t.kim)} kim</span></div>${d.daChot ? h`<label class="ck"><span class="sub">${tick(t.stt) ? 'Đã phát' : 'Chưa phát'}</span><input type="checkbox" data-c="plTick" value="${t.stt}" ${tick(t.stt) ? 'checked' : ''} aria-label="Đã phát cho ${t.ingame}"></label>` : h`<span class="sub">${t.daPhat ? 'Đã phát' : 'Chưa phát'}</span>`}</div>`)}</div>` : h`<p class="none">Không có ai có lương tuần này.</p>`}`,
-  false, null, d.daChot && soLuu > 0 && h`<button class="btn big" data-a="luuPhatLuong">Lưu ${soLuu} thay đổi</button>`];
-}
 async function veBotZalo() {
   const x = await taiX(), d = await goi('dsThanhVien', {}), lich = (await goi('dsLichGui', {})).list, k = khoa(S.timBZ || '');
   if (!S.bz || S.bz.g !== S.g) S.bz = { g: S.g, kind: 'CONG4', mode: 'all', chon: {}, gon: false };
