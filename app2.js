@@ -43,9 +43,29 @@ function locLuong() {
   if (d) { d.hidden = !k && cv === 'all' && z === 'all'; d.textContent = n ? n + ' trên ' + L.length + ' người' : 'Không có ai khớp bộ lọc'; }
   if (kh && (k || cv !== 'all' || z !== 'all')) kh.open = [...kh.querySelectorAll('[data-n]')].some(e => !e.hidden);
 }
+const tabBarLuong = tab => seg([['luong', 'Lương'], ['thuchi', 'Thu Chi'], ['thuong', 'Thưởng riêng'], ['phatluong', 'Phát lương']], tab, 'luongTab', 'Chức năng');
 async function veLuong() {
+  const tab = S.luongTab || 'luong';
+  if (tab === 'thuong') { const r = await noidungThuong(); return [r[0], h`${tabBarLuong(tab)}${r[1]}`, r[2], r[3]]; }
+  if (tab === 'phatluong') { const r = await noidungPhatLuong(); return [r[0], h`${tabBarLuong(tab)}${r[1]}`, r[2], r[3], r[4]]; }
+  if (tab === 'thuchi') return veLuongThuChi();
+  return veLuongChinh();
+}
+async function veLuongThuChi() {
+  const x = await taiX(); if (!x.coSheet) return ['Chưa có bảng công', h`${tabBarLuong('thuchi')}<p class="none">Tuần này chưa có bảng công.</p>`];
+  const ql = co('TINH_LUONG'), on = ql && x.tinhLuong;
+  if (!on) return ['Tuần ' + ngan(x.week.start) + ' đến ' + ngan(x.week.end) + '.', h`${tabBarLuong('thuchi')}<p class="none" style="margin-top:12px">Bang này đang tắt tính lương. Tài khoản chủ bật trong Cài đặt, Cách tính lương.</p>`];
+  const K = l => (x.kim || []).filter(k => k.Loai === l), kho = K('THU').concat(K('CHI'), K('RIENG'));
+  return ['Tuần ' + ngan(x.week.start) + ' đến ' + ngan(x.week.end) + '.', h`${tabBarLuong('thuchi')}
+  <section class="box" style="margin-top:14px">
+  ${!x.daChot && h`<button class="btn main wide" data-a="thuChi">+ Nhập thu chi</button>`}
+  ${kho.length ? h`<div style="margin-top:${x.daChot ? '0' : '12px'}">${kho.map(k => h`<div class="row2" id="kh-${k.Kim_ID}"><div class="row2-top" ${!x.daChot ? new Raw(`data-a="kebabKim" data-v="${k.Kim_ID}"`) : ''}><span><strong>${{ THU: 'Thu', CHI: 'Chi', RIENG: 'Thưởng STT ' + k.STT }[k.Loai]}</strong><span class="sub">${[k.Quy === 'CHUNG' ? 'Quỹ thưởng riêng' : 'Nhóm ' + tenL(k.Quy), k.Ghi_Chu].filter(Boolean).join(' · ')}</span></span><span class="right"><b class="amt ${k.Loai === 'CHI' ? 'chi' : 'thu'}">${k.Loai === 'CHI' ? '-' : '+'}${so(k.So_Kim)} kim</b>${!x.daChot && h`<span class="kebab">⋮</span>`}</span></div>${!x.daChot && h`<div class="row2-actions">${(k.Loai === 'THU' || k.Loai === 'CHI') && h`<button class="minibtn" data-a="suaKimHang" data-v="${k.Kim_ID}">Sửa</button>`}<button class="minibtn del" data-a="boKim" data-v="${k.Kim_ID}">Xoá</button></div>`}</div>`)}</div>` : h`<p class="none" style="margin-top:12px">Chưa có khoản thu, chi, thưởng nào.</p>`}
+  </section>`, false];
+}
+async function veLuongChinh() {
+  const tabBar = tabBarLuong('luong');
   const x = await taiX(), ql = co('TINH_LUONG'), E = id => x.events.find(e => e.Event_ID === id) || { Gio: '', Ten_Hoat_Dong: id }, on = ql && x.tinhLuong, sua = co('CHAM_CONG') && !x.daChot; x.dsLoai.forEach(l => { TENL[l.ma] = l.ten; });
-  if (!x.coSheet) return ['Chưa có bảng công', h`${tuan(x)}<p class="none">Tuần này chưa có bảng công.</p>`];
+  if (!x.coSheet) return ['Chưa có bảng công', h`${tuan(x)}${tabBar}<p class="none">Tuần này chưa có bảng công.</p>`];
   const nbT = S.g + x.week.sheet; if (S.nbT !== nbT) { S.nbT = nbT; S.nb = {}; } const kl = S.kl || (innerWidth >= 1000 ? 'bang' : 'ds'), K = l => (x.kim || []).filter(k => k.Loai === l), kho = K('THU').concat(K('CHI'), K('RIENG')), daCo = x.rows.filter(r => +r.goc || +r.tongKim), khong = x.rows.filter(r => !daCo.includes(r)), chi = x.cachChia === 'THEO_LOAI';
   const tongCongBang = daCo.reduce((a, r) => a + +r.goc, 0);
   if (S.locCV == null) S.locCV = kl === 'ds' ? 'co' : 'all'; // mặc định: danh sách chỉ hiện người có công, bảng chi tiết hiện tất cả (để còn chấm công người chưa có)
@@ -55,12 +75,11 @@ async function veLuong() {
   const dauTinh = h`<th rowspan="2" scope="col">STT</th><th rowspan="2" scope="col">Ingame</th><th rowspan="2" scope="col">Công đi</th>${ql && h`<th rowspan="2" scope="col">Hệ số</th>${x.loai.map(l => h`<th rowspan="2" scope="col" class="m ${lop(l)}">${tenL(l)}</th>`)}<th rowspan="2" scope="col">Thưởng<br>công</th><th rowspan="2" scope="col">Tổng<br>công</th>${on && h`<th rowspan="2" scope="col">Lương</th><th rowspan="2" scope="col">Thưởng<br>kim</th><th rowspan="2" scope="col">Tổng<br>nhận</th>`}`}`;
   const bangRong = () => h`<div class="scroll"><table><thead><tr>${dauTinh}${ngayRow}</tr><tr>${dau}</tr></thead>
   <tbody>${x.rows.map(r => h`<tr data-n="${r.ten}" data-v="${r.stt}" data-z="${r.zalo || ''}" data-cong="${(+r.goc || +r.tongKim) ? 1 : 0}" data-zalo="${r.zaloLinked ? 1 : 0}"><td>${r.stt}</td><th scope="row">${r.ten}</th><td>${so(r.goc)}</td>${ql && h`<td>${so(r.heSo)}</td>${r.theoLoai.map(v => h`<td>${so(v)}</td>`)}<td>${so(r.thuong)}</td><td class="hot">${so(r.tong)}</td>${on && h`<td>${so(r.luong)}</td><td>${so(r.kimRieng)}</td><td class="hot">${so(r.tongKim)}</td>`}`}${r.cham.map((c, i) => { const nk = r.stt + '|' + x.cot[i], goc = +c > 0, co = nk in S.nb ? S.nb[nk] : goc; return h`<td class="c ${lop(x.evLoai[i])} ${co ? 'd' : 'xam'} ${co !== goc ? 'moi' : ''}">${sua ? h`<button data-a="o" data-v="${x.cot[i]}" data-s="${r.stt}" data-c="${goc ? 1 : ''}" aria-pressed="${co ? 'true' : 'false'}" aria-label="${r.ten}, ${E(x.cot[i].split('@')[0]).Ten_Hoat_Dong} ${ngan(x.cot[i].split('@')[1])}: ${goc ? 'có công' : 'chưa có'}">${co ? (goc ? c : 1) : h`<span class="k">—</span>`}</button>` : goc ? c : h`<span class="k">—</span>`}</td>`; })}</tr>`)}</tbody></table></div>`;
-  return [x.daChot ? 'Tuần đã chốt.' : 'Tuần đang mở, số còn thay đổi.', h`${tuan(x)}
-  <section class="box"><div class="cp-top"><div><h2 style="font-size:15px;font-weight:600;color:var(--m)">${on ? 'Cần phát' : 'Tổng công'}</h2><p class="to">${on ? h`${so(x.tong.canPhat)} <small>kim</small>` : h`${so(daCo.reduce((a, r) => a + +r.goc, 0))} <small>công</small>`}</p></div></div>
+  return [x.daChot ? 'Tuần đã chốt.' : 'Tuần đang mở, số còn thay đổi.', h`${tuan(x)}${tabBar}
+  <section class="box" style="margin-top:14px"><div class="cp-top"><div><h2 style="font-size:15px;font-weight:600;color:var(--m)">${on ? 'Cần phát' : 'Tổng công'}</h2><p class="to">${on ? h`${so(x.tong.canPhat)} <small>kim</small>` : h`${so(daCo.reduce((a, r) => a + +r.goc, 0))} <small>công</small>`}</p></div></div>
   ${(on && !x.daChot || sua) && h`<div class="cp-actions">${on && !x.daChot && h`<button class="btn nhat" data-a="thuChi">Nhập thu chi</button>`}${sua && h`<a class="btn nhat" style="color:var(--r)" href="#xoacong">Xoá công</a>`}</div>`}
   ${on ? h`<div class="stat-grid"><div class="stat"><span>Tổng công</span><b>${so(tongCongBang)}</b></div><div class="stat"><span>Thu</span><b>${so(x.tong.thu)}</b></div><div class="stat"><span>Chi</span><b>${so(x.tong.chi)}</b></div></div>${chi ? h`<div class="gia" style="margin-top:12px">${x.loai.map((l, i) => l !== 'BOSS' && h`<span class="${lop(l)}">${tenL(l)}<b>${so(x.gia[i])}</b></span>`)}</div>` : h`<div class="price-row"><span class="lbl">Giá 1 Công</span><b>${so(lamTronCong(x.tong.donGia))} kim</b></div>`}` : h`<p class="sub" style="margin-top:6px">${daCo.length} người có công.</p>`}</section>
   ${on && !chi && h`<details class="xo"><summary>Xem cách tính</summary><p>Lương phát = Thu − Chi.<br>Giá 1 Công = (Thu − Chi) / Tổng công, làm tròn: dưới 0,5 xuống, từ 0,5 trở lên lên (vd: 1,4 → 1; 1,5 hoặc 1,6 → 2). Số chính xác đang dùng để tính lương từng người: ${so(x.tong.donGia, 4)} kim.</p></details>`}
-  ${kho.length > 0 && on && h`<details class="xo"><summary>${kho.length} khoản thu, chi, thưởng</summary>${kho.map(k => h`<div class="row2" id="kh-${k.Kim_ID}"><div class="row2-top" ${!x.daChot ? new Raw(`data-a="kebabKim" data-v="${k.Kim_ID}"`) : ''}><span><strong>${{ THU: 'Thu', CHI: 'Chi', RIENG: 'Thưởng STT ' + k.STT }[k.Loai]}</strong><span class="sub">${[k.Quy === 'CHUNG' ? 'Quỹ thưởng riêng' : 'Nhóm ' + tenL(k.Quy), k.Ghi_Chu].filter(Boolean).join(' · ')}</span></span><span class="right"><b class="amt ${k.Loai === 'CHI' ? 'chi' : 'thu'}">${k.Loai === 'CHI' ? '-' : '+'}${so(k.So_Kim)} kim</b>${!x.daChot && h`<span class="kebab">⋮</span>`}</span></div>${!x.daChot && h`<div class="row2-actions">${(k.Loai === 'THU' || k.Loai === 'CHI') && h`<button class="minibtn" data-a="suaKimHang" data-v="${k.Kim_ID}">Sửa</button>`}<button class="minibtn del" data-a="boKim" data-v="${k.Kim_ID}">Xoá</button></div>`}</div>`)}</details>`}
   ${x.trong.length > 0 && !x.daChot && h`<div class="alert"><p><b class="bad">Chưa có công nào:</b> ${x.trong.slice(0, 4).join(', ')}${x.trong.length > 4 && ' và ' + (x.trong.length - 4) + ' hoạt động khác'}.</p></div>`}
   ${(() => {
     const iLK = S.locLK ? x.cot.indexOf(S.locLK) : -1, locLKOn = kl === 'ds' && iLK >= 0;
@@ -95,8 +114,8 @@ async function veLuong() {
     <div class="list-body ${S.dsGon ? 'dong' : ''}" id="dsBody">${than}</div>`;
   })()}
   ${kl === 'bang' && sua && h`<p class="sub">Bấm vào ô để thêm hoặc gỡ công, rồi bấm Lưu ở dưới. Ô xám là chưa có công. Mọi lần sửa đều có lưu người sửa.</p>`}
-  <div class="ds">${ql && di('tongket', 'Bảng tổng kết và tin Zalo', 'Xem tin của từng người')}${on && !x.daChot && di('thuong', 'Thưởng riêng', 'Chọn người hoặc dán danh sách')}${ql && nutRieng(x)}</div>`, kl === 'bang', locLuong,
-  soNB() ? thanhNB() : (S.hdL = ql && (x.daChot ? on && h`<a class="btn main big" href="#tv" data-a="denPhat">Tick người đã nhận lương</a>` : x.review.length ? h`<a class="btn red big" href="#duyet">Duyệt ${x.review.length} tên trước khi chốt</a>` : (() => { const mo = Date.now() >= gioSo(cong(x.week.start, 5), '23:00'); return h`<button class="btn main big" data-a="chot" ${mo ? '' : new Raw('disabled aria-disabled="true"')}>${x.tinhLuong ? 'Chốt lương tuần này' : 'Chốt công tuần này'}</button>${!mo && h`<p class="sub" style="text-align:center;margin-top:8px">Mở khoá từ 23:00 thứ 7, để tránh bấm nhầm chốt sớm</p>`}`; })()))];
+  <div class="ds">${ql && di('tongket', 'Bảng tổng kết và tin Zalo', 'Xem tin của từng người')}${ql && nutRieng(x)}</div>`, kl === 'bang', locLuong,
+  soNB() ? thanhNB() : (S.hdL = ql && (x.daChot ? on && h`<button class="btn main big" data-a="luongTab" data-v="phatluong">Tick người đã nhận lương</button>` : x.review.length ? h`<a class="btn red big" href="#duyet">Duyệt ${x.review.length} tên trước khi chốt</a>` : (() => { const mo = Date.now() >= gioSo(cong(x.week.start, 5), '23:00'); return h`<button class="btn main big" data-a="chot" ${mo ? '' : new Raw('disabled aria-disabled="true"')}>${x.tinhLuong ? 'Chốt lương tuần này' : 'Chốt công tuần này'}</button>${!mo && h`<p class="sub" style="text-align:center;margin-top:8px">Mở khoá từ 23:00 thứ 7, để tránh bấm nhầm chốt sớm</p>`}`; })()))];
 }
 function veNguoi(stt) {
   const x = S.x, r = x.rows.find(v => v.stt === +stt), E = id => x.events.find(e => e.Event_ID === id) || { Gio: '', Ten_Hoat_Dong: id }, ql = co('TINH_LUONG'), on = ql && x.tinhLuong, sua = co('CHAM_CONG') && !x.daChot, ng = [];
@@ -121,7 +140,8 @@ async function veXoaCong() {
   ${chon && h`<div class="box" style="background:#fdecea4d"><p class="bad">Sẽ xoá công của <b>${chon.n} người</b> đã chấm cho "${chon.e.Ten_Hoat_Dong}" ngày ${ngan(S.xcNgay)}${chon.r ? ', và loại bỏ ' + chon.r + ' tên đang chờ duyệt của hoạt động này' : ''}. Bảng công, lương tính lại ngay. Không huỷ lại được.</p></div>`}`,
   false, null, chon && h`<button class="btn big red" data-a="xoaCongTheoNgay" data-v="${chon.e.Event_ID}">Xoá công đã chấm của ${chon.n} người</button>`];
 }
-async function veThuong() {
+async function veThuong() { return noidungThuong(); }
+async function noidungThuong() {
   const x = await taiX(); if (x.daChot) return ['Tuần ' + ngan(x.week.start) + ' đến ' + ngan(x.week.end) + '.', h`<p class="none">Tuần này đã chốt.</p>`]; if (!x.tinhLuong) return ['Tuần ' + ngan(x.week.start) + ' đến ' + ngan(x.week.end) + '.', h`<p class="none">Bang này đang tắt tính lương. Tài khoản chủ bật trong Cài đặt, Cách tính lương.</p>`];
   S.tv = await goi('dsThanhVien', { week: x.week.sheet }); const dan = S.kieu === 'dan'; S.ma = Math.random().toString(36).slice(2, 12);
   return ['Tuần ' + ngan(x.week.start) + ' đến ' + ngan(x.week.end) + '.', h`${seg([['', 'Chia đều'], ['dan', 'Riêng']], S.kieu || '', 'kieu', 'Cách thưởng')}
@@ -255,7 +275,6 @@ async function chot(them) {
 }
 
 'use strict';
-/* Dán URL Ứng dụng web của Apps Script vào đây để mọi máy khỏi phải nhập. Không ghi khóa đăng nhập vào file này. */
 const API_URL = 'https://asia-southeast1-diemdanhvltk-909a8.cloudfunctions.net/api';
 const ART = false, MH_RIENG = { ketnoi: ['Kết nối dữ liệu', 'ADMIN_BANG', veKetNoi], user: ['Người dùng', 'ADMIN_BANG', veUser], make: ['Kết nối Make', 'ADMIN_BANG', veMake] };
 
@@ -263,7 +282,6 @@ const S = { url: '', user: '', key: '', me: null, bang: [], g: '', ngay: '', tg:
 const TENQ = { XEM: 'Chỉ xem', CHAM_CONG: 'Chấm công', TINH_LUONG: 'Tính lương', ADMIN_BANG: 'Admin bang', CHU: 'Toàn quyền' };
 const $ = s => document.querySelector(s), app = $('#app'), dlg = $('#dlg');
 
-/* ---------- tiện ích ---------- */
 const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 class Raw { constructor(s) { this.s = s; } }
 const out = v => v instanceof Raw ? v.s : Array.isArray(v) ? v.map(out).join('') : v === false || v == null ? '' : esc(v);
@@ -274,7 +292,6 @@ const cong = (d, n) => { const x = new Date(d + 'T00:00:00Z'); x.setUTCDate(x.ge
 const thu = d => { const w = new Date(d + 'T00:00:00Z').getUTCDay(); return w ? w + 1 : 8; }, tThu = t => +t === 8 ? 'CN' : 'T' + t, ngan = d => d.slice(8) + '/' + d.slice(5, 7);
 const gio = g => g.replace(':00', 'h').replace(':', 'h');
 const khoa = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().replace(/[^a-z0-9]/g, '');
-// Lam tron hien thi "Gia 1 Cong": <0.5 xuong, >=0.5 len (khong doi cach tinh luong tung nguoi, chi doi so hien thi tong quan).
 const lamTronCong = x => { const le = x - Math.floor(x); return le < 0.5 ? Math.floor(x) : Math.ceil(x); };
 const quyenCua = (g = S.g) => (S.bang.find(b => b.id === g) || {}).quyen || [], co = (q, g) => quyenCua(g).indexOf(q) >= 0, chu = () => !!(S.me && S.me.chu);
 const nho = { doc(k) { try { return localStorage.getItem(k) || sessionStorage.getItem(k) || ''; } catch { return ''; } }, ghi(k, v, lau) { try { (lau ? localStorage : sessionStorage).setItem(k, v); } catch { /* chế độ riêng tư */ } }, xoa(k) { try { localStorage.removeItem(k); sessionStorage.removeItem(k); } catch { /* bỏ qua */ } } };
@@ -290,15 +307,11 @@ const khoDem = () => { try { return localStorage.getItem('vl_key') ? localStorag
 let hen; 
 
 
-/** Các lệnh đọc gọi cùng lúc đi chung một lượt mạng */
 const docChung = q => new Promise((ok, ko) => { hangDoc.push({ q, ok, ko }); if (hangDoc.length === 1) setTimeout(() => { const ds = hangDoc; hangDoc = []; (ds.length === 1 ? gui(ds[0].q).then(j => [j]) : gui({ action: 'nhieu', ds: ds.map(x => x.q) }).then(j => soat(j).list)).then(l => ds.forEach((x, i) => x.ok(l[i])), e => ds.forEach(x => x.ko(e))); }, 8); });
 
-/** Lệnh đọc: có sẵn thì trả ngay rồi hỏi bản mới ở phía sau. Lệnh ghi: chờ xong và bỏ hết bản nhớ cũ. */
 
-/** Lấy trước dữ liệu của các trang hay mở để bấm vào là có ngay */
 const tienDoc = () => setTimeout(() => { if (!S.me || document.hidden) return; const w = S.x && S.x.week ? [['dsThanhVien', { week: S.x.week.sheet }]] : []; [['dsThanhVien', {}], ...w].forEach(x => goi(x[0], x[1], 1).catch(() => {})); }, 600);
 
-/* ---------- màu sáng, tối ---------- */
 const toiMay = matchMedia('(prefers-color-scheme: dark)'), apMau = () => { const v = nho.doc('vl_mau') || 'auto'; document.documentElement.dataset.mau = v === 'auto' ? toiMay.matches ? 'toi' : 'sang' : v; }; apMau(); toiMay.addEventListener('change', apMau);
 const LOP = ['PLD', 'QUA', 'BOSS', 'MB', 'VTT', 'CTC'], lop = m => 'c-' + (LOP.includes(m) ? m : 'KHAC'); // mỗi loại hoạt động một màu cố định
 // Bảng màu cho nhóm phân loại tự thêm (chỉ số mau >= 6, xem mauCuaMa() ở backend): [sáng:c,cn,ct,cc, tối:cn,ct]. Xoay vòng khi hết màu.
@@ -309,22 +322,18 @@ const BANG_MAU_NHOM = [
   ['#0e8f8f', '#dcf6f6', '#0a5f5f', '#fff', '#0e3636', '#8fe6e6'], ['#9b7a1f', '#f8edd3', '#6b5414', '#fff', '#3a2e0b', '#edd38c'],
   ['#d4457a', '#fbe1ea', '#8f2d52', '#fff', '#511e33', '#f6a9c6'], ['#3d6ad1', '#e1e9fb', '#28459b', '#fff', '#1c2c56', '#aec0f7']
 ];
-/** Style inline cho 1 nhóm tự thêm (ma không nằm trong LOP) - dùng thay cho class c-XXX cố định vì số nhóm không giới hạn. */
 const mauNhomRieng = mau => { const b = BANG_MAU_NHOM[((+mau || 0) % BANG_MAU_NHOM.length + BANG_MAU_NHOM.length) % BANG_MAU_NHOM.length], toi = document.documentElement.dataset.mau === 'toi'; return `--c:${b[0]};--cn:${toi ? b[4] : b[1]};--ct:${toi ? b[5] : b[2]};--cc:${b[3]}`; };
 const IC = { cham: 'M6.5 5h11a3 3 0 0 1 3 3v9.500a3 3 0 0 1-3 3h-11a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3zM8 3v4M16 3v4M8.500 13.500l2.500 2.500 4.500-4.500', duyet: 'M14 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0zM3 20.500c.6-4 3.400-6 7-6 1.300 0 2.500.3 3.500.8M15.500 18.500l2 2 4-4', luong: 'M19.500 6.500c0 1.700-3.400 3-7.500 3s-7.500-1.300-7.500-3 3.400-3 7.500-3 7.500 1.300 7.500 3zM4.500 6.500v5.500c0 1.700 3.400 3 7.500 3s7.500-1.300 7.500-3V6.500M4.500 12v5.500c0 1.700 3.400 3 7.500 3s7.500-1.300 7.500-3V12', tv: 'M12.500 8.500a3.500 3.500 0 1 1-7 0 3.500 3.500 0 0 1 7 0zM2.500 19.500c.4-3.500 3-5.500 6.500-5.500s6.100 2 6.500 5.500M16 5.300a3.500 3.500 0 0 1 0 6.400M18 14.500c2 .8 3.200 2.500 3.500 5', caidat: 'M4 7h9M18 7h2M4 17h2M11 17h9M18 7a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0zM11 17a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0z', chuong: 'M6 9.500a6 6 0 0 1 12 0c0 5.500 2.500 7 2.500 7h-17s2.500-1.500 2.500-7M10 20.300a2.200 2.200 0 0 0 4 0', anh: 'M6 5h12a3 3 0 0 1 3 3v8.500a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3zM10.100 10a1.600 1.600 0 1 1-3.200 0 1.600 1.600 0 0 1 3.200 0zM4 17.500l5-4.500 3.500 3 3-2.500 5 4', xong: 'M5 12.500l4.500 4.500L19 7.500', xuong: 'M6 9.500l6 6 6-6', trai: 'M14.500 6l-6 6 6 6', phai: 'M9.500 6l6 6-6 6', dong: 'M6.500 6.500l11 11M17.500 6.500l-11 11',
   botzalo: 'M4 6a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H9l-4.500 3.500V17H7a3 3 0 0 1-3-3V6zM8 8.500h8M8 12h5',
   chep: 'M11 9h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2zM5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1' };
 const ic = (k, z = 24, w = 1.9) => new Raw(`<svg aria-hidden="true" width="${z}" height="${z}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"><path d="${IC[k]}"/></svg>`);
 
-/** Hộp thoại (tấm trượt trên điện thoại): trả về dữ liệu form, hoặc null nếu hủy */
 
-/** Tấm trượt không phải form: xem và thao tác ngay */
 
 const o = (n, l, v = '', a = '') => h`<label class="f">${l}<input name="${n}" value="${v}" ${new Raw(a)}></label>`;
 const sw = (a, on, l, v) => h`<button class="sw" role="switch" aria-checked="${on ? 'true' : 'false'}" aria-label="${l}" data-a="${a}" ${new Raw(v != null ? `data-v="${esc(v)}"` : '')}></button>`;
 const seg = (ds, on, a, nhan) => h`<div class="loc" role="group" aria-label="${nhan}">${ds.map(d => h`<button aria-pressed="${d[0] === on ? 'true' : 'false'}" data-a="${a}" data-v="${d[0]}">${d[1]}</button>`)}</div>`;
 
-/* ---------- khung ---------- */
 const MH = {
   cham: ['Chấm công', 'CHAM_CONG', veCham], tv: ['Thành viên', 'XEM', veTV], luong: ['Công và lương', 'XEM', veLuong], caidat: ['Cài đặt', 'XEM', veCaiDat],
   viec: ['Việc cần làm', 'XEM', veViec], thuong: ['Thưởng riêng', 'TINH_LUONG', veThuong], khaosat: ['Nhập danh sách từ file', 'TINH_LUONG', veKhaoSat], lich: ['Lịch hoạt động', 'TINH_LUONG', veLich], tongket: ['Bảng tổng kết', 'TINH_LUONG', veTongKet],
@@ -338,7 +347,6 @@ const den = t => { if (location.hash === '#' + t) ve(); else location.hash = t; 
 const choDuyet = () => S.viec.filter(v => v.guild === S.g && v.loai === 'DUYET_TEN').reduce((a, v) => a + v.soLuong, 0);
 
 const XUONG = h`<div class="xuong" role="status" aria-label="Đang tải dữ liệu"><i></i><i></i><i></i><i></i></div>`;
-/** Dữ liệu mới về ở phía sau: vẽ lại nếu người dùng không đang gõ hoặc mở hộp thoại, giữ chỗ cuộn và các mục đang mở */
 
 let luot = 0;
 
@@ -347,14 +355,11 @@ const taiX = async () => { S.x = await goi('xem', { date: S.ngay }); return S.x;
 const tenBang = () => (S.bang.find(b => b.id === S.g) || {}).ten, gioSo = (d, g) => Date.parse(d + 'T' + g + ':00+07:00'), thuDai = d => { const t = thu(d); return t === 8 ? 'Chủ nhật' : 'Thứ ' + t; };
 const di = (t, a, b) => h`<a class="row" href="#${t}"><span><strong>${a}</strong><span class="sub">${b}</span></span>${ic('phai', 22, 2.2)}</a>`;
 
-/* ---------- đăng nhập ---------- */
 
 
 
 
-/* ---------- chấm công ---------- */
 const MO = [['nay', 'Hôm nay'], ['qua', 'Hôm qua'], ['tuan', 'Tuần này'], ['thang', 'Tháng này']];
 const boLoc = () => seg(MO, S.tg || (S.ngay === homNay() ? 'nay' : S.ngay === cong(homNay(), -1) ? 'qua' : ''), 'tg', 'Lọc theo thời gian');
-/** Các hoạt động của một ngày kèm số người, số tên chờ duyệt và trạng thái: xong | cho (đã tới giờ, chưa có ảnh) | sau */
 
 const batJs = v => v === true || String(v).toUpperCase() === 'TRUE';
