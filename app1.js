@@ -106,7 +106,8 @@ async function veTimMa(loi) {
   app.innerHTML = out(h`<div class="login"><div class="sheet gate" style="text-align:left;align-items:stretch"><h1 class="tac">Tìm mã của bạn</h1><p class="sub tac">Trả lời câu hỏi để được cấp mã</p>
   <form id="ftm" style="width:100%;display:flex;flex-direction:column;gap:16px">${o('stt', 'STT của bạn trong Bang là số mấy?', '', 'required type="number" min="1"')}${o('ingame', 'Tên ingame của bạn là gì?', '', 'required')}
   <label class="f">Bạn ở Bang nào?<select name="bang" required><option value="">— Chọn Bang —</option>${S.dsBangCK.map(b => h`<option value="${b.id}">${b.ten}</option>`)}</select></label>${loi && h`<p class="bad" role="alert">${loi}</p>`}<button class="btn main big">Tìm mã</button></form>
-  <button class="btn chu" type="button" data-a="doiVaiTro">Không phải bạn? Chọn lại vai trò</button></div></div>`);
+  <button class="btn chu" type="button" data-a="doiVaiTro">Không phải bạn? Chọn lại vai trò</button>
+  <button class="btn chu" type="button" data-a="veNhapMa">Đã có mã? Truy cập ngay</button></div></div>`);
   $('#ftm').onsubmit = async e => {
     e.preventDefault(); const f = Object.fromEntries(new FormData(e.target)), guild = f.bang, stt = Number(f.stt), ingame = (f.ingame || '').trim();
     if (!guild) return veTimMa('Chọn Bang của bạn.');
