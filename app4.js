@@ -1,4 +1,8 @@
 'use strict';
+function oNghi(x, gan) {
+  if (!x.events.length) return h`<div class="box"><h2 style="font-size:19px;font-weight:800">Chưa có lịch hoạt động</h2>${co('TINH_LUONG') && h`<button class="btn wide" style="margin-top:10px" data-a="nhomPLQL">Cài đặt ngay</button>`}</div>`;
+  return h`<div class="box"><h2 style="font-size:19px;font-weight:800">${thuDai(S.ngay)} bang nghỉ</h2>${gan && h`<p class="sub" style="font-size:15px;margin:6px 0 14px">Ngày gần nhất có hoạt động là ${thuDai(gan)}, ${ngan(gan)}.</p><button class="btn wide" data-a="toi" data-v="${gan}">Xem ${thuDai(gan)}, ${ngan(gan)}</button>`}</div>`;
+}
 const CHAO_CN = [
 "Chào đại hiệp {ten}, đấm bóp xong cho vợ chưa mà giờ mới vào điểm danh? 😄",
 "{ten} ơi, massage cho vợ xong thì nhớ xin phép tối nay đi hoạt động nha!",
