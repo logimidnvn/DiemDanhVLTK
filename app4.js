@@ -1,5 +1,4 @@
 'use strict';
-const batJs = v => v === true || String(v).toUpperCase() === 'TRUE';
 const CHAO_CN = [
 "Chào đại hiệp {ten}, đấm bóp xong cho vợ chưa mà giờ mới vào điểm danh? 😄",
 "{ten} ơi, massage cho vợ xong thì nhớ xin phép tối nay đi hoạt động nha!",
@@ -58,7 +57,7 @@ function dsInfoPopup(x, v) {
   const ds = (x.kim || []).filter(k => k.Loai === v), tieu = { THU: 'Thu', CHI: 'Chi', RIENG: 'Thưởng' }[v];
   return tip(tieu, ds.length ? h`<div class="iplist">${ds.map(k => { const cl = v === 'RIENG' ? 'c-KHAC' : lop(k.Quy), nhan = v === 'RIENG' ? 'STT ' + k.STT : k.Quy === 'CHUNG' ? 'Riêng' : tenL(k.Quy); return h`<div class="irow ${cl}"><span class="ichip ${cl}">${nhan}</span><span class="isub">${k.Ghi_Chu || ''}</span><b class="${v === 'CHI' ? 'chi' : 'thu'}">${v === 'CHI' ? '-' : '+'}${so(k.So_Kim)} kim</b></div>`; })}</div>` : h`<p class="none">Chưa có khoản nào.</p>`);
 }
-const pgI = (lb, v, ma, cls, unit) => h`<div class="pg-cell" data-a="dsInfo" data-v="${ma}"><span class="pg-label">${lb}</span><b class="pg-val ${cls || ''}">${so(v)}</b>${unit ? h`<span class="pg-unit">${unit}</span>` : ''}</div>`;
+const pgI = (lb, v, ma, cls, unit) => h`<div class="pg-cell" data-a="dsInfo" data-v="${ma}"><span class="pg-label">${lb}${ic('phai', 15, 2.6)}</span><b class="pg-val ${cls || ''}">${so(v)}</b>${unit ? h`<span class="pg-unit">${unit}</span>` : ''}</div>`;
 
 const formQ = u => h`${S.dsb.length > 1 ? h`<label class="f">Áp dụng nhanh nhiều bang</label><div class="g2" role="group" aria-label="Quyền để áp dụng nhanh">${QOPT.map(q => h`<label class="ck"><input type="checkbox" class="qNhanh" value="${q[0]}">${q[1].split(':')[0]}</label>`)}</div><button class="btn sm" type="button" data-a="apDungQuyen" style="align-self:start">Áp dụng cho các bang đã tick "Quyền ở..." bên dưới</button>` : ''}
 ${S.dsb.map(b => { const hien = quyenHienCua((u.quyen || {})[b.id]); return h`<label class="f"><span class="bar"><input type="checkbox" class="pickBang" value="${b.id}">Quyền ở ${b.ten}</span><div class="g2" role="group" aria-label="Quyền ở ${b.ten}">${QOPT.map(q => h`<label class="ck"><input type="checkbox" name="q_${b.id}_${q[0]}" ${hien.indexOf(q[0]) >= 0 ? 'checked' : ''}>${q[1]}</label>`)}</div></label>`; })}`;
@@ -66,14 +65,3 @@ ${S.dsb.map(b => { const hien = quyenHienCua((u.quyen || {})[b.id]); return h`<l
 const THU_TUAN = [2, 3, 4, 5, 6, 7, 8];
 const tuanChk = () => h`<div class="g2" role="group" aria-label="Thứ lặp lại">${THU_TUAN.map(t => h`<label class="ck"><input type="checkbox" name="t${t}">${tThu(t)}</label>`)}</div>`;
 const tuanTick = r => THU_TUAN.filter(t => r['t' + t]);
-
-async function xoaLichCongDL() {
-  try {
-    const r = await hoi('Xoá lịch hoạt động và chấm công?', h`<p>Xoá toàn bộ lịch hoạt động, công đã chấm và trạng thái chốt tuần của <b>cả 2 bang</b>. Dữ liệu được sao lưu trước khi xoá. Gõ XOA để xác nhận.</p>${o('xn', 'Gõ XOA', '', 'required autocomplete="off"')}`, 'Xoá', 'red');
-    if (!r) return;
-    if (String(r.xn || '').trim().toUpperCase() !== 'XOA') { bao('Chưa gõ đúng XOA, chưa xoá gì'); return; }
-    const x = await goi('xoaLichVaCong', { xacNhan: 'XOA' });
-    bao('Đã xoá lịch và chấm công. Bản sao lưu: ' + x.saoLuu); ve(); chuong();
-  } catch (e) { bao(e.message || 'Có lỗi, chưa xoá gì'); }
-}
-setTimeout(() => { Object.assign(A, { xoaLichCong: () => xoaLichCongDL() }); }, 0);
