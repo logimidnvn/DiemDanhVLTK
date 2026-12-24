@@ -71,3 +71,15 @@ ${S.dsb.map(b => { const hien = quyenHienCua((u.quyen || {})[b.id]); return h`<l
 const THU_TUAN = [2, 3, 4, 5, 6, 7, 8];
 const tuanChk = () => h`<div class="g2" role="group" aria-label="Thứ lặp lại">${THU_TUAN.map(t => h`<label class="ck"><input type="checkbox" name="t${t}">${tThu(t)}</label>`)}</div>`;
 const tuanTick = r => THU_TUAN.filter(t => r['t' + t]);
+
+async function xoaLichCongDo() {
+  const dem = await goi('xoaLichVaCong', { xemTruoc: true });
+  const d = (dem.ketQua || [])[0] || { daXoa: {} }, dx = d.daXoa || {};
+  const tong = (dx.lich_hoat_dong || 0) + (dx.cham_cong || 0) + (dx.tuan_chot || 0);
+  if (!tong) { bao('Bang này chưa có dữ liệu lịch/chấm công để xoá'); return; }
+  const r = await hoi('Xoá lịch hoạt động và chấm công của ' + tenBang() + '?', h`<p class="bad">Sẽ xoá ${dx.lich_hoat_dong || 0} lịch hoạt động, ${dx.cham_cong || 0} lượt chấm công, ${dx.tuan_chot || 0} tuần đã chốt. Có sao lưu trước khi xoá nhưng không xem/khôi phục lại được qua app. Không hoàn tác được.</p>${o('xacNhan', 'Gõ chính xác XOA để xác nhận', '', 'required autocomplete="off"')}`, 'Xoá vĩnh viễn', 'red');
+  if (!r) return;
+  if (r.xacNhan.trim() !== 'XOA') { bao('Chưa gõ đúng XOA, chưa xoá gì'); return; }
+  await goi('xoaLichVaCong', { xacNhan: 'XOA' });
+  bao('Đã xoá dữ liệu lịch/chấm công của ' + tenBang()); S.x = null; ve();
+}
