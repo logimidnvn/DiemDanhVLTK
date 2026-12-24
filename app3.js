@@ -279,7 +279,7 @@ const A = {
     xongDuyet();
   },
   loc: v => { S.loc = v; ve(); },
-  locBo: (v, d) => { if (d.f === 'cv') S.locCV = v; else S.locZalo = v; ve(); },
+  locBo: (v, d) => { if (d.f === 'all') { S.locCV = 'all'; S.locZalo = 'all'; } else if (d.f === 'cv') S.locCV = v; else S.locZalo = v; ve(); },
   xoaTimL: () => { S.timL = ''; const i = $('#timL'); if (i) i.value = ''; locLuong(); i && i.focus(); },
   xoaTimTh: () => { const i = $('#timTh'); if (!i) return; i.value = ''; locThuong(''); i.focus(); },
   xoaTimTV: () => { S.tim = ''; const i = $('#tim'); if (!i) return; i.value = ''; locTen(); i.focus(); },
