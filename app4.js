@@ -65,3 +65,14 @@ ${S.dsb.map(b => { const hien = quyenHienCua((u.quyen || {})[b.id]); return h`<l
 const THU_TUAN = [2, 3, 4, 5, 6, 7, 8];
 const tuanChk = () => h`<div class="g2" role="group" aria-label="Thứ lặp lại">${THU_TUAN.map(t => h`<label class="ck"><input type="checkbox" name="t${t}">${tThu(t)}</label>`)}</div>`;
 const tuanTick = r => THU_TUAN.filter(t => r['t' + t]);
+
+async function xoaLichCongDL() {
+  try {
+    const r = await hoi('Xoá lịch hoạt động và chấm công?', h`<p>Xoá toàn bộ lịch hoạt động, công đã chấm và trạng thái chốt tuần của <b>cả 2 bang</b>. Dữ liệu được sao lưu trước khi xoá. Gõ XOA để xác nhận.</p>${o('xn', 'Gõ XOA', '', 'required autocomplete="off"')}`, 'Xoá', 'red');
+    if (!r) return;
+    if (String(r.xn || '').trim().toUpperCase() !== 'XOA') { bao('Chưa gõ đúng XOA, chưa xoá gì'); return; }
+    const x = await goi('xoaLichVaCong', { xacNhan: 'XOA' });
+    bao('Đã xoá lịch và chấm công. Bản sao lưu: ' + x.saoLuu); ve(); chuong();
+  } catch (e) { bao(e.message || 'Có lỗi, chưa xoá gì'); }
+}
+setTimeout(() => { Object.assign(A, { xoaLichCong: () => xoaLichCongDL() }); }, 0);
