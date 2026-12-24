@@ -1,9 +1,9 @@
-// Xoa du lieu lich hoat dong + cham cong (+ trang thai chot tuan) cua 1 hoac moi bang. Chi tai khoan CHU.
+// Xoa du lieu lich hoat dong + cham cong + thu/chi/thuong (+ trang thai chot tuan) cua 1 hoac moi bang. Chi tai khoan CHU.
 // Truoc khi xoa luon sao luu sang 'sao_luu/{dau_thoi_gian}/...' de lo tay thi lay lai duoc.
 'use strict';
 const dbio = require('./db');
 
-const CAC_BANG_XOA = ['lich_hoat_dong', 'cham_cong', 'tuan_chot'];
+const CAC_BANG_XOA = ['lich_hoat_dong', 'cham_cong', 'tuan_chot', 'kim'];
 const CHUNK = 400; // batch Firestore toi da 500 thao tac
 
 async function theoLo(ds, fn) {
