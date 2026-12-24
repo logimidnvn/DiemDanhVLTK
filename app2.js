@@ -67,8 +67,8 @@ async function veLuongChinh() {
   const x = await taiX(), ql = co('TINH_LUONG'), E = id => x.events.find(e => e.Event_ID === id) || { Gio: '', Ten_Hoat_Dong: id }, on = ql && x.tinhLuong, sua = co('CHAM_CONG') && !x.daChot; x.dsLoai.forEach(l => { TENL[l.ma] = l.ten; });
   if (!x.coSheet) return ['Chưa có bảng công', h`${tuan(x)}${tabBar}<p class="none">Tuần này chưa có bảng công.</p>`];
   const nbT = S.g + x.week.sheet; if (S.nbT !== nbT) { S.nbT = nbT; S.nb = {}; } const kl = S.kl || (innerWidth >= 1000 ? 'bang' : 'ds'), K = l => (x.kim || []).filter(k => k.Loai === l), kho = K('THU').concat(K('CHI'), K('RIENG')), daCo = x.rows.filter(r => +r.goc || +r.tongKim), khong = x.rows.filter(r => !daCo.includes(r)), chi = x.cachChia === 'THEO_LOAI';
-  const tongCongBang = daCo.reduce((a, r) => a + +r.goc, 0);
-  if (S.locCV == null) S.locCV = kl === 'ds' ? 'co' : 'all'; // mặc định: danh sách chỉ hiện người có công, bảng chi tiết hiện tất cả (để còn chấm công người chưa có)
+  const tongCongBang = x.sumCong || daCo.reduce((a, r) => a + +r.goc, 0);
+  if (S.locCV == null) S.locCV = kl === 'ds' ? 'co' : 'all';
   const dau = x.cot.map((c, i) => { const [id, d] = c.split('@'), e = E(id); return h`<th class="c ${lop(x.evLoai[i])}" scope="col">${e.Ten_Hoat_Dong}<br>${gio(e.Gio)}</th>`; });
   const nhomNgay = []; x.cot.forEach(c => { const d = c.split('@')[1], ok = nhomNgay[nhomNgay.length - 1]; if (ok && ok.d === d) ok.n++; else nhomNgay.push({ d, n: 1 }); });
   const ngayRow = nhomNgay.map(g => h`<th colspan="${g.n}" scope="colgroup" class="ngayTh"><span class="th">${+thu(g.d) === 8 ? 'Chủ Nhật' : 'Thứ ' + thu(g.d)}</span><span class="tn">${ngan(g.d)}</span></th>`);
@@ -79,7 +79,7 @@ async function veLuongChinh() {
   <section class="box" style="margin-top:14px"><div class="cp-top"><div><h2 style="font-size:15px;font-weight:600;color:var(--m)">${on ? 'Cần phát' : 'Tổng công'}</h2><p class="to">${on ? h`${so(x.tong.canPhat)} <small>kim</small>` : h`${so(daCo.reduce((a, r) => a + +r.goc, 0))} <small>công</small>`}</p></div></div>
   ${(on && !x.daChot || sua) && h`<div class="cp-actions">${on && !x.daChot && h`<button class="btn nhat" data-a="thuChi">Nhập thu chi</button>`}${sua && h`<a class="btn nhat" style="color:var(--r)" href="#xoacong">Xoá công</a>`}</div>`}
   ${on ? h`<div class="stat-grid"><div class="stat"><span>Tổng công</span><b>${so(tongCongBang)}</b></div><div class="stat"><span>Thu</span><b>${so(x.tong.thu)}</b></div><div class="stat"><span>Chi</span><b>${so(x.tong.chi)}</b></div></div>${chi ? h`<div class="gia" style="margin-top:12px">${x.loai.map((l, i) => l !== 'BOSS' && h`<span class="${lop(l)}">${tenL(l)}<b>${so(x.gia[i])}</b></span>`)}</div>` : h`<div class="price-row"><span class="lbl">Giá 1 Công</span><b>${so(lamTronCong(x.tong.donGia))} kim</b></div>`}` : h`<p class="sub" style="margin-top:6px">${daCo.length} người có công.</p>`}</section>
-  ${on && !chi && h`<details class="xo"><summary>Xem cách tính</summary><p>Lương phát = Thu − Chi.<br>Giá 1 Công = (Thu − Chi) / Tổng công, làm tròn: dưới 0,5 xuống, từ 0,5 trở lên lên (vd: 1,4 → 1; 1,5 hoặc 1,6 → 2). Số chính xác đang dùng để tính lương từng người: ${so(x.tong.donGia, 4)} kim.</p></details>`}
+  ${on && !chi && h`<details class="xo"><summary>Xem cách tính</summary><p>Lương phát = Thu − Chi.<br>Giá 1 Công = (Thu − Chi) / Tổng công (đã nhân hệ số từng người), làm tròn: dưới 0,5 xuống, từ 0,5 trở lên lên (vd: 1,4 → 1; 1,5 hoặc 1,6 → 2). Số chính xác đang dùng để tính lương từng người: ${so(x.tong.donGia, 4)} kim.</p></details>`}
   ${x.trong.length > 0 && !x.daChot && h`<div class="alert"><p><b class="bad">Chưa có công nào:</b> ${x.trong.slice(0, 4).join(', ')}${x.trong.length > 4 && ' và ' + (x.trong.length - 4) + ' hoạt động khác'}.</p></div>`}
   ${(() => {
     const iLK = S.locLK ? x.cot.indexOf(S.locLK) : -1, locLKOn = kl === 'ds' && iLK >= 0;
@@ -89,9 +89,10 @@ async function veLuongChinh() {
     const chip = (f, v, ten, dem) => h`<button class="lchip ${(f === 'cv' ? cv : z) === v ? 'on' : ''}" aria-pressed="${(f === 'cv' ? cv : z) === v ? 'true' : 'false'}" data-a="locBo" data-f="${f}" data-v="${v}">${ten}<span class="n">${dem}</span></button>`;
     return h`<div class="timo-wrap">
     <label class="timo"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.500 15.500l5 5"/></svg><input id="timL" type="search" placeholder="Nhập tên ingame/zalo/stt" aria-label="Tìm theo tên ingame, tên zalo hoặc số thứ tự" autocomplete="off" value="${S.timL || ''}"><button type="button" class="xoa" data-a="xoaTimL" aria-label="Xoá tìm kiếm">✕</button></label>
-    ${!locLKOn && h`<div class="chips" role="group" aria-label="Lọc theo tình trạng">
+    ${!locLKOn && h`<div class="chips" role="group" aria-label="Lọc theo tình trạng công">
       ${chip('cv', 'all', 'Tất cả', x.rows.length)}${chip('cv', 'co', 'Đã chấm công', demCv('co'))}${chip('cv', 'khong', 'Chưa công', demCv('khong'))}
-      <span class="lchip-sep"></span>
+    </div>
+    <div class="chips" style="margin-top:7px" role="group" aria-label="Lọc theo Zalo">
       ${chip('z', 'all', 'Tất cả', x.rows.length)}${chip('z', 'co', 'Đã nối Zalo', demZ('co'))}${chip('z', 'chua', 'Chưa nối Zalo', demZ('chua'))}
     </div>`}
     <p class="sub" id="demL" role="status" hidden></p>
@@ -110,7 +111,8 @@ async function veLuongChinh() {
       ? h`<button class="nguoi" data-a="nguoi" data-v="${r.stt}" data-n="${r.ten}" data-z="${r.zalo || ''}" data-cong="0" data-zalo="${r.zaloLinked ? 1 : 0}"><span><span class="tnn">${r.stt}. ${r.ten}</span>${r.zalo && h`<span class="sub">Zalo: ${r.zalo}</span>`}</span></button>`
       : h`<button class="nguoi" data-a="nguoi" data-v="${r.stt}" data-n="${r.ten}" data-z="${r.zalo || ''}" data-cong="1" data-zalo="${r.zaloLinked ? 1 : 0}"><span><span class="tnn">${r.stt}. ${r.ten}</span><b>${on ? so(r.tongKim) : so(r.goc)} <small>${on ? 'kim' : 'công'}</small></b></span><span class="sub">${r.zalo ? 'Zalo: ' + r.zalo + ' · ' : ''}${so(r.goc)} công${ql && +r.bac ? ', thưởng ' + so(r.bac) : ''}${ql ? ', hệ số ' + so(r.heSo) : ''}${on && r.daPhat ? ', đã phát' : ''}</span>${demMau(x, r)}</button>`; })}</div>`
       : h`<p class="none">Không có ai khớp bộ lọc hiện tại.</p>`);
-    return h`<div class="list-head"><h3>${kl === 'bang' ? x.rows.length : dsHien.length} người</h3><button type="button" class="thugon ${S.dsGon ? 'dong' : ''}" data-a="dsThuGon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg><span class="tlabel">${S.dsGon ? 'Mở rộng' : 'Thu gọn'}</span></button></div>
+    const tongKimHien = on && kl === 'ds' && !locLKOn ? dsHien.reduce((a, r) => a + (+r.tongKim || 0), 0) : 0;
+    return h`<div class="list-head"><h3>${kl === 'bang' ? x.rows.length : dsHien.length} người${tongKimHien > 0 ? h` · <span class="sub">${so(tongKimHien)} kim</span>` : ''}</h3><button type="button" class="thugon ${S.dsGon ? 'dong' : ''}" data-a="dsThuGon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg><span class="tlabel">${S.dsGon ? 'Mở rộng' : 'Thu gọn'}</span></button></div>
     <div class="list-body ${S.dsGon ? 'dong' : ''}" id="dsBody">${than}</div>`;
   })()}
   ${kl === 'bang' && sua && h`<p class="sub">Bấm vào ô để thêm hoặc gỡ công, rồi bấm Lưu ở dưới. Ô xám là chưa có công. Mọi lần sửa đều có lưu người sửa.</p>`}
@@ -285,9 +287,9 @@ const $ = s => document.querySelector(s), app = $('#app'), dlg = $('#dlg');
 const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 class Raw { constructor(s) { this.s = s; } }
 const out = v => v instanceof Raw ? v.s : Array.isArray(v) ? v.map(out).join('') : v === false || v == null ? '' : esc(v);
-const h = (t, ...v) => new Raw(t.reduce((a, s, i) => a + s + (i < v.length ? out(v[i]) : ''), '')); // mọi giá trị chèn vào đều được escape
+const h = (t, ...v) => new Raw(t.reduce((a, s, i) => a + s + (i < v.length ? out(v[i]) : ''), ''));
 const so = (n, d = 2) => Number(n || 0).toLocaleString('vi-VN', { maximumFractionDigits: d });
-const homNay = () => new Date(Date.now() + 252e5).toISOString().slice(0, 10); // giờ Việt Nam
+const homNay = () => new Date(Date.now() + 252e5).toISOString().slice(0, 10);
 const cong = (d, n) => { const x = new Date(d + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
 const thu = d => { const w = new Date(d + 'T00:00:00Z').getUTCDay(); return w ? w + 1 : 8; }, tThu = t => +t === 8 ? 'CN' : 'T' + t, ngan = d => d.slice(8) + '/' + d.slice(5, 7);
 const gio = g => g.replace(':00', 'h').replace(':', 'h');
@@ -299,9 +301,9 @@ let tm;
 
 
 let dang = 0; const bz = document.createElement('div'); bz.className = 'busy';
-const DOC = ['toi', 'nhacViec', 'xem', 'xemThang', 'dsThanhVien', 'xemTongKet', 'xemCachTinh', 'xemKhaoSat', 'dsBang', 'dsUser', 'xemKetNoi', 'xemMau', 'dsLichGui'], CHI_DOC = ['kiemTen', 'xemThuMau', 'doiChieu', 'thuMake']; // CHI_DOC: không đổi dữ liệu nên không bỏ bản nhớ // lệnh chỉ đọc: nhớ lại được và gộp được
+const DOC = ['toi', 'nhacViec', 'xem', 'xemThang', 'dsThanhVien', 'xemTongKet', 'xemCachTinh', 'xemKhaoSat', 'dsBang', 'dsUser', 'xemKetNoi', 'xemMau', 'dsLichGui'], CHI_DOC = ['kiemTen', 'xemThuMau', 'doiChieu', 'thuMake'];
 const NHO = ['toi', 'nhacViec', 'xem', 'dsThanhVien'], TUOI = 20000; let dem = new Map(), hangDoc = [], doi = 0;
-const khoDem = () => { try { return localStorage.getItem('vl_key') ? localStorage : sessionStorage; } catch { return null; } }; // chọn "Nhớ trên máy này" thì dữ liệu cũng nhớ, không thì mất khi đóng trang
+const khoDem = () => { try { return localStorage.getItem('vl_key') ? localStorage : sessionStorage; } catch { return null; } };
 
 
 let hen; 
@@ -313,8 +315,7 @@ const docChung = q => new Promise((ok, ko) => { hangDoc.push({ q, ok, ko }); if 
 const tienDoc = () => setTimeout(() => { if (!S.me || document.hidden) return; const w = S.x && S.x.week ? [['dsThanhVien', { week: S.x.week.sheet }]] : []; [['dsThanhVien', {}], ...w].forEach(x => goi(x[0], x[1], 1).catch(() => {})); }, 600);
 
 const toiMay = matchMedia('(prefers-color-scheme: dark)'), apMau = () => { const v = nho.doc('vl_mau') || 'auto'; document.documentElement.dataset.mau = v === 'auto' ? toiMay.matches ? 'toi' : 'sang' : v; }; apMau(); toiMay.addEventListener('change', apMau);
-const LOP = ['PLD', 'QUA', 'BOSS', 'MB', 'VTT', 'CTC'], lop = m => 'c-' + (LOP.includes(m) ? m : 'KHAC'); // mỗi loại hoạt động một màu cố định
-// Bảng màu cho nhóm phân loại tự thêm (chỉ số mau >= 6, xem mauCuaMa() ở backend): [sáng:c,cn,ct,cc, tối:cn,ct]. Xoay vòng khi hết màu.
+const LOP = ['PLD', 'QUA', 'BOSS', 'MB', 'VTT', 'CTC'], lop = m => 'c-' + (LOP.includes(m) ? m : 'KHAC');
 const BANG_MAU_NHOM = [
   ['#1872c2', '#e3f0fc', '#0d4f8b', '#fff', '#17375c', '#a9d3fb'], ['#c12d86', '#fce6f3', '#8f1c63', '#fff', '#4d1c3c', '#fbb4de'],
   ['#e2a400', '#fdf1cc', '#6b4a00', '#2b1e00', '#47380c', '#ffdf85'], ['#c4500f', '#fde8dc', '#8a370a', '#fff', '#4f2712', '#ffc3a0'],
