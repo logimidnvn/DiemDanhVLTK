@@ -35,12 +35,18 @@ async function xemLuongTuan(guildId, week) {
   });
 
   const rosterByStt = {}; roster.forEach(r => { rosterByStt[r.STT] = r; });
-  const members = Object.keys(congTheoStt).map(sttStr => {
-    const stt = Number(sttStr), r = rosterByStt[stt] || {};
-    return { stt, phai: r.Phai || '', vaiTro: r.Vai_Tro || '', heSo: r.He_So, loai: congTheoStt[stt] };
+  // Tinh cho ca nguoi chua co cong: ho van co the duoc thuong kim rieng, va FE can he so de hien.
+  const coThuong = new Set(kim.filter(k => k.Week_Sheet === week && k.Loai === 'RIENG' && logic.bat(k.Active)).map(k => Number(k.STT)));
+  const tatCa = new Set(Object.keys(congTheoStt).map(Number).concat(Array.from(coThuong), roster.filter(r => r.Status !== 'LEFT').map(r => Number(r.STT))));
+  const members = Array.from(tatCa).sort((a, b) => a - b).map(stt => {
+    const r = rosterByStt[stt] || {};
+    return { stt, phai: r.Phai || '', vaiTro: r.Vai_Tro || '', heSo: r.He_So, loai: congTheoStt[stt] || {} };
   });
 
   const ketQua = logic.tinhLuong({ members, loai: loaiDanhSach, heSo, rules, kim, cfg, week });
+  // rows chi giu nguoi co cong hoac co thuong rieng (so nguoi khong doi so voi truoc); he so cua moi nguoi nam o heSoStt
+  const heSoStt = {}; ketQua.rows.forEach(r => { heSoStt[r.stt] = r.heSo; });
+  ketQua.rows = ketQua.rows.filter(r => congTheoStt[r.stt] || coThuong.has(r.stt));
   // Danh sach kim rieng cua dung tuan nay, kem Kim_ID de FE go duoc (nut "Go" trong man hinh Luong).
   // Loai bo khoan da Go (Active=false) khoi danh sach hien thi - khong thi FE van hien khoan da go nhu dang con.
   const kimTuan = kim.filter(k => k.Week_Sheet === week && k.Active !== false).map(k => Object.assign({ Kim_ID: k._id }, k));
@@ -48,7 +54,7 @@ async function xemLuongTuan(guildId, week) {
   // mau: chi so mau trong bang mau cua FE - 6 ma mac dinh dung dung thu tu cua chung (khop CSS co san .c-PLD..c-CTC),
   // ma tu them (ngoai 6 ma nay) dung Mau_Loai_<MA> da luu khi tao (xem themNhomPL trong caidat.js).
   const dsLoai = loaiDanhSach.map(ma => ({ ma, ten: cfg['Ten_Loai_' + ma] || ma, mau: mauCuaMa(ma, cfg) }));
-  return Object.assign({}, ketQua, { loai: loaiDanhSach, dsLoai, kim: kimTuan });
+  return Object.assign({}, ketQua, { loai: loaiDanhSach, dsLoai, kim: kimTuan, heSoStt });
 }
 
 /** Mau (chi so) dung de to nhom phan loai ben FE. 6 ma mac dinh: chi so = vi tri trong MA_LOAI_MAC_DINH (0..5).

@@ -37,6 +37,9 @@ async function xem(guildId, date) {
   const payrollInfo = (daChot && chot && chot.payroll) ? chot.payroll : await xemLuongTuan(guildId, week.sheet);
   const phatMap = (chot && chot.Da_Phat_STT) || {};
   const payrollByStt = {}; (payrollInfo.rows || []).forEach(r => { payrollByStt[r.stt] = r; });
+  // Nguoi chua co cong tuan nay khong co dong luong: tra ve so 0 day du, neu khong FE loi khi doc r.theoLoai
+  const dongTrong = (stt, ros) => ({ goc: 0, heSo: (payrollInfo.heSoStt || {})[stt] || Number(ros.He_So) || 1, theoLoai: (payrollInfo.loai || []).map(() => 0),
+    thuong: 0, bac: 0, quyDoi: 0, tong: 0, luong: 0, kimRieng: 0, tongKim: 0 });
   const rosterByStt = {}; roster.forEach(r => { rosterByStt[Number(r.STT)] = r; });
 
   // Hien tat ca thanh vien dang hoat dong (ke ca chua co cong nao tuan nay, vd vua them hang loat), cong them
@@ -45,7 +48,7 @@ async function xem(guildId, date) {
   const sttSet = new Set(Object.keys(bySTT).map(Number));
   roster.forEach(r => { if (r.Status !== 'LEFT') sttSet.add(Number(r.STT)); });
   const rowsOut = Array.from(sttSet).sort((a, b) => a - b).map(stt => {
-    const p = payrollByStt[stt] || {}, ros = rosterByStt[stt] || {};
+    const ros = rosterByStt[stt] || {}, p = payrollByStt[stt] || dongTrong(stt, ros);
     const ten = ros.Ingame_Canonical || ('STT ' + stt);
     // zalo: ten Zalo de FE tim kiem; zaloLinked: da nap/kich hoat bot Zalo (co Zalo_User_ID) hay chua, de FE loc.
     return Object.assign({ ten, zalo: ros.Zalo_Name || '', zaloLinked: !!ros.Zalo_User_ID }, p, { stt, cham: bySTT[stt] || Array(cot.length).fill(0), daPhat: !!phatMap[stt] });
@@ -95,7 +98,7 @@ async function xemThang(guildId, thang) {
       congTheoStt[r.stt] = (congTheoStt[r.stt] || 0) + (r.goc || 0);
       kimTheoStt[r.stt] = (kimTheoStt[r.stt] || 0) + (r.tongKim || 0);
     });
-    tuan.push({ start: w.start, end: w.end, co: list.length > 0, cong, nguoi: list.length, daChot, kim: theoDoiKim ? kim : 0, loi: false });
+    tuan.push({ start: w.start, end: w.end, co: list.length > 0, cong, nguoi: list.filter(r => r.goc > 0).length, daChot, kim: theoDoiKim ? kim : 0, loi: false });
   }
 
   const list = Object.keys(congTheoStt).map(Number).sort((a, b) => a - b)

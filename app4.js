@@ -45,7 +45,7 @@ function congThucHtml(x) {
 function tileGridHtml(nd) {
   return nd.length ? h`<div class="tilegrid">${nd.map(n => { const dn = n.items.filter(d => d.co).length, tt2 = n.items.length, dg = tt2 ? dn / tt2 * 360 : 0; return h`<div class="tile ${lop(n.loai)}" data-a="hdToggle" role="button" tabindex="0"><div class="tile-top"><div class="tile-ring" style="background:conic-gradient(var(--c) 0deg ${dg}deg, var(--cn) ${dg}deg 360deg)"><b>${dn}/${tt2}</b></div><div><div class="tile-name">${n.ten}</div><div class="tile-count">${tt2 ? Math.round(dn / tt2 * 100) : 0}% hoàn thành</div></div></div><div class="tile-detail">${n.items.map(d => h`<div class="td-row"><span>${tThu(d.thu)} · ${d.gio}</span><b style="color:${d.co ? 'var(--ok)' : 'var(--r)'}">${d.co ? '✓' : '✗'}</b></div>`)}</div></div>`; })}</div>` : h`<p class="sub">Tuần này bang chưa có hoạt động.</p>`;
 }
-const demThamGia = (x, ma) => { const k = x.loai.indexOf(ma); return k < 0 ? new Set() : new Set(x.rows.filter(r => +r.theoLoai[k] > 0).map(r => r.stt)); };
+const demThamGia = (x, ma) => { const k = x.loai.indexOf(ma); return k < 0 ? new Set() : new Set(x.rows.filter(r => +(r.theoLoai || [])[k] > 0).map(r => r.stt)); };
 const nhomChiaDeu = x => h`<fieldset class="nhomq"><legend>Chia đều theo loại hoạt động?</legend>${x.dsLoai.filter(q => q.ma !== 'BOSS').sort((a, b) => (b.ma === 'PLD') - (a.ma === 'PLD')).map(q => {
   const n = demThamGia(x, q.ma).size, rieng = !LOP.includes(q.ma);
   return h`<label class="${lop(q.ma)}" ${new Raw(rieng ? `style="${mauNhomRieng(q.mau)}"` : '')}><input type="radio" name="quy" value="${q.ma}" data-ten="${q.ten}"><b>${q.ten}</b><small>${q.ma === 'PLD' ? 'Boss, PLD, BHTA, Lục Đại · ' : ''}${n} người tham gia</small></label>`;
