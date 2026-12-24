@@ -103,7 +103,7 @@ async function xemCachTinh(q) {
     const info = (daChot && chot && chot.payroll) ? chot.payroll : await xemLuongTuan(q.guild, week.sheet);
     if (info.on) {
       tuan = info.theoLoai
-        ? { cach: 'THEO_LOAI', vao: info.vao, nhom: (info.loai || []).map((ma, i) => ({ ma, ten: ((info.dsLoai || []).find(d => d.ma === ma) || {}).ten || ma, cong: (info.congLoai || [])[i] || 0, gia: (info.gia || [])[i] || 0 })) }
+        ? { cach: 'THEO_LOAI', vao: info.vao, nhom: (info.loai || []).map((ma, i) => ({ ma, ten: ((info.dsLoai || []).find(d => d.ma === ma) || {}).ten || ma, kim: (info.quy || [])[i] || 0, cong: (info.congLoai || [])[i] || 0, gia: (info.gia || [])[i] || 0 })) }
         : { cach: 'TONG', conLai: (info.tong || {}).conLai || 0, tongCong: info.sumCong || 0, donGia: (info.tong || {}).donGia || 0 };
       const mau = (info.rows || []).slice().sort((a, b) => b.tong - a.tong)[0];
       if (mau) {
