@@ -98,9 +98,9 @@ function dsInfoPopup(x, v) {
   const ds = (x.kim || []).filter(k => k.Loai === v), tieu = { THU: 'Thu', CHI: 'Chi', RIENG: 'Thưởng' }[v];
   if (v === 'RIENG') {
     const nhom = {};
-    ds.forEach(k => { const key = k.Ma_Lenh || ('gc:' + (k.Ghi_Chu || '')); const n = nhom[key] = nhom[key] || { ghiChu: k.Ghi_Chu || '', soNguoi: 0, tong: 0 }; n.soNguoi++; n.tong += Number(k.So_Kim) || 0; });
+    ds.forEach(k => { const quy = k.Quy || 'CHUNG', key = quy !== 'CHUNG' ? 'q:' + quy : (k.Ma_Lenh || ('gc:' + (k.Ghi_Chu || ''))); const n = nhom[key] = nhom[key] || { quy, ghiChu: k.Ghi_Chu || '', soNguoi: 0, tong: 0 }; n.soNguoi++; n.tong += Number(k.So_Kim) || 0; });
     const rows = Object.values(nhom);
-    return tip(tieu, rows.length ? h`<div class="iplist">${rows.map(r => h`<div class="irow c-KHAC"><span class="ichip c-KHAC">${r.soNguoi} người</span><span class="isub">${r.ghiChu}</span><b class="thu">+${so(r.tong)} kim</b></div>`)}</div>` : h`<p class="none">Chưa có khoản nào.</p>`);
+    return tip(tieu, rows.length ? h`<div class="iplist">${rows.map(r => { const rieng = r.quy === 'CHUNG', cl = rieng ? 'c-KHAC' : lop(r.quy), nhan = rieng ? 'Riêng' : (tenL(r.quy) || r.quy); return h`<div class="irow ${cl}"><span class="ichip ${cl}">${nhan}</span><span class="isub">${r.soNguoi} người${r.ghiChu ? ' · ' + r.ghiChu : ''}</span><b class="thu">+${so(r.tong)} kim</b></div>`; })}</div>` : h`<p class="none">Chưa có khoản nào.</p>`);
   }
   return tip(tieu, ds.length ? h`<div class="iplist">${ds.map(k => { const quy = k.Quy || 'CHUNG', cl = lop(quy), nhan = quy === 'CHUNG' ? 'Riêng' : (tenL(quy) || quy); return h`<div class="irow ${cl}"><span class="ichip ${cl}">${nhan}</span><span class="isub">${k.Ghi_Chu || ''}</span><b class="${v === 'CHI' ? 'chi' : 'thu'}">${v === 'CHI' ? '-' : '+'}${so(k.So_Kim)} kim</b></div>`; })}</div>` : h`<p class="none">Chưa có khoản nào.</p>`);
 }
