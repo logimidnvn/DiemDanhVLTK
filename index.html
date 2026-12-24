@@ -31,7 +31,7 @@ dialog input,dialog select,dialog textarea{background:var(--bg)}
 textarea{padding:12px 14px;min-height:130px;resize:vertical;line-height:1.5}
 input[type=checkbox],input[type=radio]{width:26px;height:26px;min-height:0;margin:0;accent-color:var(--p);flex:none}
 input[type=range]{padding:0;min-height:36px;border:0;background:none;accent-color:var(--p)}
-label.f{display:flex;flex-direction:column;gap:6px;font-size:15px;font-weight:700}label.f>*{font-weight:400}
+label.f{display:flex;flex-direction:column;gap:6px;font-size:15px;font-weight:700;overflow:hidden}label.f>*{font-weight:400}label.f input[type=time]{max-width:100%}
 label.ck{display:flex;gap:12px;align-items:center;min-height:44px}
 .app{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
 .top{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 16px 0;padding-top:max(12px,env(safe-area-inset-top))}
@@ -270,9 +270,9 @@ dialog{width:min(520px,calc(100vw - 32px));padding:24px}dialog:has(.luoi){width:
 <dialog id="dlg" aria-label="Hộp thoại"></dialog>
 <div id="info" popover aria-label="Giải thích"></div>
 <div id="msg" role="status" aria-live="polite"></div>
-<script src="app4.js?v=20261224u"></script>
-<script src="app1.js?v=20261224u"></script>
-<script src="app2.js?v=20261224u"></script>
-<script src="app3.js?v=20261224u"></script>
+<script src="app4.js?v=20261224v"></script>
+<script src="app1.js?v=20261224v"></script>
+<script src="app2.js?v=20261224v"></script>
+<script src="app3.js?v=20261224v"></script>
 </body>
 </html>
