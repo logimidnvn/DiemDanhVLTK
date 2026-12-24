@@ -71,7 +71,7 @@ async function xemCaNhan(q) {
       formula = { kieu: 'TONG', congGoc: row.goc, heSo: row.heSo, quyDoi: row.quyDoi, thuong: row.thuong, tong: row.tong, donGia: data.tong.donGia, luong: row.luong };
     }
   }
-  const giaChips = data.theoLoai ? data.dsLoai.map((l, i) => ({ ma: l.ma, ten: l.ten, gia: Number(data.gia[i]) || 0 })) : [];
+  const giaChips = data.theoLoai ? data.dsLoai.map((l, i) => ({ ma: l.ma, ten: l.ten, gia: Number(data.gia[i]) || 0, tongCong: Number((data.congLoai || [])[i]) || 0 })) : [];
 
   return {
     ok: true, stt, ingame: r.Ingame_Canonical, zalo: r.Zalo_Name, bang: tenBang, roiBang: r.Status === 'LEFT',
