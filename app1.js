@@ -140,7 +140,7 @@ function vePersonal() {
   <div class="card"><div class="weekbar"><button type="button" data-a="tuanCaNhan" data-v="-1" aria-label="Tuần trước">${ic('trai', 18, 2.2)}</button><strong>Tuần ${ngan(x.week.start)} đến ${ngan(x.week.end)}</strong><button type="button" data-a="tuanCaNhan" data-v="1" aria-label="Tuần sau">${ic('phai', 18, 2.2)}</button></div>
   <div class="ring-row"><div class="ring" style="background:conic-gradient(var(--ok) 0deg ${deg0}deg, var(--l) ${deg0}deg 360deg)"><b>${td}/${tt}</b><span>tổng công</span></div><div class="ring-info"><span class="lbl">Tiến độ điểm danh tuần này</span><div class="weekpills">${nk.map(g => h`<div class="wp ${g.st} ${g.today ? 'today' : ''}" title="${tThu(g.t)}"></div>`)}</div></div></div>
   </div>
-  <div class="card"><h3 class="sub">Thống kê theo hoạt động</h3>${tileGridHtml(nd)}</div>
+  <div class="card"><h3 class="sub">Thống kê theo hoạt động</h3>${hdChipsGonHtml(nd)}</div>
   <div class="card"><h3 class="sub">Tổng nhận tuần này (tạm tính)</h3><div class="big-num">${so(x.tongKim)} <small>kim</small></div>
   <div class="meta-line sub">${x.heSo != null ? 'Hệ số ' + so(x.heSo) + ' · ' : ''}${x.congGoc} công</div>
   ${x.tongBang && h`<div class="paygrid mt10">
