@@ -51,7 +51,13 @@ function piTipCaNhan(v) {
   else if (k === 'thuong') return dsInfoPopup(x, 'RIENG');
   else if (k === 'conlai') { tieu = 'Còn lại'; than = h`<p>Còn lại = Thu − Chi.</p><p class="calc-eq">${so(t.thu)} − ${so(t.chi)} = <b style="color:var(--ok)">${so(t.conLai)} kim</b></p>`; }
   else if (k === 'giadc') { tieu = 'Kim 1 công quy đổi'; than = h`<p>Giá 1 công quy đổi = Còn lại / tổng công quy đổi của cả bang tuần này.</p><p class="calc-eq"><b style="color:var(--ok)">${so((x.formula || {}).donGia || 0, 2)} kim/công</b></p>`; }
-  else { const g = (x.giaChips || []).find(g => g.ma === p[1]); tieu = 'Kim 1 công ' + (g ? g.ten : ''); than = g && g.gia > 0 ? h`<p>Giá 1 công của nhóm này = (Thu − Chi riêng của nhóm) / tổng công cả bang đi nhóm này tuần này.</p><p class="calc-eq"><b style="color:var(--ok)">${so(g.gia, 4)} kim/công</b></p>` : h`<p>Nhóm này chưa có khoản thu/chi riêng nào, nên tạm tính 0 kim/công.</p>`; }
+  else {
+    const g = (x.giaChips || []).find(g => g.ma === p[1]), ma = g ? g.ma : p[1];
+    const thuN = (x.kim || []).filter(k => k.Loai === 'THU' && k.Quy === ma).reduce((a, k) => a + (Number(k.So_Kim) || 0), 0);
+    const chiN = (x.kim || []).filter(k => k.Loai === 'CHI' && k.Quy === ma).reduce((a, k) => a + (Number(k.So_Kim) || 0), 0);
+    tieu = 'Kim 1 công ' + (g ? g.ten : '');
+    than = g && g.tongCong > 0 ? h`<p>Kim 1 công của nhóm này = (Thu − Chi của nhóm) / Tổng công nhóm này tuần này, làm tròn 1 số lẻ (≥0,05 thì lên):</p><p class="calc-eq">${so(thuN)} − ${so(chiN)} = ${so(thuN - chiN)} kim</p><p class="calc-eq">${so(thuN - chiN)} / ${so(g.tongCong)} công = <b style="color:var(--ok)">${so(g.gia)} kim/công</b></p>` : h`<p>Nhóm này tuần này chưa có công, nên tạm tính 0 kim/công.</p>`;
+  }
   tip(tieu, than);
 }
 function luongChiTietCaNhanHtml(x) {
