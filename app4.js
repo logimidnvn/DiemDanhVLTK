@@ -32,7 +32,7 @@ function nhomTheoLoai(hd) { const nhom = {}; hd.forEach(d => { const k = d.loai 
 function luongChiTietTongHtml(x) {
   const f = x.formula;
   return h`<p class="sub" style="font-weight:700;margin:14px 0 8px">Kim 1 công quy đổi</p>
-  <div class="chips mt10" style="margin-bottom:10px"><span style="background:var(--cn);color:var(--ct);border-radius:999px;padding:4px 10px;font-size:12.5px;white-space:nowrap;display:inline-flex;align-items:center;gap:4px"><b>${so(f.donGia)} kim</b><button type="button" class="ibtn" data-a="piTip" data-v="giadc" aria-label="Vì sao">i</button></span></div>
+  <div style="display:flex;flex-wrap:wrap;gap:7px;margin-top:9px;margin-bottom:10px"><span style="background:var(--cn);color:var(--ct);border-radius:999px;padding:4px 10px;font-size:12.5px;white-space:nowrap;display:inline-flex;align-items:center;gap:4px"><b>${so(f.donGia)} kim</b><button type="button" class="ibtn" data-a="piTip" data-v="giadc" aria-label="Vì sao">i</button></span></div>
   <p class="sub" style="font-weight:700;margin:10px 0 2px">Lương chi tiết</p>
   <p class="sub" style="margin:0 0 8px">Hệ số: ${so(f.heSo)}</p>
   <div class="formula-box">
@@ -57,7 +57,7 @@ function piTipCaNhan(v) {
 function luongChiTietCaNhanHtml(x) {
   const f = x.formula;
   return h`${(x.giaChips || []).length ? h`<p class="sub" style="font-weight:700;margin:14px 0 8px">Kim 1 công theo loại hoạt động</p>
-  <div class="chips mt10" style="margin-bottom:10px">${x.giaChips.map(g => h`<span class="${lop(g.ma)}" style="background:var(--cn);color:var(--ct);border-radius:999px;padding:4px 10px;font-size:12.5px;white-space:nowrap">${g.ten} <b>${so(g.gia)}</b><button type="button" class="ibtn" data-a="piTip" data-v="gia|${g.ma}" aria-label="Vì sao">i</button></span>`)}</div>` : ''}
+  <div style="display:flex;flex-wrap:wrap;gap:7px;margin-top:9px;margin-bottom:10px">${x.giaChips.map(g => h`<span class="${lop(g.ma)}" style="background:var(--cn);color:var(--ct);border-radius:999px;padding:4px 10px;font-size:12.5px;white-space:nowrap;display:inline-flex;align-items:center;gap:4px">${g.ten} <b>${so(g.gia)}</b><button type="button" class="ibtn" data-a="piTip" data-v="gia|${g.ma}" aria-label="Vì sao">i</button></span>`)}</div>` : ''}
   <p class="sub" style="font-weight:700;margin:10px 0 2px">Lương chi tiết</p>
   <p class="sub" style="margin:0 0 8px">Hệ số: ${so(f.heSo)}</p>
   <div class="formula-box">${f.dong.map(d => h`<div class="ln"><span>${d.ten}: ${d.bonusCong ? '(' + so(d.cong) + ' + ' + so(d.bonusCong) + ')' : so(d.cong)} công × ${so(d.gia)} × hệ số ${so(f.heSo)}</span><b style="color:${d.gia ? 'var(--i)' : 'var(--m)'}">${so(d.kim)}</b></div>`)}
