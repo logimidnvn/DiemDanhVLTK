@@ -304,7 +304,8 @@ async function veTV() {
 }
 async function vePhatLuong() { return noidungPhatLuong(); }
 async function noidungPhatLuong() {
-  const d = await goi('dsThanhVien', S.wpl ? { week: S.wpl } : {}); S.pl = d; S.plTick = S.plTick || {};
+  let week = S.wpl; if (!week) { const x0 = S.x && S.x.week ? S.x : await taiX(); week = x0.week.sheet; }
+  const d = await goi('dsThanhVien', { week }); S.pl = d; S.plTick = S.plTick || {};
   const all = d.list.filter(t => !t.roiBang && t.kim > 0), k = khoa(S.timPL || ''), loc = k ? all.filter(t => khoa(String(t.stt)).includes(k) || khoa(t.ingame).includes(k)) : all;
   const tick = stt => stt in S.plTick ? S.plTick[stt] : all.find(t => t.stt === stt).daPhat, chua = all.filter(t => !tick(t.stt)).length, soLuu = Object.keys(S.plTick).length;
   return [`Tuần ${d.week.slice(0, 2)}/${d.week.slice(2, 4)}: ${all.length - chua}/${all.length} đã phát`,
