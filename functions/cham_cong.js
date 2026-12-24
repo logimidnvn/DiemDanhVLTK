@@ -110,7 +110,8 @@ async function duyet(q, by) {
   await ref.update({ STT: stt, Status: 'OK', Match_Method: 'TAY_DUYET', Reviewed_By: by, Reviewed_At: new Date().toISOString() });
 
   if (q.hocAlias && d.Raw_Text) {
-    const aliasMoi = [tv.Aliases, d.Raw_Text].filter(String).join('|');
+    const cu = String(tv.Aliases || '').split('|').filter(Boolean), dong = String(d.Raw_Text).replace(/\|/g, '-');
+    const aliasMoi = (cu.some(a => logic.khoa(a) === logic.khoa(dong)) ? cu : cu.concat(dong)).join('|');
     await dbio.suaThanhVien(q.guild, stt, { Aliases: aliasMoi });
   }
   return { ok: true, status: 'OK', stt };
