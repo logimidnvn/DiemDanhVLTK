@@ -328,13 +328,13 @@ async function veBotZalo() {
   <div class="g2"><button class="seg ${chon ? '' : 'on'}" aria-pressed="${chon ? 'false' : 'true'}" data-a="bzMode" data-v="all">Tất cả đã nối (${noi.length})</button><button class="seg ${chon ? 'on' : ''}" aria-pressed="${chon ? 'true' : 'false'}" data-a="bzMode" data-v="chon">Chọn người</button></div>
   <button class="btn main big" data-a="guiNgay" ${soGui ? '' : 'disabled'}>Gửi ngay cho ${soGui} người</button>
   <p class="sub">Chỉ gửi được cho người đã nối Zalo. Gửi ngay không chờ lịch tự động.</p></section>
-  <div style="display:flex;justify-content:space-between;align-items:center;margin-top:16px"><h2 style="font-size:15px;margin:0">Danh sách thành viên</h2><button class="btn sm chu" data-a="bzGon">${S.bz.gon ? 'Mở rộng' : 'Thu gọn'}</button></div>
-  ${!S.bz.gon && h`<input id="timBZ" type="search" placeholder="Tìm STT, ingame, Zalo" aria-label="Tìm thành viên" value="${S.timBZ || ''}">
-  ${loc.length ? h`<div class="ds">${loc.map(t => h`<div class="row"><div><strong>${t.stt}. ${t.ingame || '(trống)'}</strong><span class="sub">${t.zalo || ''}</span>${!t.daKetNoiZalo && h`<span class="sub bad">Chưa nối Zalo</span>`}</div>${chon && t.daKetNoiZalo ? h`<label class="ck"><input type="checkbox" data-c="bzChon" value="${t.stt}" ${S.bz.chon[t.stt] ? 'checked' : ''} aria-label="Chọn ${t.ingame || 'STT ' + t.stt}"></label>` : !t.daKetNoiZalo ? h`<button class="btn sm nhat" data-a="chep" data-v="${t.ma}">Chép mã</button>` : ''}</div>`)}</div>` : h`<p class="none">Không có ai.</p>`}`}
   ${di('mauds', 'Mẫu tin nhắn', 'Tự đặt tên, thêm/sửa/xoá tuỳ ý')}
   <h2 style="font-size:15px;margin-top:16px">Lịch gửi tự động</h2>
   <div class="ds">${lich.map(l => h`<div class="row"><a href="#lichgui?${l.id}" style="flex:1;min-width:0"><div><strong>${l.ten}</strong><span class="sub ${l.active ? '' : 'bad'}">${l.thu.map(t => t === 8 ? 'CN' : 'T' + t).join(', ')} lúc ${l.gio}</span></div></a>${sw('tatLichGui', l.active, l.ten, l.id)}</div>`)}</div>
-  <button class="btn wide" data-a="themLichGui">+ Thêm lịch gửi</button>`, false, null];
+  <button class="btn wide" data-a="themLichGui">+ Thêm lịch gửi</button>
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-top:16px"><h2 style="font-size:15px;margin:0">Danh sách thành viên</h2><button class="btn sm chu" data-a="bzGon">${S.bz.gon ? 'Mở rộng' : 'Thu gọn'}</button></div>
+  ${!S.bz.gon && h`<input id="timBZ" type="search" placeholder="Tìm STT, ingame, Zalo" aria-label="Tìm thành viên" value="${S.timBZ || ''}">
+  ${loc.length ? h`<div class="ds">${loc.map(t => h`<div class="row"><div><strong>${t.stt}. ${t.ingame || '(trống)'}</strong><span class="sub">${t.zalo || ''}</span>${!t.daKetNoiZalo && h`<span class="sub bad">Chưa nối Zalo</span>`}</div>${chon && t.daKetNoiZalo ? h`<label class="ck"><input type="checkbox" data-c="bzChon" value="${t.stt}" ${S.bz.chon[t.stt] ? 'checked' : ''} aria-label="Chọn ${t.ingame || 'STT ' + t.stt}"></label>` : !t.daKetNoiZalo ? h`<button class="btn sm nhat" data-a="chep" data-v="${t.ma}">Chép mã</button>` : ''}</div>`)}</div>` : h`<p class="none">Không có ai.</p>`}`}`, false, null];
 }
 async function veLichGui() {
   const id = location.hash.split('?')[1], ds = (await goi('dsLichGui', {})).list, sua = ds.find(l => l.id === id);
