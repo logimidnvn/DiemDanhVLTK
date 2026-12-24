@@ -46,9 +46,9 @@ function luongChiTietTongHtml(x) {
 }
 function piTipCaNhan(v) {
   const x = S.ca, p = v.split('|'), k = p[0]; let tieu, than, t = x.tongBang || {};
-  if (k === 'thu') { tieu = 'Thu'; than = h`<p>Tổng các khoản thu quỹ của cả bang tuần này (nhiều người cùng chia).</p>`; }
-  else if (k === 'chi') { tieu = 'Chi'; than = h`<p>Tổng các khoản chi quỹ của cả bang tuần này.</p>`; }
-  else if (k === 'thuong') { tieu = 'Thưởng'; than = h`<p>Tổng các khoản thưởng kim riêng admin đã duyệt cho cả bang tuần này.</p>`; }
+  if (k === 'thu') return dsInfoPopup(x, 'THU');
+  else if (k === 'chi') return dsInfoPopup(x, 'CHI');
+  else if (k === 'thuong') return dsInfoPopup(x, 'RIENG');
   else if (k === 'conlai') { tieu = 'Còn lại'; than = h`<p>Còn lại = Thu − Chi.</p><p class="calc-eq">${so(t.thu)} − ${so(t.chi)} = <b style="color:var(--ok)">${so(t.conLai)} kim</b></p>`; }
   else if (k === 'giadc') { tieu = 'Kim 1 công quy đổi'; than = h`<p>Giá 1 công quy đổi = Còn lại / tổng công quy đổi của cả bang tuần này.</p><p class="calc-eq"><b style="color:var(--ok)">${so((x.formula || {}).donGia || 0, 2)} kim/công</b></p>`; }
   else { const g = (x.giaChips || []).find(g => g.ma === p[1]); tieu = 'Kim 1 công ' + (g ? g.ten : ''); than = g && g.gia > 0 ? h`<p>Giá 1 công của nhóm này = (Thu − Chi riêng của nhóm) / tổng công cả bang đi nhóm này tuần này.</p><p class="calc-eq"><b style="color:var(--ok)">${so(g.gia, 4)} kim/công</b></p>` : h`<p>Nhóm này chưa có khoản thu/chi riêng nào, nên tạm tính 0 kim/công.</p>`; }
