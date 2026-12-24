@@ -65,12 +65,12 @@ async function veLuong() {
     const cv = S.locCV || 'co', z = S.locZalo || 'all';
     const demCv = v => x.rows.filter(r => { const c = +r.goc || +r.tongKim; return v === 'all' || (v === 'co' ? c : !c); }).length;
     const demZ = v => x.rows.filter(r => v === 'all' || (v === 'co' ? r.zaloLinked : !r.zaloLinked)).length;
-    const chip = (f, v, ten, dem) => h`<button class="chip ${(f === 'cv' ? cv : z) === v ? 'on' : ''}" aria-pressed="${(f === 'cv' ? cv : z) === v ? 'true' : 'false'}" data-a="locBo" data-f="${f}" data-v="${v}">${ten}<span class="n">${dem}</span></button>`;
+    const chip = (f, v, ten, dem) => h`<button class="lchip ${(f === 'cv' ? cv : z) === v ? 'on' : ''}" aria-pressed="${(f === 'cv' ? cv : z) === v ? 'true' : 'false'}" data-a="locBo" data-f="${f}" data-v="${v}">${ten}<span class="n">${dem}</span></button>`;
     return h`<div class="timo-wrap">
     <label class="timo"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.500 15.500l5 5"/></svg><input id="timL" type="search" placeholder="Nhập tên ingame/zalo/stt" aria-label="Tìm theo tên ingame, tên zalo hoặc số thứ tự" autocomplete="off" value="${S.timL || ''}"><button type="button" class="xoa" data-a="xoaTimL" aria-label="Xoá tìm kiếm">✕</button></label>
     ${!locLKOn && h`<div class="chips" role="group" aria-label="Lọc theo tình trạng">
       ${chip('cv', 'all', 'Tất cả', x.rows.length)}${chip('cv', 'co', 'Đã chấm công', demCv('co'))}${chip('cv', 'khong', 'Chưa công', demCv('khong'))}
-      <span class="chip-sep"></span>
+      <span class="lchip-sep"></span>
       ${chip('z', 'all', 'Tất cả', x.rows.length)}${chip('z', 'co', 'Đã nối Zalo', demZ('co'))}${chip('z', 'chua', 'Chưa nối Zalo', demZ('chua'))}
     </div>`}
     <p class="sub" id="demL" role="status" hidden></p>
@@ -86,8 +86,8 @@ async function veLuong() {
       return (cv === 'all' || (cv === 'co' ? coCong : !coCong)) && (z === 'all' || (z === 'co' ? r.zaloLinked : !r.zaloLinked));
     });
     const than = kl === 'bang' ? bangRong() : (dsHien.length ? h`<div class="ds hai" id="kcong">${dsHien.map(r => { const chuaCoR = !locLKOn && !(+r.goc || +r.tongKim); return chuaCoR
-      ? h`<button class="nguoi" data-a="nguoi" data-v="${r.stt}" data-n="${r.ten}" data-z="${r.zalo || ''}" data-cong="0" data-zalo="${r.zaloLinked ? 1 : 0}"><span><span class="tnn">${r.stt}. ${r.ten}</span></span></button>`
-      : h`<button class="nguoi" data-a="nguoi" data-v="${r.stt}" data-n="${r.ten}" data-z="${r.zalo || ''}" data-cong="1" data-zalo="${r.zaloLinked ? 1 : 0}"><span><span class="tnn">${r.stt}. ${r.ten}</span><b>${on ? so(r.tongKim) : so(r.goc)} <small>${on ? 'kim' : 'công'}</small></b></span><span class="sub">${so(r.goc)} công${ql && +r.bac ? ', thưởng ' + so(r.bac) : ''}${ql ? ', hệ số ' + so(r.heSo) : ''}${on && r.daPhat ? ', đã phát' : ''}</span>${demMau(x, r)}</button>`; })}</div>`
+      ? h`<button class="nguoi" data-a="nguoi" data-v="${r.stt}" data-n="${r.ten}" data-z="${r.zalo || ''}" data-cong="0" data-zalo="${r.zaloLinked ? 1 : 0}"><span><span class="tnn">${r.stt}. ${r.ten}</span>${r.zalo && h`<span class="sub">Zalo: ${r.zalo}</span>`}</span></button>`
+      : h`<button class="nguoi" data-a="nguoi" data-v="${r.stt}" data-n="${r.ten}" data-z="${r.zalo || ''}" data-cong="1" data-zalo="${r.zaloLinked ? 1 : 0}"><span><span class="tnn">${r.stt}. ${r.ten}</span><b>${on ? so(r.tongKim) : so(r.goc)} <small>${on ? 'kim' : 'công'}</small></b></span><span class="sub">${r.zalo ? 'Zalo: ' + r.zalo + ' · ' : ''}${so(r.goc)} công${ql && +r.bac ? ', thưởng ' + so(r.bac) : ''}${ql ? ', hệ số ' + so(r.heSo) : ''}${on && r.daPhat ? ', đã phát' : ''}</span>${demMau(x, r)}</button>`; })}</div>`
       : h`<p class="none">Không có ai khớp bộ lọc hiện tại.</p>`);
     return h`<div class="list-head"><h3>${kl === 'bang' ? x.rows.length : dsHien.length} người</h3><button type="button" class="thugon ${S.dsGon ? 'dong' : ''}" data-a="dsThuGon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg><span class="tlabel">${S.dsGon ? 'Mở rộng' : 'Thu gọn'}</span></button></div>
     <div class="list-body ${S.dsGon ? 'dong' : ''}" id="dsBody">${than}</div>`;
