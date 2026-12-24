@@ -281,6 +281,8 @@ const A = {
   loc: v => { S.loc = v; ve(); },
   locBo: (v, d) => { if (d.f === 'cv') S.locCV = v; else S.locZalo = v; ve(); },
   xoaTimL: () => { S.timL = ''; const i = $('#timL'); if (i) i.value = ''; locLuong(); i && i.focus(); },
+  xoaTimTh: () => { const i = $('#timTh'); if (!i) return; i.value = ''; locThuong(''); i.focus(); },
+  kebabKim: (v, d, b) => { const row = b.closest('.row2'); if (!row) return; const mo = !row.classList.contains('mo'); document.querySelectorAll('.row2.mo').forEach(r => r !== row && r.classList.remove('mo')); row.classList.toggle('mo', mo); },
   dsThuGon: (v, d, b) => { const body = $('#dsBody'); if (!body) return; S.dsGon = !S.dsGon; body.classList.toggle('dong', S.dsGon); b.classList.toggle('dong', S.dsGon); const t = b.querySelector('.tlabel'); if (t) t.textContent = S.dsGon ? 'Mở rộng' : 'Thu gọn'; },
   doiTuan: async () => { const w = S.x && S.x.week ? S.x : await taiX(), r = await hoi('Chọn tuần phát lương', o('d', 'Một ngày bất kỳ trong tuần', S.ngay, 'type="date" required'), 'Xem'); if (r) { const x = await goi('xem', { date: r.d }); if (!x.coSheet) return bao('Tuần này chưa có bảng công'); S.wtv = x.week.sheet; ve(); } },
   chepMa: () => { const l = S.tv.list.filter(t => !t.roiBang && (ART || !t.daKetNoiZalo) && t.ma); return l.length ? chep(l.map(t => t.stt + '. ' + t.ingame + ': ' + t.ma).join('\n') + (ART ? '' : '\n\nMở Zalo Bot của bang, gửi đúng mã của mình để nhận tin công và lương.')) : bao('Ai cũng đã nối Zalo'); },
