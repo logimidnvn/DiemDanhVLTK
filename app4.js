@@ -1,4 +1,5 @@
 'use strict';
+const batJs = v => v === true || String(v).toUpperCase() === 'TRUE';
 const CHAO_CN = [
 "Chào đại hiệp {ten}, đấm bóp xong cho vợ chưa mà giờ mới vào điểm danh? 😄",
 "{ten} ơi, massage cho vợ xong thì nhớ xin phép tối nay đi hoạt động nha!",
