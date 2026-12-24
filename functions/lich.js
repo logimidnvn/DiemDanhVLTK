@@ -81,4 +81,13 @@ async function suaLich(q) {
   return { ok: true };
 }
 
-module.exports = { themLich, suaLich, gopLichCu };
+/** Xoa han 1 hoat dong khoi lich (khong dung toi cham_cong, nen cong da cham cac ngay truoc KHONG mat). q: { guild, eventId } */
+async function xoaLich(q) {
+  const ref = dbio.db().collection('guilds').doc(q.guild).collection('lich_hoat_dong').doc(String(q.eventId));
+  const snap = await ref.get();
+  if (!snap.exists) throw new Error('Không tìm thấy hoạt động này');
+  await ref.delete();
+  return { ok: true };
+}
+
+module.exports = { themLich, suaLich, gopLichCu, xoaLich };

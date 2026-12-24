@@ -14,7 +14,7 @@ const trangchu = require('./trangchu');
 const caidat = require('./caidat');
 const { xoaLichVaCong } = require('./xoa_du_lieu');
 const zalo = require('./zalo');
-const { themLich, suaLich, gopLichCu } = require('./lich');
+const { themLich, suaLich, gopLichCu, xoaLich } = require('./lich');
 const { themKim, tatKim, suaKim, themThuong } = require('./thu_chi');
 const thongbao = require('./thongbao');
 const lichGui = require('./lichgui');
@@ -91,6 +91,7 @@ const HANH_DONG = {
   themLich: { quyen: 'themLich', goi: (u, q) => themLich(q) },
   suaLich: { quyen: 'suaLich', goi: (u, q) => suaLich(q) },
   gopLichCu: { quyen: 'gopLichCu', goi: (u, q) => gopLichCu(q) },
+  xoaLich: { quyen: 'xoaLich', goi: (u, q) => xoaLich(q) },
 
   themKim: { quyen: 'themKim', goi: (u, q) => themKim(q, u.ten || u.id) },
   tatKim: { quyen: 'tatKim', goi: (u, q) => tatKim(q) },
