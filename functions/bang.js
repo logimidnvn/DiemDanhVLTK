@@ -1,4 +1,4 @@
-// Quan ly bang hoi (guild): tao moi, sua, liet ke. Doc 'guilds/{id}' la metadata cua 1 bang.
+// Quan ly bang hoi (guild): tao moi, sua, xoa, liet ke. Doc 'guilds/{id}' la metadata cua 1 bang.
 'use strict';
 const dbio = require('./db');
 const logic = require('./logic_thuan');
