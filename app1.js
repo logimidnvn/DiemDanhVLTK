@@ -138,8 +138,9 @@ function vePersonal() {
   <div class="card"><div class="weekbar"><button type="button" data-a="tuanCaNhan" data-v="-1" aria-label="Tuần trước">${ic('trai', 18, 2.2)}</button><strong>Tuần ${ngan(x.week.start)} đến ${ngan(x.week.end)}</strong><button type="button" data-a="tuanCaNhan" data-v="1" aria-label="Tuần sau">${ic('phai', 18, 2.2)}</button></div>
   <div class="ring-row"><div class="ring" style="background:conic-gradient(var(--ok) 0deg ${deg0}deg, var(--l) ${deg0}deg 360deg)"><b>${td}/${tt}</b><span>tổng công</span></div><div class="ring-info"><span class="lbl">Tiến độ điểm danh tuần này</span><div class="weekpills">${nk.map(g => h`<div class="wp ${g.st} ${g.today ? 'today' : ''}" title="${tThu(g.t)}"></div>`)}</div></div></div>
   </div>
-  <div class="card"><h3 class="sub">Lương tuần này (tạm tính)</h3><div class="big-num">${so(x.luong)} <small>kim</small></div>
+  <div class="card"><h3 class="sub">Tổng nhận tuần này (tạm tính)</h3><div class="big-num">${so(x.tongKim)} <small>kim</small></div>
   <div class="meta-line sub">${x.heSo != null ? 'Hệ số ' + so(x.heSo) + ' · ' : ''}${x.congGoc} công</div>
+  ${!!x.kimRieng && h`<div class="formula-box" style="margin-top:2px"><div class="ln"><span>Lương</span><b>${so(x.luong)} kim</b></div><div class="ln"><span>Thưởng kim</span><b>${so(x.kimRieng)} kim</b></div></div>`}
   ${congThucHtml(x)}
   </div>
   <div class="card"><h3 class="sub">Thống kê theo hoạt động</h3>${tileGridHtml(nd)}
