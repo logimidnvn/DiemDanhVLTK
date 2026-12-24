@@ -136,7 +136,25 @@ dialog form,.tam{display:flex;flex-direction:column;gap:14px}.tam>header{display
 .canh{background:var(--t);border:2px solid #e2a400;border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:10px}.canh>div>strong{display:block;font-size:17px;line-height:1.35;overflow-wrap:anywhere}.the{padding:4px 10px;border-radius:10px;background:var(--bg);color:var(--m);font-size:13px;font-weight:600;white-space:nowrap}
 .demm{display:grid;gap:5px;margin-top:8px}.demm span{display:flex;align-items:baseline;justify-content:center;gap:4px;padding:4px 0;border-radius:9px;background:var(--cn);color:var(--ct);font-size:13px;font-weight:600}.demm .k{background:var(--bg);color:var(--m)}.demm b{font-size:15px;font-weight:800}
 .nguoi small{font-size:14px;font-weight:600;color:var(--m)}mark{background:#ffe08a;color:#131a33;border-radius:4px}
-.timo{position:relative;display:block}.timo svg{position:absolute;left:14px;top:14px;color:var(--m);pointer-events:none}.timo input{padding-left:46px;border-radius:16px;appearance:none;-webkit-appearance:none}
+.timo{position:relative;display:block}.timo svg{position:absolute;left:14px;top:14px;color:var(--m);pointer-events:none}.timo input{padding-left:46px;padding-right:34px;border-radius:16px;appearance:none;-webkit-appearance:none}
+.timo input::-webkit-search-cancel-button{display:none}
+.timo .xoa{position:absolute;right:10px;top:0;bottom:0;margin:auto;width:22px;height:22px;border-radius:0;border:0;background:transparent;color:var(--m);display:none;align-items:center;justify-content:center;cursor:pointer;font-size:16px;line-height:1;padding:0}
+.timo input:not(:placeholder-shown) ~ .xoa{display:flex}
+.timo-wrap{position:sticky;top:0;z-index:6;background:var(--bg);padding:10px 0 8px;margin:0 -16px;padding-left:16px;padding-right:16px}
+.chips{display:flex;gap:7px;flex-wrap:nowrap;overflow-x:auto;margin-top:9px;padding-bottom:1px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1px solid var(--l);background:var(--t);color:var(--m);font-size:13px;font-weight:600;padding:7px 12px;border-radius:14px;cursor:pointer;white-space:nowrap;display:flex;align-items:center;gap:5px}
+.chip.on{background:var(--p);border-color:var(--p);color:var(--pt)}
+.chip .n{font-size:11px;font-weight:800;padding:0 6px;border-radius:9px;background:var(--bg);color:var(--m)}
+.chip.on .n{background:rgba(255,255,255,.25);color:var(--pt)}
+.chip-sep{width:1px;background:var(--l);margin:2px 2px;flex:none}
+.list-head{display:flex;justify-content:space-between;align-items:center;margin-top:2px}
+.list-head h3{font-size:13px;color:var(--m);font-weight:700}
+.thugon{border:0;background:var(--ps);color:var(--p);font-size:13px;font-weight:700;padding:6px 12px;border-radius:12px;display:flex;align-items:center;gap:4px;cursor:pointer}
+.thugon svg{transition:transform .2s}
+.thugon.dong svg{transform:rotate(-90deg)}
+.list-body{overflow:hidden;transition:max-height .25s ease}
+.list-body.dong{max-height:0!important}
 .vt{border:0;margin:0;padding:0}.vt legend{padding:0;margin-bottom:8px;font-size:15px;font-weight:700}.vt>div,.muc{display:flex;flex-wrap:wrap;gap:8px}.vt label,.vt button{position:relative;display:flex;align-items:center;gap:5px;min-height:46px;padding:0 16px;border:2px solid var(--l);border-radius:23px;font-size:15px;font-weight:700;cursor:pointer;background:var(--t)}.vt small{font-size:13px;color:var(--m)}.vt button{border:2px dashed var(--b);color:var(--p)}.vt label:has(:checked){border-color:var(--p);background:var(--ps);color:var(--p)}.vt label:focus-within{outline:3px solid #e39a2d}.vt input{position:absolute;opacity:0;width:1px;height:1px;min-height:0}
 .vtm{background:var(--bg);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:10px}dialog .vtm input{background:var(--t)}
 .bong{white-space:pre-line;overflow-wrap:anywhere;background:var(--t);border-radius:4px 18px 18px 18px;padding:16px;max-width:330px}
@@ -196,9 +214,9 @@ dialog{width:min(520px,calc(100vw - 32px));padding:24px}dialog:has(.luoi){width:
 <div id="app"></div>
 <dialog id="dlg" aria-label="Hộp thoại"></dialog>
 <div id="msg" role="status" aria-live="polite"></div>
-<script src="app4.js?v=20261224b"></script>
-<script src="app1.js?v=20261224b"></script>
-<script src="app2.js?v=20261224b"></script>
-<script src="app3.js?v=20261224b"></script>
+<script src="app4.js?v=20261224c"></script>
+<script src="app1.js?v=20261224c"></script>
+<script src="app2.js?v=20261224c"></script>
+<script src="app3.js?v=20261224c"></script>
 </body>
 </html>
