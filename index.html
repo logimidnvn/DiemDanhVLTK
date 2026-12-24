@@ -87,7 +87,20 @@ input.an{position:absolute;opacity:0;width:1px;height:1px;min-height:0}label.btn
 .sbw{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .fs15{font-size:15px}
 .mt12{margin-top:12px}
-.ibtn{width:16px;height:16px;border-radius:50%;border:1.5px solid rgba(255,255,255,.7);background:0;color:#fff;font-size:11px;font-weight:800;font-style:italic;line-height:1;display:inline-flex;align-items:center;justify-content:center;margin-left:5px;padding:0;cursor:pointer;vertical-align:middle}
+.mt14{margin-top:14px}
+.tac{text-align:center}
+.pt12{padding-top:12px}
+.mtm6{margin-top:-6px}
+.g6n{display:flex;gap:6px;flex:none}
+.mt10{margin-top:10px}
+.ibtn{width:16px;height:16px;border-radius:50%;border:1.5px solid var(--b);background:0;color:var(--m);font-size:11px;font-weight:800;font-style:italic;line-height:1;display:inline-flex;align-items:center;justify-content:center;margin-left:5px;padding:0;cursor:pointer;vertical-align:middle}
+.pg-main .ibtn{border-color:rgba(255,255,255,.7);color:#fff}
+#info[popover]{border:0;border-radius:22px;padding:20px;width:min(380px,calc(100vw - 48px));max-height:80vh;overflow:auto;background:var(--t);color:var(--i)}
+#info[popover]::backdrop{background:var(--bong)}
+#info header{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:10px}
+#info header h3{margin:0;font-size:18px;font-weight:800}
+#info p{margin:0 0 10px;font-size:14.5px;line-height:1.45}
+#info p:last-child{margin-bottom:0}
 .pg-main .pg-label{color:rgba(255,255,255,.8)}
 .pg-main .pg-unit{color:rgba(255,255,255,.75)}
 .pg-val.ok{color:var(--ok)}
@@ -240,6 +253,7 @@ dialog{width:min(520px,calc(100vw - 32px));padding:24px}dialog:has(.luoi){width:
 <body>
 <div id="app"></div>
 <dialog id="dlg" aria-label="Hộp thoại"></dialog>
+<div id="info" popover aria-label="Giải thích"></div>
 <div id="msg" role="status" aria-live="polite"></div>
 <script src="app4.js?v=20261224l"></script>
 <script src="app1.js?v=20261224l"></script>
