@@ -71,8 +71,15 @@ function luongChiTietCaNhanHtml(x) {
   <div class="ln" style="margin-top:4px;border-top:1px solid var(--l);padding-top:6px"><span>Tổng nhận (đã làm tròn)</span><b>${so(x.tongKim)} kim</b></div>
   </div>`;
 }
-function tileGridHtml(nd) {
-  return nd.length ? h`<div class="tilegrid">${nd.map(n => { const dn = n.items.filter(d => d.co).length, tt2 = n.items.length, dg = tt2 ? dn / tt2 * 360 : 0; return h`<div class="tile ${lop(n.loai)}" data-a="hdToggle" role="button" tabindex="0"><div class="tile-top"><div class="tile-ring" style="background:conic-gradient(var(--c) 0deg ${dg}deg, var(--cn) ${dg}deg 360deg)"></div><div><div class="tile-name">${n.ten}</div><div class="tile-frac">${dn}/${tt2}</div></div></div><div class="tile-detail">${n.items.map(d => h`<div class="td-row"><span>${tThu(d.thu)} · ${d.gio}</span><b style="color:${d.co ? 'var(--ok)' : 'var(--r)'}">${d.co ? '✓' : '✗'}</b></div>`)}</div></div>`; })}</div>` : h`<p class="sub">Tuần này bang chưa có hoạt động.</p>`;
+function hdChipsGonHtml(nd) {
+  if (!nd.length) return h`<p class="sub">Tuần này bang chưa có hoạt động.</p>`;
+  return h`<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:2px">${nd.map(n => { const dn = n.items.filter(d => d.co).length, tt2 = n.items.length; return h`<span class="${lop(n.loai)}" role="button" tabindex="0" data-a="hdInfo" data-v="${n.loai}" style="background:var(--cn);color:var(--ct);border-radius:999px;padding:6px 8px 6px 12px;font-size:13px;font-weight:700;white-space:nowrap;display:inline-flex;align-items:center;gap:4px;cursor:pointer">${n.ten} <b>${dn}/${tt2}</b>${ic('phai', 14, 2.6)}</span>`; })}</div>
+  <p class="sub" style="font-size:12px;margin:8px 0 0">Bấm vào ${ic('phai', 13, 2.6)} để kiểm tra chi tiết công</p>`;
+}
+function hdInfoPopup(ma) {
+  const nd = nhomTheoLoai((S.ca || {}).hoatDong || []), n = nd.find(x => x.loai === ma);
+  if (!n) return;
+  tip(n.ten, h`<div class="iplist">${n.items.map(d => h`<div class="irow ${lop(ma)}"><span class="ichip ${lop(ma)}">${tThu(d.thu)}</span><span class="isub">${d.gio}</span><b style="color:${d.co ? 'var(--ok)' : 'var(--r)'}">${d.co ? '✓ Có đi' : '✗ Vắng'}</b></div>`)}</div>`);
 }
 const demThamGia = (x, ma) => { const k = x.loai.indexOf(ma); return k < 0 ? new Set() : new Set(x.rows.filter(r => +(r.theoLoai || [])[k] > 0).map(r => r.stt)); };
 const nhomChiaDeu = x => h`<fieldset class="nhomq"><legend>Chia đều theo loại hoạt động?</legend>${x.dsLoai.filter(q => q.ma !== 'BOSS').sort((a, b) => (b.ma === 'PLD') - (a.ma === 'PLD')).map(q => {
