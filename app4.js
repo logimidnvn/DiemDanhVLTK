@@ -54,14 +54,14 @@ function dsInfoPopup(x, v) {
     const rows = x.loai.map((ma, i) => ({ ma, n: +x.congLoai[i] || 0 })).filter(r => r.n > 0).sort((a, b) => b.n - a.n);
     return tip('Tổng công', rows.length ? h`<div class="iplist">${rows.map(r => h`<div class="irow ${lop(r.ma)}"><span class="ichip ${lop(r.ma)}">${tenL(r.ma)}</span><span class="isub"></span><b>${so(r.n)} công</b></div>`)}</div>` : h`<p class="none">Chưa có công.</p>`);
   }
-  const ds = (x.kim || []).filter(k => k.Loai === v), tieu = { THU: 'Thu', CHI: 'Chi', RIENG: 'Thưởng' }[v], sua = !x.daChot;
+  const ds = (x.kim || []).filter(k => k.Loai === v), tieu = { THU: 'Thu', CHI: 'Chi', RIENG: 'Thưởng' }[v];
   if (v === 'RIENG') {
     const nhom = {};
-    ds.forEach(k => { const key = k.Ma_Lenh || ('gc:' + (k.Ghi_Chu || '')); const n = nhom[key] = nhom[key] || { ghiChu: k.Ghi_Chu || '', soNguoi: 0, tong: 0, ids: [] }; n.soNguoi++; n.tong += Number(k.So_Kim) || 0; n.ids.push(k.Kim_ID); });
+    ds.forEach(k => { const key = k.Ma_Lenh || ('gc:' + (k.Ghi_Chu || '')); const n = nhom[key] = nhom[key] || { ghiChu: k.Ghi_Chu || '', soNguoi: 0, tong: 0 }; n.soNguoi++; n.tong += Number(k.So_Kim) || 0; });
     const rows = Object.values(nhom);
-    return tip(tieu, rows.length ? h`<div class="iplist">${rows.map(r => h`<div class="irow c-KHAC"><span class="ichip c-KHAC">${r.soNguoi} người</span><span class="isub">${r.ghiChu || 'Không ghi lý do'}</span><b class="thu">+${so(r.tong)} kim</b>${sua && h`<button class="btn sm" style="color:var(--r)" data-a="xoaThuongNhom" data-v="${r.ids.join(',')}" data-songuoi="${r.soNguoi}">Xoá</button>`}</div>`)}</div>` : h`<p class="none">Chưa có khoản nào.</p>`);
+    return tip(tieu, rows.length ? h`<div class="iplist">${rows.map(r => h`<div class="irow c-KHAC"><span class="ichip c-KHAC">${r.soNguoi} người</span><span class="isub">${r.ghiChu || 'Không ghi lý do'}</span><b class="thu">+${so(r.tong)} kim</b></div>`)}</div>` : h`<p class="none">Chưa có khoản nào.</p>`);
   }
-  return tip(tieu, ds.length ? h`<div class="iplist">${ds.map(k => { const quy = k.Quy || 'CHUNG', cl = lop(quy), nhan = quy === 'CHUNG' ? 'Riêng' : (tenL(quy) || quy); return h`<div class="irow ${cl}"><span class="ichip ${cl}">${nhan}</span><span class="isub">${k.Ghi_Chu || 'Không ghi nội dung'}</span><b class="${v === 'CHI' ? 'chi' : 'thu'}">${v === 'CHI' ? '-' : '+'}${so(k.So_Kim)} kim</b>${sua && h`<button class="btn sm" style="color:var(--r)" data-a="xoaKimPopup" data-v="${k.Kim_ID}" data-cat="${v}">Xoá</button>`}</div>`; })}</div>` : h`<p class="none">Chưa có khoản nào.</p>`);
+  return tip(tieu, ds.length ? h`<div class="iplist">${ds.map(k => { const quy = k.Quy || 'CHUNG', cl = lop(quy), nhan = quy === 'CHUNG' ? 'Riêng' : (tenL(quy) || quy); return h`<div class="irow ${cl}"><span class="ichip ${cl}">${nhan}</span><span class="isub">${k.Ghi_Chu || 'Không ghi nội dung'}</span><b class="${v === 'CHI' ? 'chi' : 'thu'}">${v === 'CHI' ? '-' : '+'}${so(k.So_Kim)} kim</b></div>`; })}</div>` : h`<p class="none">Chưa có khoản nào.</p>`);
 }
 const pgI = (lb, v, ma, cls, unit) => h`<div class="pg-cell" data-a="dsInfo" data-v="${ma}"><span class="pg-label">${lb}${ic('phai', 15, 2.6)}</span><b class="pg-val ${cls || ''}">${so(v)}</b>${unit ? h`<span class="pg-unit">${unit}</span>` : ''}</div>`;
 
@@ -75,13 +75,13 @@ const tuanTick = r => THU_TUAN.filter(t => r['t' + t]);
 async function xoaLichCongDo() {
   const dem = await goi('xoaLichVaCong', { xemTruoc: true });
   const d = (dem.ketQua || [])[0] || { daXoa: {} }, dx = d.daXoa || {};
-  const tong = (dx.lich_hoat_dong || 0) + (dx.cham_cong || 0) + (dx.tuan_chot || 0);
-  if (!tong) { bao('Bang này chưa có dữ liệu lịch/chấm công để xoá'); return; }
-  const r = await hoi('Xoá lịch hoạt động và chấm công của ' + tenBang() + '?', h`<p class="bad">Sẽ xoá ${dx.lich_hoat_dong || 0} lịch hoạt động, ${dx.cham_cong || 0} lượt chấm công, ${dx.tuan_chot || 0} tuần đã chốt. Có sao lưu trước khi xoá nhưng không xem/khôi phục lại được qua app. Không hoàn tác được.</p>${o('xacNhan', 'Gõ chính xác XOA để xác nhận', '', 'required autocomplete="off"')}`, 'Xoá vĩnh viễn', 'red');
+  const tong = (dx.lich_hoat_dong || 0) + (dx.cham_cong || 0) + (dx.tuan_chot || 0) + (dx.kim || 0);
+  if (!tong) { bao('Bang này chưa có dữ liệu để xoá'); return; }
+  const r = await hoi('Xoá lịch hoạt động, chấm công và thu/chi/thưởng của ' + tenBang() + '?', h`<p class="bad">Sẽ xoá ${dx.lich_hoat_dong || 0} lịch hoạt động, ${dx.cham_cong || 0} lượt chấm công, ${dx.kim || 0} khoản thu/chi/thưởng, ${dx.tuan_chot || 0} tuần đã chốt. Có sao lưu trước khi xoá nhưng không xem/khôi phục lại được qua app. Không hoàn tác được.</p>${o('xacNhan', 'Gõ chính xác XOA để xác nhận', '', 'required autocomplete="off"')}`, 'Xoá vĩnh viễn', 'red');
   if (!r) return;
   if (r.xacNhan.trim() !== 'XOA') { bao('Chưa gõ đúng XOA, chưa xoá gì'); return; }
   await goi('xoaLichVaCong', { xacNhan: 'XOA' });
-  bao('Đã xoá dữ liệu lịch/chấm công của ' + tenBang()); S.x = null; ve();
+  bao('Đã xoá dữ liệu của ' + tenBang()); S.x = null; ve();
 }
 
 async function xoaLichHangDo(v, d) {
@@ -92,15 +92,4 @@ async function xoaCongNguoiDo(v, d) {
   if (!await hoi('Xoá công của ' + d.ten + ' hoạt động này?', h`<p>Không hoàn tác được.</p>`, 'Xoá', 'red')) return;
   await goi('suaCong', { stt: +v, doi: [{ eventId: d.eid, date: d.ngay, co: false }] });
   bao('Đã xoá công của ' + d.ten); ve();
-}
-async function xoaThuongNhomDo(v, d) {
-  const ids = v.split(',');
-  if (!await hoi('Gỡ khoản thưởng này?', h`<p>Gỡ thưởng cho cả ${d.songuoi} người trong đợt này. Dòng ghi vẫn được giữ, chỉ không tính vào lương nữa.</p>`, 'Gỡ', 'red')) return;
-  for (const id of ids) await goi('tatKim', { id });
-  await taiX(); dsInfoPopup(S.x, 'RIENG'); ve();
-}
-async function xoaKimPopupDo(v, d) {
-  if (!await hoi('Gỡ khoản này?', h`<p>Khoản này không còn tính vào lương. Dòng ghi vẫn được giữ.</p>`, 'Gỡ', 'red')) return;
-  await goi('tatKim', { id: v });
-  await taiX(); dsInfoPopup(S.x, d.cat); ve();
 }
