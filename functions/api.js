@@ -27,6 +27,7 @@ const HANH_DONG = {
   dsBang: { goi: async (u) => ({ ok: true, list: await bang.dsBang(u) }) },
   themBang: { goi: (u, q) => bang.taoBangHoi(u, q) },
   suaBang: { goi: (u, q) => bang.suaBangHoi(u, q) },
+  xoaBang: { goi: (u, q) => bang.xoaBangHoi(u, q) },
 
   dsUser: { goi: (u) => auth.dsUser(u) },
   taoUser: { goi: (u, q) => auth.taoUser(u, q) },
