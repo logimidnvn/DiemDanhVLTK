@@ -1,1 +1,66 @@
-sha256:$(sha256sum /home/claude/repro_chi_popup.html | cut -d' ' -f1):/home/claude/repro_chi_popup.html
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Repro Chi popup</title>
+<style>
+:root{color-scheme:light;--bg:#f2f4f9;--t:#fff;--i:#131a33;--m:#545e7b;--l:#dde2ee;--b:#8a94b3;--p:#2540c4;--pt:#fff;--ps:#e8ecfd;--r:#c0272d;--rn:#c0272d;--ok:#0b6b46;--on:#fff;--bong:rgba(12,17,38,.55)}
+:root[data-mau=toi]{color-scheme:dark;--bg:#10152a;--t:#1b2240;--i:#f1f3fb;--m:#aab3d0;--l:#323b61;--b:#6d78a3;--p:#8fa2ff;--pt:#10152a;--ps:#2a3462;--r:#ff9a96;--rn:#d8434a;--ok:#7fdcb4;--on:#3a4674;--bong:rgba(4,6,16,.7)}
+.c-PLD{--c:#1872c2;--cn:#e3f0fc;--ct:#0d4f8b;--cc:#fff}.c-QUA{--c:#c12d86;--cn:#fce6f3;--ct:#8f1c63;--cc:#fff}.c-BOSS{--c:#e2a400;--cn:#fdf1cc;--ct:#6b4a00;--cc:#2b1e00}.c-MB{--c:#c4500f;--cn:#fde8dc;--ct:#8a370a;--cc:#fff}.c-VTT{--c:#127c54;--cn:#dcf4ea;--ct:#0b5a3b;--cc:#fff}.c-CTC{--c:#7b59d4;--cn:#ebe5fb;--ct:#472a96;--cc:#fff}.c-KHAC{--c:#566079;--cn:#e6e9f1;--ct:#39415a;--cc:#fff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--i);font:16px/1.45 system-ui,sans-serif}
+.tron{position:relative;width:44px;height:44px;border-radius:22px;border:1px solid var(--l);background:var(--t);display:flex;align-items:center;justify-content:center;color:var(--i);text-decoration:none;font-size:18px;font-weight:800;flex:none;cursor:pointer;padding:0}
+#info[popover]{border:0;border-radius:22px;padding:0;width:min(380px,calc(100vw - 48px));max-height:80vh;overflow:hidden;background:var(--t);color:var(--i);transition:none}
+#info[popover]::backdrop{background:var(--bong);transition:none}
+#info .info-scroll{padding:20px;max-height:80vh;overflow:auto;-webkit-overflow-scrolling:touch}
+#info header{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:10px}
+#info header h3{margin:0;font-size:18px;font-weight:800}
+#info p{margin:0 0 10px;font-size:14.5px;line-height:1.45}
+#info p:last-child{margin-bottom:0}
+.iplist{display:flex;flex-direction:column;gap:6px}
+.irow{display:flex;align-items:center;gap:10px;padding:8px;border-radius:12px;background:var(--cn)}
+.ichip{min-width:38px;height:23px;padding:0 8px;border-radius:7px;background:var(--c);color:var(--cc);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;flex:none}
+.isub{flex:1;min-width:0;font-size:12px;color:var(--m);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.irow b{font-size:14.5px;font-weight:800;white-space:nowrap}
+.irow b.thu{color:var(--ok)}
+.irow b.chi{color:var(--r)}
+.none{text-align:center;color:var(--m);padding:34px 10px}
+</style>
+</head>
+<body>
+<button id="open1" class="tron">i</button>
+<div id="info" popover aria-label="Giải thích"></div>
+<div id="msg" role="status" aria-live="polite"></div>
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+class Raw { constructor(s) { this.s = s; } }
+const out = v => v instanceof Raw ? v.s : Array.isArray(v) ? v.map(out).join('') : v === false || v == null ? '' : esc(v);
+const h = (t, ...v) => new Raw(t.reduce((a, s, i) => a + s + (i < v.length ? out(v[i]) : ''), ''));
+const so = (n, d = 2) => Number(n || 0).toLocaleString('vi-VN', { maximumFractionDigits: d });
+const IC = { dong: 'M6.500 6.500l11 11M17.500 6.500l-11 11' };
+const ic = (k, z = 24, w = 1.9) => new Raw(`<svg aria-hidden="true" width="${z}" height="${z}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"><path d="${IC[k]}"/></svg>`);
+const LOP = ['PLD', 'QUA', 'BOSS', 'MB', 'VTT', 'CTC'], MAU_MAP = {};
+const lop = m => { if (LOP.includes(m)) return 'c-' + m; const i = MAU_MAP[m]; return i != null ? 'c-m' + (i % 8) : 'c-KHAC'; };
+const TENL = {}, tenL = m => TENL[m] || m;
+
+function tip(tieu, than) { const m = $('#info'); m.innerHTML = out(h`<div class="info-scroll"><header><h3>${tieu}</h3><button type="button" class="tron" popovertarget="info" popovertargetaction="hide" aria-label="Đóng">${ic('dong', 20, 2.2)}</button></header>${than}</div>`); try { if (m.matches(':popover-open')) m.hidePopover(); m.showPopover(); } catch {} }
+
+function dsInfoPopup(x, v) {
+  const ds = (x.kim || []).filter(k => k.Loai === v), tieu = { THU: 'Thu', CHI: 'Chi', RIENG: 'Thưởng' }[v];
+  return tip(tieu, ds.length ? h`<div class="iplist">${ds.map(k => { const quy = k.Quy || 'CHUNG', cl = lop(quy), nhan = quy === 'CHUNG' ? 'Riêng' : (tenL(quy) || quy); return h`<div class="irow ${cl}"><span class="ichip ${cl}">${nhan}</span><span class="isub">${k.Ghi_Chu || ''}</span><b class="${v === 'CHI' ? 'chi' : 'thu'}">${v === 'CHI' ? '-' : '+'}${so(k.So_Kim)} kim</b></div>`; })}</div>` : h`<p class="none">Chưa có khoản nào.</p>`);
+}
+
+// Du lieu that duoc bao cao: Chi gom 2 dong -200 kim va -1.000 kim, khong gan Quy (CHUNG)
+const xTest = { kim: [
+  { Loai: 'CHI', Quy: 'CHUNG', Ghi_Chu: '', So_Kim: 200 },
+  { Loai: 'CHI', Quy: 'CHUNG', Ghi_Chu: '', So_Kim: 1000 }
+] };
+$('#open1').addEventListener('click', () => dsInfoPopup(xTest, 'CHI'));
+// Tu mo luon de chup anh ngay
+dsInfoPopup(xTest, 'CHI');
+</script>
+</body>
+</html>
