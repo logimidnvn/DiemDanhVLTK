@@ -327,7 +327,8 @@ const tienDoc = () => setTimeout(() => { if (!S.me || document.hidden) return; c
 
 const toiMay = matchMedia('(prefers-color-scheme: dark)'), apMau = () => { const v = nho.doc('vl_mau') || 'auto'; document.documentElement.dataset.mau = v === 'auto' ? toiMay.matches ? 'toi' : 'sang' : v; }; apMau(); toiMay.addEventListener('change', apMau);
 const svgTim = h`<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.500 15.500l5 5"/></svg>`;
-const LOP = ['PLD', 'QUA', 'BOSS', 'MB', 'VTT', 'CTC'], lop = m => 'c-' + (LOP.includes(m) ? m : 'KHAC');
+const LOP = ['PLD', 'QUA', 'BOSS', 'MB', 'VTT', 'CTC'], MAU_MAP = {};
+const lop = m => { if (LOP.includes(m)) return 'c-' + m; const i = MAU_MAP[m]; return i != null ? 'c-m' + (i % 8) : 'c-KHAC'; };
 const BANG_MAU_NHOM = [
   ['#1872c2', '#e3f0fc', '#0d4f8b', '#fff', '#17375c', '#a9d3fb'], ['#c12d86', '#fce6f3', '#8f1c63', '#fff', '#4d1c3c', '#fbb4de'],
   ['#e2a400', '#fdf1cc', '#6b4a00', '#2b1e00', '#47380c', '#ffdf85'], ['#c4500f', '#fde8dc', '#8a370a', '#fff', '#4f2712', '#ffc3a0'],
@@ -364,7 +365,7 @@ const XUONG = h`<div class="xuong" role="status" aria-label="Đang tải dữ li
 let luot = 0;
 
 
-const taiX = async () => { S.x = await goi('xem', { date: S.ngay }); return S.x; };
+const taiX = async () => { S.x = await goi('xem', { date: S.ngay }); (S.x.dsLoai || []).forEach(l => { MAU_MAP[l.ma] = l.mau; }); return S.x; };
 const tenBang = () => (S.bang.find(b => b.id === S.g) || {}).ten, gioSo = (d, g) => Date.parse(d + 'T' + g + ':00+07:00'), thuDai = d => { const t = thu(d); return t === 8 ? 'Chủ nhật' : 'Thứ ' + t; };
 const di = (t, a, b) => h`<a class="row" href="#${t}"><span><strong>${a}</strong><span class="sub">${b}</span></span>${ic('phai', 22, 2.2)}</a>`;
 
