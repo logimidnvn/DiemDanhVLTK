@@ -105,8 +105,9 @@ input.an{position:absolute;opacity:0;width:1px;height:1px;min-height:0}label.btn
 .wspl{white-space:pre-line}
 .ibtn{width:16px;height:16px;border-radius:50%;border:1.5px solid var(--b);background:0;color:var(--m);font-size:11px;font-weight:800;font-style:italic;line-height:1;display:inline-flex;align-items:center;justify-content:center;margin-left:5px;padding:0;cursor:pointer;vertical-align:middle}
 .pg-main .ibtn{border-color:rgba(255,255,255,.7);color:#fff}
-#info[popover]{border:0;border-radius:22px;padding:20px;width:min(380px,calc(100vw - 48px));max-height:80vh;overflow:auto;background:var(--t);color:var(--i);transition:none}
+#info[popover]{border:0;border-radius:22px;padding:0;width:min(380px,calc(100vw - 48px));max-height:80vh;overflow:hidden;background:var(--t);color:var(--i);transition:none}
 #info[popover]::backdrop{background:var(--bong);transition:none}
+#info .info-scroll{padding:20px;max-height:80vh;overflow:auto;-webkit-overflow-scrolling:touch}
 #info header{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:10px}
 #info header h3{margin:0;font-size:18px;font-weight:800}
 #info p{margin:0 0 10px;font-size:14.5px;line-height:1.45}
@@ -272,9 +273,9 @@ dialog{width:min(520px,calc(100vw - 32px));padding:24px}dialog:has(.luoi){width:
 <dialog id="dlg" aria-label="Hộp thoại"></dialog>
 <div id="info" popover aria-label="Giải thích"></div>
 <div id="msg" role="status" aria-live="polite"></div>
-<script src="app4.js?v=20261225m"></script>
-<script src="app1.js?v=20261225m"></script>
-<script src="app2.js?v=20261225m"></script>
-<script src="app3.js?v=20261225m"></script>
+<script src="app4.js?v=20261225n"></script>
+<script src="app1.js?v=20261225n"></script>
+<script src="app2.js?v=20261225n"></script>
+<script src="app3.js?v=20261225n"></script>
 </body>
 </html>
