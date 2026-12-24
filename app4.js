@@ -49,3 +49,12 @@ function locThuong(raw) {
   const k = khoa(raw || ''), r = (raw || '').trim();
   document.querySelectorAll('#dsTh .row').forEach(e => { e.hidden = !(!k || khoa(e.dataset.n).includes(k) || khoa(e.dataset.z).includes(k) || e.dataset.stt === r); });
 }
+function dsInfoPopup(x, v) {
+  if (v === 'cong') {
+    const rows = x.loai.map((ma, i) => ({ ma, n: +x.congLoai[i] || 0 })).filter(r => r.n > 0).sort((a, b) => b.n - a.n);
+    return tip('Tổng công', rows.length ? h`<div class="iplist">${rows.map(r => h`<div class="irow ${lop(r.ma)}"><span class="ichip ${lop(r.ma)}">${tenL(r.ma)}</span><span class="isub"></span><b>${so(r.n)} công</b></div>`)}</div>` : h`<p class="none">Chưa có công.</p>`);
+  }
+  const ds = (x.kim || []).filter(k => k.Loai === v), tieu = { THU: 'Thu', CHI: 'Chi', RIENG: 'Thưởng' }[v];
+  return tip(tieu, ds.length ? h`<div class="iplist">${ds.map(k => { const cl = v === 'RIENG' ? 'c-KHAC' : lop(k.Quy), nhan = v === 'RIENG' ? 'STT ' + k.STT : k.Quy === 'CHUNG' ? 'Riêng' : tenL(k.Quy); return h`<div class="irow ${cl}"><span class="ichip ${cl}">${nhan}</span><span class="isub">${k.Ghi_Chu || ''}</span><b class="${v === 'CHI' ? 'chi' : 'thu'}">${v === 'CHI' ? '-' : '+'}${so(k.So_Kim)} kim</b></div>`; })}</div>` : h`<p class="none">Chưa có khoản nào.</p>`);
+}
+const pgI = (lb, v, ma, cls, unit) => h`<div class="pg-cell" data-a="dsInfo" data-v="${ma}"><span class="pg-label">${lb}</span><b class="pg-val ${cls || ''}">${so(v)}</b>${unit ? h`<span class="pg-unit">${unit}</span>` : ''}</div>`;
