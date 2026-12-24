@@ -220,13 +220,14 @@ function tinhLuong(o) {
   const thu = cong('THU'), tongThuong = cong('RIENG'), chi = cong('CHI'), quyChung = tron(cong('THU', 'CHUNG') - cong('CHI', 'CHUNG') - (tru ? cong('RIENG', 'CHUNG') : 0), 2), conLai = tron(thu - chi - (tru ? tongThuong : 0), 2);
   rows.forEach(r => {
     const x = theoLoai ? r.theoLoai.reduce((a, c, i) => a + c * gia[i], 0) + r.thuong * giaThuong : sumCong > 0 && conLai > 0 ? r.tong * conLai / sumCong : 0;
-    r.luong = on ? xuong2(x) : 0; r.tongKim = tron(r.luong + r.kimRieng, 2);
+    r.luong = on ? xuong2(x) : 0; r.tongKim = lamTronKim(r.luong + r.kimRieng);
   });
   const tongCua = k => rows.reduce((a, r) => a + r[k], 0);
   return { rows: rows, on: on, theoLoai: theoLoai, sumCong: sumCong, quy: quy, gia: gia, congLoai: congLoai, quyChung: quyChung, vao: vao,
     tong: { thu: thu, chi: chi, tongThuong: tongThuong, conLai: conLai, donGia: !theoLoai && conLai > 0 && sumCong > 0 ? conLai / sumCong : 0, luongDu: tron(conLai - tongCua('luong'), 2), canPhat: tron(tongCua('tongKim'), 2) } };
 }
 function xuong2(x) { return Math.trunc(tron(tron(x, 6) * 100, 4)) / 100; } // làm tròn xuống 0,01 kim để không chi quá quỹ
+function lamTronKim(x) { const le = x - Math.floor(x); return le < 0.5 ? Math.floor(x) : Math.ceil(x); } // làm tròn số kim thực phát về số nguyên (<0,5 xuống, >=0,5 lên)
 
 /** Mã stt_teningame_tenzalo_XXX (3 so ngau nhien, khong trung); used = Set ma da cap o tat ca cac bang
  * (khong can ghi them bang vao ma vi da chong trung qua Set used dung chung moi bang).
@@ -296,4 +297,4 @@ function soanTin(o) {
 }
 
 
-module.exports = { boDau, khoa, khoaDau, giong, phanTen, tachDong, chuanBiRoster, doiSoat, doiSoatCapDoi, dongTheoThuTu, chuanPhai, locKhaoSat, soKhaoSat, congNgay, thuCua, tenThu, tuanCua, tuanTuTen, giay, kiemTraKhung, tron, bat, nhanThuong, bacThuong, tinhLuong, xuong2, taoMa, RE_MA, so, so2, gioNgan, ngayNgan, dienMau, soanTin, MAU_GOC, MUC, MUC_CHUNG, NHOM1, GIO_GUI, PHAI_MA, heSoHopLe, sachVaiTro, TEN_TIN };
+module.exports = { boDau, khoa, khoaDau, giong, phanTen, tachDong, chuanBiRoster, doiSoat, doiSoatCapDoi, dongTheoThuTu, chuanPhai, locKhaoSat, soKhaoSat, congNgay, thuCua, tenThu, tuanCua, tuanTuTen, giay, kiemTraKhung, tron, bat, nhanThuong, bacThuong, tinhLuong, xuong2, lamTronKim, taoMa, RE_MA, so, so2, gioNgan, ngayNgan, dienMau, soanTin, MAU_GOC, MUC, MUC_CHUNG, NHOM1, GIO_GUI, PHAI_MA, heSoHopLe, sachVaiTro, TEN_TIN };
