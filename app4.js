@@ -85,7 +85,7 @@ function hdInfoPopup(ma) {
   tip(n.ten, h`<div class="iplist">${n.items.map(d => h`<div class="irow ${lop(ma)}"><span class="ichip ${lop(ma)}">${tThu(d.thu)}</span><span class="isub">${d.gio}</span><b style="color:${d.co ? 'var(--ok)' : 'var(--r)'}">${d.co ? '✓ Có đi' : '✗ Vắng'}</b></div>`)}</div>`);
 }
 const demThamGia = (x, ma) => { const k = x.loai.indexOf(ma); return k < 0 ? new Set() : new Set(x.rows.filter(r => +(r.theoLoai || [])[k] > 0).map(r => r.stt)); };
-const nhomChiaDeu = x => h`<fieldset class="nhomq"><legend>Chia đều theo loại hoạt động?</legend>${x.dsLoai.filter(q => q.ma !== 'BOSS').sort((a, b) => (b.ma === 'PLD') - (a.ma === 'PLD')).map(q => {
+const nhomChiaDeu = x => h`<fieldset class="nhomq"><legend>Chia đều theo loại hoạt động?</legend>${x.dsLoai.filter(q => q.ma !== 'BOSS' && !q.an).sort((a, b) => (b.ma === 'PLD') - (a.ma === 'PLD')).map(q => {
   const n = demThamGia(x, q.ma).size, rieng = !LOP.includes(q.ma);
   return h`<label class="${lop(q.ma)}" ${new Raw(rieng ? `style="${mauNhomRieng(q.mau)}"` : '')}><input type="radio" name="quy" value="${q.ma}" data-ten="${q.ten}"><b>${q.ten}</b><small>${q.ma === 'PLD' ? 'Boss, PLD, BHTA, Lục Đại · ' : ''}${n} người tham gia</small></label>`;
 })}<label class="c-KHAC"><input type="radio" name="quy" value="CHUNG" checked><b>Thưởng riêng</b><small>chọn người thủ công</small></label></fieldset>`;
@@ -112,9 +112,6 @@ const pgI = (lb, v, ma, cls, unit) => h`<div class="pg-cell" data-a="dsInfo" dat
 const formQ = u => h`${S.dsb.length > 1 ? h`<label class="f">Áp dụng nhanh nhiều bang</label><div class="g2" role="group" aria-label="Quyền để áp dụng nhanh">${QOPT.map(q => h`<label class="ck"><input type="checkbox" class="qNhanh" value="${q[0]}">${q[1].split(':')[0]}</label>`)}</div><button class="btn sm" type="button" data-a="apDungQuyen" style="align-self:start">Áp dụng cho các bang đã tick "Quyền ở..." bên dưới</button>` : ''}
 ${S.dsb.map(b => { const hien = quyenHienCua((u.quyen || {})[b.id]); return h`<label class="f"><span class="bar"><input type="checkbox" class="pickBang" value="${b.id}">Quyền ở ${b.ten}</span><div class="g2" role="group" aria-label="Quyền ở ${b.ten}">${QOPT.map(q => h`<label class="ck"><input type="checkbox" name="q_${b.id}_${q[0]}" ${hien.indexOf(q[0]) >= 0 ? 'checked' : ''}>${q[1]}</label>`)}</div></label>`; })}`;
 
-const THU_TUAN = [2, 3, 4, 5, 6, 7, 8];
-const tuanChk = () => h`<div class="g2" role="group" aria-label="Thứ lặp lại">${THU_TUAN.map(t => h`<label class="ck"><input type="checkbox" name="t${t}">${tThu(t)}</label>`)}</div>`;
-const tuanTick = r => THU_TUAN.filter(t => r['t' + t]);
 
 async function xoaLichCongDo() {
   const dem = await goi('xoaLichVaCong', { xemTruoc: true });
@@ -128,10 +125,6 @@ async function xoaLichCongDo() {
   bao('Đã xoá dữ liệu của ' + tenBang()); S.x = null; ve();
 }
 
-async function xoaLichHangDo(v, d) {
-  if (!await hoi('Xoá hẳn lịch "' + d.gio + ' ' + d.ten + '"?', h`<p>Công đã chấm các ngày trước không bị mất. Không hoàn tác được.</p>`, 'Xoá', 'red')) return;
-  await goi('xoaLich', { eventId: v }); ve();
-}
 async function xoaBangHangDo(v, d) {
   const dem = await goi('xoaBang', { id: v, xemTruoc: true });
   const dx = dem.daXoa || {}, tong = Object.values(dx).reduce((a, b) => a + (b || 0), 0);
@@ -169,19 +162,6 @@ async function noidungPhatLuong() {
   ${loc.length ? h`<div class="ds">${loc.map(t => h`<div class="row"><div><strong>${t.stt}. ${t.ingame}</strong><span class="sub">${so(t.kim)} kim</span></div>${d.daChot ? h`<label class="ck"><span class="sub">${tick(t.stt) ? 'Đã phát' : 'Chưa phát'}</span><input type="checkbox" data-c="plTick" value="${t.stt}" ${tick(t.stt) ? 'checked' : ''} aria-label="Đã phát cho ${t.ingame}"></label>` : h`<span class="sub">${t.daPhat ? 'Đã phát' : 'Chưa phát'}</span>`}</div>`)}</div>` : h`<p class="none">Không có ai khớp bộ lọc.</p>`}`,
   false, null, d.daChot && soLuu > 0 && h`<button class="btn big" data-a="luuPhatLuong">Lưu ${soLuu} thay đổi</button>`];
 }
-async function themNhomPLHangDo() {
-  const r = await hoi('Thêm loại hoạt động', h`${o('ten', 'Tên hoạt động', '', 'maxlength="30" required autocomplete="off"')}${o('gio', 'Thời gian A', '21:00', 'type="time" required')}${o('gio2', 'Thời gian B (không bắt buộc)', '', 'type="time"')}<label class="f">Lặp lại vào thứ</label>${tuanChk()}<p class="sub">Màu tự động chọn. Bỏ trống thứ nếu chỉ thêm loại. Nhập thêm Thời gian B nếu hoạt động này có 2 khung giờ (vd PLD 12h và 21h) — ai đi cả 2 khung giờ trong ngày sẽ được cộng dồn công.</p>`, 'Lưu', 'main', true);
-  if (!r) return;
-  const k = await goi('themNhomPL', { ten: r.ten }), dsThu = tuanTick(r);
-  if (dsThu.length) {
-    await goi('themLich', { event: { ThuList: dsThu, Gio: r.gio.slice(0, 5), Ten_Hoat_Dong: r.ten, Loai: k.ma } });
-    if (r.gio2) await goi('themLich', { event: { ThuList: dsThu, Gio: r.gio2.slice(0, 5), Ten_Hoat_Dong: r.ten, Loai: k.ma } });
-  }
-  if (S.x) await taiX();
-  bao('Đã thêm loại ' + r.ten + (dsThu.length ? (r.gio2 ? ', đã tạo lịch 2 khung giờ' : ', đã tạo lịch lặp lại') : ''));
-  A.nhomPLQL();
-}
-
 /* ---------- vuốt dòng đã chấm công để hiện Xem/Xoá (xem app3.js) ---------- */
 let swRow = null, swX = 0, swY = 0, swBase = 0, swAxis = null, swMoved = false, swOpen = null;
 const SW_MAX = 140;
