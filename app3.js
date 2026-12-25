@@ -163,8 +163,8 @@ const ks = d => S.ks.list.find(x => x.dong === +d);
 
 const xongDuyet = async () => { ve(); chuong(); };
 const A = {
-  moPCach: () => { const cur = nho.doc('vl_pcach') || 'mac-dinh', o2 = (v, ten, mo) => h`<button class="pcach-opt ${cur === v ? 'on' : ''}" type="button" data-a="pcach" data-v="${v}"><b>${ten}</b><span>${mo}</span></button>`;
-    tip('Phong cách giao diện', h`<div class="pcach-list">${o2('mac-dinh', 'Mặc định', 'Gọn, dễ đọc')}${o2('giaydacu', 'Giấy da cũ', 'Cuộn giấy cổ, tông vàng nâu')}${o2('hacmac', 'Hắc Mặc', 'Mực đen, ấn son')}${o2('thanhnha', 'Thanh Nhã', 'Ngọc bích, son đỏ')}${o2('sonmon', 'Sơn Môn', 'Mái đình, đèn lồng, giấy cổ')}</div>`); },
+  moPCach: () => { const cur = nho.doc('vl_pcach') === 'sonmon' ? 'sonmon' : 'mac-dinh', o2 = (v, ten, mo) => h`<button class="pcach-opt ${cur === v ? 'on' : ''}" type="button" data-a="pcach" data-v="${v}"><b>${ten}</b><span>${mo}</span></button>`;
+    tip('Phong cách giao diện', h`<div class="pcach-list">${o2('mac-dinh', 'Mặc định', 'Gọn, dễ đọc')}${o2('sonmon', 'Kiếm hiệp', 'Mái đình, đèn lồng, giấy cổ')}</div>`); },
   pcach: v => { nho.ghi('vl_pcach', v, true); try { $('#info').hidePopover(); } catch { /* bỏ qua */ } vePersonal(); },
   xoaLichCong: () => xoaLichCongDo(),
   chonVaiTro: v => { if (v === 'player') { nho.ghi('vl_vt', 'player', true); veTimMa(); } else { nho.xoa('vl_vt'); nho.xoa('vl_ma'); veLogin(); } },
