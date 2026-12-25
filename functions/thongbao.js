@@ -8,6 +8,13 @@ const payroll = require('./payroll');
 const { xemLuongTuan } = require('./luong');
 const mauTin = require('./mau_tin');
 const zalo = require('./zalo');
+const nho = require('./nho_dem');
+
+/** Ten bang hien trong tin: ten dang dat o Cai dat (doc guilds/{id}) */
+async function tenBang(guildId, cfg) {
+  const s = await nho.doc(guildId, 'khac', 'ten bang', () => dbio.db().collection('guilds').doc(guildId).get());
+  return String((s.exists && s.data().ten) || cfg.GUILD_NAME || guildId);
+}
 
 /** Gom du lieu de soan 3 tin (CONG4/CONG7/LUONG) cho 1 STT trong 1 tuan. Dung chung cho xem thu mau va gui that. */
 async function chuanBiTin(guildId, week, stt) {
@@ -40,7 +47,7 @@ async function chuanBiTin(guildId, week, stt) {
   }));
 
   return {
-    bang: cfg.GUILD_NAME || guildId, dv: cfg.Don_Vi_Kim || 'kim', week: w, ten: r.Ingame_Canonical, zalo: r.Zalo_Name,
+    bang: await tenBang(guildId, cfg), dv: cfg.Don_Vi_Kim || 'kim', week: w, ten: r.Ingame_Canonical, zalo: r.Zalo_Name,
     ma: r.Activation_Code || '', r: hang, bac: hang.bac || 0, cach: info.theoLoai ? 'THEO_LOAI' : 'TONG', vao: info.vao,
     loai, cham, coLuong: !!info.on, mau, gioLuong: cfg.Gio_Gui_Luong, donGia: (info.tong || {}).donGia || 0
   };
@@ -53,7 +60,7 @@ async function xemThuMau(q) {
   const text = mauTin.mauHopLe(kind, q.text);
   if (kind === 'NOI') {
     const cfg = await dbio.cauHinh(q.guild);
-    return { ok: true, tin: logic.dienMau(text, { Bang: String(cfg.GUILD_NAME || q.guild) }) };
+    return { ok: true, tin: logic.dienMau(text, { Bang: await tenBang(q.guild, cfg) }) };
   }
   const roster = await dbio.layRoster(q.guild);
   const stt = Number(q.stt) || 0;
@@ -80,7 +87,7 @@ async function guiNgay(q, by) {
   const target = (q.stts && q.stts.length) ? roster.filter(r => q.stts.map(Number).indexOf(Number(r.STT)) >= 0) : roster.filter(r => r.Status !== 'LEFT');
   const ds = target.filter(r => r.Zalo_Chat_ID);
   let gui = 0, loi = 0, boQua = 0;
-  for (const r of ds) {
+  await nho.rieng(async () => { for (const r of ds) { // du lieu tuan chi doc 1 lan cho ca dot gui, khong doc lai cho tung nguoi
     try {
       const o = await chuanBiTin(q.guild, q.week, r.STT);
       const tin = logic.soanTin(o)[kind];
@@ -89,7 +96,7 @@ async function guiNgay(q, by) {
       await ghiLogGuiTin(q.guild, q.week, kind, r.STT, res.ok, by);
       if (res.ok) gui++; else loi++;
     } catch (e) { loi++; }
-  }
+  } });
   return { ok: true, gui, loi, boQua, tong: ds.length };
 }
 
@@ -106,7 +113,7 @@ async function guiLaiLoi(q, by) {
     .where('Week_Sheet', '==', q.week).where('Ok', '==', false).get();
   const roster = await dbio.layRoster(q.guild);
   let gui = 0, loi = 0;
-  for (const d of snap.docs) {
+  await nho.rieng(async () => { for (const d of snap.docs) {
     const x = d.data(), r = roster.find(rr => Number(rr.STT) === Number(x.STT));
     if (!r || !r.Zalo_Chat_ID) { loi++; continue; }
     try {
@@ -117,7 +124,7 @@ async function guiLaiLoi(q, by) {
       await d.ref.set({ Ok: !!res.ok, Luc: new Date().toISOString(), By: by || '' }, { merge: true });
       if (res.ok) gui++; else loi++;
     } catch (e) { loi++; }
-  }
+  } });
   return { ok: true, gui, loi };
 }
 
