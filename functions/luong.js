@@ -2,6 +2,7 @@
 'use strict';
 const logic = require('./logic_thuan');
 const dbio = require('./db');
+const nho = require('./nho_dem');
 
 // Danh sach loai cong mac dinh khi bang chua cau hinh Danh_Sach_Loai (khop voi LOP cung hardcode ben frontend).
 const MA_LOAI_MAC_DINH = ['PLD', 'QUA', 'BOSS', 'MB', 'VTT', 'CTC'];
@@ -17,18 +18,17 @@ async function xemLuongTuan(guildId, week) {
     dbio.cauHinh(guildId),
     layDanhSach(guildId, 'he_so_cong'),
     layDanhSach(guildId, 'muc_thuong'),
-    layDanhSach(guildId, 'kim')
+    layKimTuan(guildId, week)
   ]);
   const loaiDung = cfg.Danh_Sach_Loai !== undefined ? cfg.Danh_Sach_Loai : MA_LOAI_MAC_DINH;
   const eventMap = {};
-  (await layDanhSach(guildId, 'lich_hoat_dong')).forEach(e => { eventMap[e._id] = e; });
+  (await dbio.layLichHoatDong(guildId)).forEach(e => { eventMap[e.Event_ID] = e; });
 
-  const snap = await dbio.db().collection('guilds').doc(guildId).collection('cham_cong')
-    .where('Week_Sheet', '==', week).where('Status', '==', 'OK').get();
+  const cham = (await dbio.layChamCongTuan(guildId, week)).filter(r => r.Status === 'OK');
 
   const congTheoStt = {}; // { stt: { PLD: 2, CTC: 1, ... } }
-  snap.docs.forEach(d => {
-    const r = d.data(), ev = eventMap[r.Event_ID], loai = ev && ev.Loai_Cong;
+  cham.forEach(r => {
+    const ev = eventMap[r.Event_ID], loai = ev && ev.Loai_Cong;
     if (!loai) return;
     const o = congTheoStt[r.STT] = congTheoStt[r.STT] || {};
     o[loai] = (o[loai] || 0) + 1;
@@ -74,8 +74,14 @@ function mauCuaMa(ma, cfg) {
 
 /** Doc 1 collection con cua bang, tra ve mang kem _id (document id) */
 async function layDanhSach(guildId, ten) {
-  const snap = await dbio.db().collection('guilds').doc(guildId).collection(ten).get();
+  const snap = await nho.doc(guildId, 'khac', ten, () => dbio.db().collection('guilds').doc(guildId).collection(ten).get());
   return snap.docs.map(d => Object.assign({ _id: d.id }, d.data()));
 }
 
-module.exports = { xemLuongTuan, MA_LOAI_MAC_DINH, mauCuaMa };
+/** Khoan thu, chi, thuong cua dung 1 tuan */
+async function layKimTuan(guildId, week) {
+  const snap = await nho.doc(guildId, nho.kimTuan(week), 'kim ' + week, () => dbio.db().collection('guilds').doc(guildId).collection('kim').where('Week_Sheet', '==', week).get());
+  return snap.docs.map(d => Object.assign({ _id: d.id }, d.data()));
+}
+
+module.exports = { layKimTuan, xemLuongTuan, MA_LOAI_MAC_DINH, mauCuaMa };
