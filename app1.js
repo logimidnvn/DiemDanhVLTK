@@ -53,6 +53,7 @@ function khung(t, phu, than, full, hd) {
 }
 function lamMoi() {
   const a = document.activeElement; if (dlg.open || S.files.length || soNB() || $('.chi') || (a && a.closest('main') && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) return;
+  swOpen = null;
   const y = scrollY, mo = [...document.querySelectorAll('main details[open] summary')].map(e => e.textContent); ve().then(() => { document.querySelectorAll('main summary').forEach(e => { if (mo.includes(e.textContent)) e.parentNode.open = true; }); scrollTo(0, y); });
 }
 async function ve() {
@@ -137,7 +138,7 @@ function vePersonal() {
   const nd = nhomTheoLoai(hd), greet = loiChao(x.ingame), sonMon = nho.doc('vl_pcach') !== 'mac-dinh';
   if (sonMon) { app.innerHTML = out(veSonMon(x, { td, tt, streak, nd, greet, homNay: thu(homNay()) })); return; }
   app.innerHTML = out(h`<div class="ph">
-  <div class="hero">${streak >= 2 ? h`<div class="streakbadge">🔥 ${streak} ngày liền</div>` : ''}<div class="hero-top"><div class="avatar" style="background:rgba(255,255,255,.22);color:inherit">${tat}</div><div class="who"><strong>${x.ingame}</strong><span>${x.bang} · STT ${x.stt}${x.roiBang ? ' · đã rời bang' : ''}</span></div><button type="button" class="pcach-gear" data-a="moPCach" aria-label="Đổi phong cách giao diện">${ic('caidat', 18, 2.2)}</button></div>${dongMa()}<p class="hero-greet">${greet}</p></div>
+  <div class="hero">${streak >= 2 ? h`<div class="streakbadge">🔥 ${streak} ngày liền</div>` : ''}<div class="hero-top"><div class="avatar" style="background:rgba(255,255,255,.22);color:inherit">${tat}</div><div class="who"><strong>${x.ingame}</strong><span>${x.bang} · STT ${x.stt}${x.roiBang ? ' · đã rời bang' : ''}</span></div><button type="button" class="pcach-gear" data-a="moPCach" aria-label="Đổi phong cách giao diện">${ic('caidat', 18, 2.2)}</button></div><p class="hero-greet">${greet}</p></div>
   <div class="card"><div class="weekbar"><button type="button" data-a="tuanCaNhan" data-v="-1" aria-label="Tuần trước">${ic('trai', 18, 2.2)}</button><strong>Tuần ${ngan(x.week.start)} đến ${ngan(x.week.end)}</strong><button type="button" data-a="tuanCaNhan" data-v="1" aria-label="Tuần sau">${ic('phai', 18, 2.2)}</button></div>
   <div class="ring-row"><div class="ring" style="background:conic-gradient(var(--ok) 0deg ${deg0}deg, var(--l) ${deg0}deg 360deg)"><b>${td}/${tt}</b><span>tổng công</span></div><div class="ring-info"><span class="lbl">Tiến độ điểm danh tuần này</span><div class="weekpills">${nk.map(g => h`<div class="wp ${g.st} ${g.today ? 'today' : ''}" title="${tThu(g.t)}"></div>`)}</div></div></div>
   </div>
@@ -176,7 +177,7 @@ async function veCham() {
   ${duyetBlock(x, T)}
   ${x.daChot && h`<div class="box">Tuần này đã chốt, không chấm thêm được.</div>`}
   ${ds.length ? h`<div class="dsev" id="dsev">${ds.map(oHd)}</div>` : oNghi(x, gan)}
-  ${(() => { const d = kha.find(k => k.e.Event_ID === S.ev && k.st === 'xong'); return d && co('CHAM_CONG') && h`<div class="g2"><button class="btn sm nhat" data-a="kqKiemTra">${ic('duyet', 20, 2.2)}Kiểm tra ${d.n} người đã chấm</button><button class="btn sm chu" data-a="xoaCongHD" data-v="${S.ev}" style="color:var(--r)">Xoá công đã chấm của "${d.e.Ten_Hoat_Dong}"</button></div>`; })()}
+  ${(() => { const d = kha.find(k => k.e.Event_ID === S.ev && k.st === 'xong'); return d && co('CHAM_CONG') && h`<button class="btn sm nhat wide" data-a="kqKiemTra">${ic('duyet', 20, 2.2)}Kiểm tra ${d.n} người đã chấm</button>`; })()}
   ${(() => { const kq = ketQuaCham(); return kq && h`<div class="box" style="display:flex;flex-direction:column;gap:8px"><p><b class="ok">Đã chấm công cho ${kq.granted} người</b>${kq.review ? h`, ${kq.review} dòng chưa khớp ai` : ''}.</p>
   ${kq.review > 0 && h`<p class="sub">Những dòng này chưa cộng công, có thể gõ sai tên hoặc người đó chưa có trong Bang. Danh sách cần duyệt đã hiện ở trên, chọn đúng người ngay tại đó.</p>`}</div>`; })()}
   <div id="cat"></div><div id="kqa" class="dcg10"></div>
