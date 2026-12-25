@@ -10,8 +10,8 @@ const HD_BUOC = {
   luong: [
     ['main [data-a=ngay]', 'Đổi tuần', 'Bấm mũi tên để xem tuần trước hoặc tuần sau.', 'div'],
     ['main .loc', 'Năm mục của lương', 'Nhập Thu Chi, Đấu giá, Thưởng trước. Chốt xong mới sang Phát.'],
-    ['main .paygrid', 'Số liệu của tuần', 'Chạm vào từng ô để xem gồm những khoản nào. Nút i cho biết cách tính.'],
-    ['#timL', 'Tìm một người', 'Gõ STT, tên ingame hoặc tên Zalo, rồi chạm vào người đó để xem và sửa công.'],
+    ['.tren-l,main .box', 'Số liệu của tuần', 'Chạm vào từng ô để xem gồm những khoản nào. Nút i cho biết cách tính.'],
+    ['.hang-l', 'Tìm và lọc người', 'Bấm kính lúp rồi gõ STT, tên ingame hoặc tên Zalo, rồi chạm vào người đó để xem và sửa công.'],
     ['.hd [data-a^=chot]', 'Chốt lương', 'App rà soát và chỉ chỗ sai lệch trước khi chốt. Chốt rồi thì công và lương tuần đó không sửa được nữa.']],
   tv: [
     ['[data-a=themTVMoi]', 'Thêm thành viên', 'Lưu xong app tự cấp mã định danh để người đó xem lương.'],
@@ -52,7 +52,7 @@ const HD = {
     ['Nhập thu chi', 'Trước khi chốt lương', ['Mở Lương, vào mục Thu Chi, bấm + Khoản chi. Tiền đấu giá tự lấy sang, khoản thu ngoài đấu giá thì bấm + Thu khác.', 'Gõ số kim, chọn nhanh lý do và chọn quỹ.', 'Nhập nhầm thì bấm ‹ hoặc vuốt sang trái để sửa, xoá.'], 'luong', 'Mở Lương'],
     ['Nhập đấu giá', 'Vật phẩm, kim nguyên bảo, hàng tồn', ['Mở Lương, vào mục Đấu giá, bấm + Thêm khoản thu.', 'Gõ một dòng như "200 lệnh bài st vtt chè 225", app tự tách món, hoạt động, người mua, giá.', 'Không có người mua thì món vào Hàng tồn, bán lúc nào bấm Bán lúc đó.', 'Chưa nhận kim vẫn tính vào tuần đấu giá. Nhận rồi thì bấm Chưa nhận để đổi.', 'Lục Đại, BHTA: bấm + ở hàng hoạt động, đặt tỷ lệ bang nhận. Phần người chơi chia ở mục Thưởng.'], 'luong', 'Mở Lương'],
     ['Thưởng riêng', 'Chia đều hoặc từng người', ['Mở Lương, vào mục Thưởng.', 'Chia đều: gõ tổng kim, chọn loại hoạt động để thưởng những người đã tham gia, hoặc tự chọn người.', 'Riêng: nhập số kim cho từng người. App hỏi lại trước khi ghi.'], 'luong', 'Mở Lương'],
-    ['Chốt lương cuối tuần', 'Sau khi đủ công và thu chi', ['Bấm chuông xem còn buổi nào chưa chấm, tên nào chưa duyệt.', 'Mở Lương, bấm Rà soát trước khi chốt, sửa các mục Cần xử lý.', 'Bấm Chốt lương tuần này. Chốt được từ 23h Thứ 7.', 'Chốt xong thì công và lương tuần đó khoá lại, người chơi thấy dấu Đã Chốt.'], 'luong', 'Mở Lương'],
+    ['Chốt lương cuối tuần', 'Sau khi đủ công và thu chi', ['Bấm chuông xem còn việc nào ở mục Cần làm ngay.', 'Mở Lương, bấm Rà soát trước khi chốt, sửa các mục Cần xử lý.', 'Bấm Chốt lương tuần này. Chốt được từ 23h Thứ 7.', 'Chốt xong thì công và lương tuần đó khoá lại, người chơi thấy dấu Đã Chốt.'], 'luong', 'Mở Lương'],
     ['Phát lương và đánh dấu', 'Để không phát hai lần', ['Mở Lương, vào mục Phát (tuần đã chốt).', 'Đưa kim cho ai thì tick người đó rồi bấm Lưu. Lọc Chưa phát để biết còn ai.'], 'luong', 'Mở Lương'],
     ['Thêm, sửa thành viên', 'STT, tên, vai trò, hệ số', ['Mở Bang, bấm + Thêm thành viên, hoặc Nhập danh sách từ file để thêm cả loạt.', 'Bấm Sửa ở một người để đổi thông tin, cấp mã mới hoặc cho rời bang.', 'Hệ số để trống thì lấy theo vai trò, rồi tới môn phái.'], 'tv', 'Mở Bang'],
     ['Gửi mã cho người chơi', 'Để họ tự xem công và lương', ['Mở Bang, bấm Sửa ở người đó để lấy mã định danh rồi gửi cho họ.', 'Người chơi mở app, chọn Người trong Bang rồi nhập mã.', 'Ai quên mã thì tự tìm lại bằng STT, tên ingame và bang.'], 'tv', 'Mở Bang'],
