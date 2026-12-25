@@ -5,17 +5,21 @@ const logic = require('./logic_thuan');
 const dbio = require('./db');
 const payroll = require('./payroll');
 const { xemLuongTuan } = require('./luong');
+const { hienTuan } = require('./lich_tuan');
 
 /** Xem du lieu 1 tuan (ca cot/rows cham cong lan so lieu luong) de ve man hinh Cham cong + Luong. q: { guild, date } */
 async function xem(guildId, date) {
   const week = logic.tuanCua(date, 'END');
-  const [events, daChot, chamRows, chot, roster] = await Promise.all([
+  const [lich, daChot, chamRows, chot, roster] = await Promise.all([
     dbio.layLichHoatDong(guildId),
     payroll.daKhoaTuan(guildId, week.sheet),
     dbio.layChamCongTuan(guildId, week.sheet),
     dbio.layTuanChot(guildId, week.sheet),
     dbio.layRoster(guildId)
   ]);
+
+  // Lich cua dung tuan nay; khung da bo van hien neu tuan nay co nguoi cham, de cong khong bien mat khoi bang
+  const coCham = new Set(chamRows.map(r => r.Event_ID)), events = lich.filter(e => hienTuan(e, week.start) || coCham.has(e.Event_ID));
 
   // Cot = tung o "Event_ID@ngay" cho 7 ngay cua tuan, voi moi hoat dong lich vao dung thu do (ca dang tat, de giu cot lich su)
   // evLoai di kem cot, cung chi muc, de FE to mau theo loai cong cua tung hoat dong (vd c-PLD, c-CTC...)
