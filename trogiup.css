@@ -1,0 +1,12 @@
+/* Trợ giúp (app7.js): thẻ chỉ dẫn, nút dấu hỏi nổi, tấm trợ giúp */
+section.chi{bottom:auto}section.chi p{color:var(--m)}
+section.chi>.chi-cham{display:flex;justify-content:flex-start;gap:5px;margin:0 0 6px}.chi-cham i{width:8px;height:8px;border-radius:4px;background:var(--l)}.chi-cham i.qua{background:var(--p);opacity:.45}.chi-cham i.on{width:22px;background:var(--p)}.chi-cham span{margin-left:auto;font-size:13px;font-weight:700;color:var(--m)}
+section.chi>div .chu{color:var(--m);padding:0 6px 0 0}
+#trogiup{position:fixed;right:max(4px,calc(50% - 226px));bottom:max(18px,env(safe-area-inset-bottom));width:42px;height:42px;padding:0;border-radius:50%;border:0;background:var(--p);color:var(--pt);font-size:19px;font-weight:800;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.28);z-index:20}
+#trogiup.giay{background:#7a1a13;color:#f7dc94;border:2px solid #d9a948}
+.tg-ds{display:flex;flex-direction:column;gap:8px}dialog .xo{background:var(--bg)}.tg-ds .xo p{padding-top:10px;font-size:15px;line-height:1.55;color:var(--m)}
+dialog .tam>a.btn{box-sizing:border-box}
+/* Hợp với giao diện Kiếm hiệp */
+section.chi.giay,dialog.giay{--t:#f6e8c4;--bg:#ecd9ab;--i:#2e1d0e;--m:#5a3d1c;--l:#d3b67a;--p:#7a1a13;--pt:#f7dc94;color:#2e1d0e;color-scheme:light;border:2px solid #c9953e}
+.chi.giay h2,dialog.giay .tam h2{font-family:'Philosopher',serif;color:#7a1a13}
+.smon .sm-giay{padding-bottom:78px}
