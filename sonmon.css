@@ -72,3 +72,22 @@
 .sm-nut button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;border:1.500px solid #8a5a26;border-radius:8px;background:#f5e7c3;font-size:15px;font-weight:600;color:#4a1a10}
 .sm-mep{height:12px;margin:0 38px 22px 36px;background:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%27400%27 height=%2712%27%3E%3Cpath d=%27M0 0V9.2L10 9.6L20 3.9L30 10.2L40 4.2L50 6.0L60 7.9L70 10.0L80 6.0L90 10.1L100 7.4L110 5.8L120 5.8L130 4.8L140 4.1L150 4.6L160 8.4L170 10.6L180 4.7L190 3.9L200 10.5L210 7.3L220 6.4L230 5.3L240 7.8L250 9.4L260 6.8L270 6.6L280 4.0L290 10.0L300 3.8L310 7.1L320 9.5L330 4.5L340 8.7L350 10.2L360 8.0L370 9.1L380 4.3L390 6.6L400 9.2V0Z%27 fill=%27%236b4417%27/%3E%3Cpath d=%27M0 0V7.6L10 8.0L20 2.3L30 8.6L40 2.6L50 4.4L60 6.3L70 8.4L80 4.4L90 8.5L100 5.8L110 4.2L120 4.2L130 3.2L140 2.5L150 3.0L160 6.8L170 9.0L180 3.1L190 2.3L200 8.9L210 5.7L220 4.8L230 3.7L240 6.2L250 7.8L260 5.2L270 5.0L280 2.4L290 8.4L300 2.2L310 5.5L320 7.9L330 2.9L340 7.1L350 8.6L360 6.4L370 7.5L380 2.7L390 5.0L400 7.6V0Z%27 fill=%27%23e6cf9b%27/%3E%3C/svg%3E") center top/400px 12px repeat-x}
 @media(max-width:344px){.sm-cho{padding:4px 8px}.sm-cho h2{font-size:15px}.sm-cho span{font-size:12px}.sm-h h2{font-size:18px}.sm-dau{right:-14px;top:14px;font-size:12px}}
+/* Popup (i), chi tiết công và chọn phong cách: đồng bộ màu giấy khi đang dùng giao diện kiếm hiệp */
+body:has(.smon) #info[popover]{--t:#f6e9c8;--bg:#fbf0d0;--i:#2e1d0e;--m:#5a3d1c;--l:#c9a562;--b:#7d5a30;--p:#7a1a13;--pt:#fff1d2;--ps:#fbf0d0;--ok:#24592f;--r:#94201a;color-scheme:light;border:1.500px solid #c9953e;border-radius:16px;background:radial-gradient(120% 90% at 50% 30%,#faefd2,#ecd9ab);box-shadow:inset 0 0 0 4px #f6e9c8,inset 0 0 0 5px rgba(168,116,44,.55),0 12px 40px rgba(0,0,0,.5)}
+body:has(.smon) #info[popover]::backdrop{background:rgba(21,14,11,.72)}
+body:has(.smon) #info header{align-items:center;padding-bottom:10px;border-bottom:1px solid rgba(138,90,38,.4);margin-bottom:12px}
+body:has(.smon) #info header h3{font:700 20px/28px 'Philosopher',serif;color:#7a1a13}
+body:has(.smon) #info .tron{border:1.500px solid #c9953e;background:#7a1a13;color:#f7dc94;width:40px;height:40px;border-radius:10px;position:relative}
+body:has(.smon) #info .tron::after{content:"";position:absolute;inset:-4px}
+body:has(.smon) #info p{font-size:14px;line-height:21px}
+body:has(.smon) #info .calc-eq{font:400 15px/22px 'Be Vietnam Pro',sans-serif;padding:10px 12px;border:1px solid #c9a562;border-radius:10px;background:#fbf0d0;font-variant-numeric:tabular-nums}
+body:has(.smon) #info .calc-eq b{font-weight:600;white-space:nowrap}
+body:has(.smon) #info .iplist{gap:0}
+body:has(.smon) #info .irow{background:none;border-radius:0;padding:0;min-height:46px;border-bottom:1px solid rgba(138,90,38,.3)}
+body:has(.smon) #info .irow:last-child{border-bottom:0}
+body:has(.smon) #info .ichip{height:26px;min-width:44px;border-radius:7px;border:1px solid #b98d4b;background:#fbf0d0;color:#7a1a13;font-size:13px;font-weight:600}
+body:has(.smon) #info .isub{font-size:13px;line-height:19px;white-space:normal;padding:6px 0}
+body:has(.smon) #info .irow b{font-size:14px;font-weight:600}
+body:has(.smon) #info .pcach-opt{border-width:1.500px;border-color:#c9a562;background:none;border-radius:10px}
+body:has(.smon) #info .pcach-opt.on{border-color:#7a1a13;background:#fbf0d0}
+body:has(.smon) #info .pcach-opt b{font-weight:600}
