@@ -222,20 +222,35 @@ function tinhLuong(o) {
     return r;
   });
   const sumCong = tron(rows.reduce((a, r) => a + r.tong, 0), 2), sumThuong = rows.reduce((a, r) => a + r.thuong, 0);
-  const quy = o.loai.map(l => tron(cong('THU', l) - cong('CHI', l) - (tru ? cong('RIENG', l) : 0), 2));
+  // Thuong tru vao quy, tru phan cua nguoi danh giai (Nguon GIAI): phan do chua bao gio nam trong quy bang
+  const truRieng = quy => tru ? tron(kOn.filter(k => k.Loai === 'RIENG' && k.Nguon !== 'GIAI' && (quy == null || k.Quy === quy)).reduce((a, k) => a + Number(k.So_Kim), 0), 2) : 0;
+  const quy = o.loai.map(l => tron(cong('THU', l) - cong('CHI', l) - truRieng(l), 2));
   const vao = [cfg.Thuong_Vao_Loai, cfg.Thuong_Du_Phong == null ? 'VTT' : cfg.Thuong_Du_Phong].find(l => quy[o.loai.indexOf(l)] > 0) || ''; // nhóm đang trả thưởng công
   const congLoai = o.loai.map((l, i) => tron(rows.reduce((a, r) => a + r.theoLoai[i], 0) + (l === vao ? sumThuong : 0), 2));
-  const gia = quy.map((q, i) => q > 0 && congLoai[i] > 0 ? q / congLoai[i] : 0), giaThuong = gia[o.loai.indexOf(vao)] || 0;
-  const thu = cong('THU'), tongThuong = cong('RIENG'), chi = cong('CHI'), quyChung = tron(cong('THU', 'CHUNG') - cong('CHI', 'CHUNG') - (tru ? cong('RIENG', 'CHUNG') : 0), 2), conLai = tron(thu - chi - (tru ? tongThuong : 0), 2);
+  const quyChung = tron(cong('THU', 'CHUNG') - cong('CHI', 'CHUNG') - truRieng('CHUNG'), 2);
+  // Nhom am (chi > thu) phai lay kim tu nhom khac, neu khong bang phat nhieu hon so con lai: lay o nhom khong ai co cong truoc, roi chia theo ty le
+  const am = theoLoai ? tron(quy.reduce((a, q) => a + Math.max(0, -q), 0) + Math.max(0, -quyChung), 2) : 0, buNhom = quy.map(() => 0);
+  let conAm = am;
+  [i => !(congLoai[i] > 0), i => congLoai[i] > 0].forEach(loc => { const s = quy.reduce((a, q, i) => a + (q > 0 && loc(i) ? q : 0), 0), lay = Math.min(conAm, s); if (lay > 0) { quy.forEach((q, i) => { if (q > 0 && loc(i)) buNhom[i] = q * lay / s; }); conAm -= lay; } });
+  const gia = quy.map((q, i) => q - buNhom[i] > 1e-9 && congLoai[i] > 0 ? (q - buNhom[i]) / congLoai[i] : 0), giaThuong = gia[o.loai.indexOf(vao)] || 0;
+  const thu = cong('THU'), tongThuong = cong('RIENG'), chi = cong('CHI'), thuongTru = truRieng(null), conLai = tron(thu - chi - thuongTru, 2);
   rows.forEach(r => {
     const x = theoLoai ? r.theoLoai.reduce((a, c, i) => a + c * gia[i], 0) + r.thuong * giaThuong : sumCong > 0 && conLai > 0 ? r.tong * conLai / sumCong : 0;
     r.luong = on ? xuong2(x) : 0; r.tongKim = lamTronKim(r.luong + r.kimRieng);
   });
   const tongCua = k => rows.reduce((a, r) => a + r[k], 0);
-  return { rows: rows, on: on, theoLoai: theoLoai, sumCong: sumCong, quy: quy, gia: gia, congLoai: congLoai, quyChung: quyChung, vao: vao,
-    tong: { thu: thu, chi: chi, tongThuong: tongThuong, conLai: conLai, donGia: !theoLoai && conLai > 0 && sumCong > 0 ? conLai / sumCong : 0, luongDu: tron(conLai - tongCua('luong'), 2), canPhat: tron(tongCua('tongKim'), 2) } };
+  return { rows: rows, on: on, theoLoai: theoLoai, sumCong: sumCong, quy: quy, gia: gia, congLoai: congLoai, quyChung: quyChung, vao: vao, buNhom: buNhom.map(b => tron(b, 2)), thieu: tron(conAm, 2),
+    tong: { thu: thu, chi: chi, tongThuong: tongThuong, thuongTru: thuongTru, conLai: conLai, donGia: !theoLoai && conLai > 0 && sumCong > 0 ? conLai / sumCong : 0, luongDu: tron(conLai - tongCua('luong'), 2), canPhat: tron(tongCua('tongKim'), 2) } };
 }
 function xuong2(x) { return Math.trunc(tron(tron(x, 6) * 100, 4)) / 100; } // làm tròn xuống 0,01 kim để không chi quá quỹ
+/** Doc so kim nguoi dung go: 1.000 / 1,000 / 1 000 deu la mot nghin; 12,5 / 12.5 la so le */
+function soNhap(v) {
+  if (typeof v === 'number') return v;
+  const s = String(v == null ? '' : v).replace(/\s+/g, '');
+  if (/^[1-9]\d{0,2}(\.\d{3})+(,\d+)?$/.test(s)) return Number(s.replace(/\./g, '').replace(',', '.'));
+  if (/^[1-9]\d{0,2}(,\d{3})+(\.\d+)?$/.test(s)) return Number(s.replace(/,/g, ''));
+  return Number(s.replace(',', '.'));
+}
 function lamTronKim(x) { const le = x - Math.floor(x); return le < 0.5 ? Math.floor(x) : Math.ceil(x); } // làm tròn số kim thực phát về số nguyên (<0,5 xuống, >=0,5 lên)
 
 /** Mã stt_teningame_tenzalo_XXX (3 so ngau nhien, khong trung); used = Set ma da cap o tat ca cac bang
@@ -306,4 +321,4 @@ function soanTin(o) {
 }
 
 
-module.exports = { boDau, khoa, khoaDau, giong, phanTen, tachDong, chuanBiRoster, doiSoat, doiSoatCapDoi, dongTheoThuTu, chuanPhai, locKhaoSat, soKhaoSat, congNgay, thuCua, tenThu, tuanCua, tuanTuTen, giay, kiemTraKhung, tron, bat, nhanThuong, bacThuong, tinhLuong, xuong2, lamTronKim, taoMa, RE_MA, so, so2, gioNgan, ngayNgan, dienMau, soanTin, MAU_GOC, MUC, MUC_CHUNG, NHOM1, GIO_GUI, PHAI_MA, heSoHopLe, sachVaiTro, TEN_TIN };
+module.exports = { soNhap, boDau, khoa, khoaDau, giong, phanTen, tachDong, chuanBiRoster, doiSoat, doiSoatCapDoi, dongTheoThuTu, chuanPhai, locKhaoSat, soKhaoSat, congNgay, thuCua, tenThu, tuanCua, tuanTuTen, giay, kiemTraKhung, tron, bat, nhanThuong, bacThuong, tinhLuong, xuong2, lamTronKim, taoMa, RE_MA, so, so2, gioNgan, ngayNgan, dienMau, soanTin, MAU_GOC, MUC, MUC_CHUNG, NHOM1, GIO_GUI, PHAI_MA, heSoHopLe, sachVaiTro, TEN_TIN };
