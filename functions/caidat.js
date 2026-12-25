@@ -6,6 +6,8 @@ const dbio = require('./db');
 const payroll = require('./payroll');
 const { xemLuongTuan, MA_LOAI_MAC_DINH, mauCuaMa } = require('./luong');
 
+const { daAn, banVaAn } = require('./lich_tuan');
+
 const TEN_NHOM_TOI_DA = 30;
 const SO_NHOM_TOI_DA = 24;
 const tenNhomHopLe = t => String(t || '').replace(/[|\s]+/g, ' ').trim().slice(0, TEN_NHOM_TOI_DA);
@@ -144,9 +146,17 @@ async function themNhomPL(q) {
   if (ds.length >= SO_NHOM_TOI_DA) throw new Error('Đã đạt tối đa ' + SO_NHOM_TOI_DA + ' nhóm');
   const tenHienTai = ds.map(ma => cfg['Ten_Loai_' + ma] || ma);
   if (tenHienTai.some(t => t.toLowerCase() === ten.toLowerCase())) throw new Error('Tên nhóm này đã có');
+  // Them lai dung ten loai da xoa: dung lai ma cu de noi lien voi cong va thu/chi truoc do
+  const an = cfg.Loai_An || [], maCu = an.find(ma => (cfg['Ten_Loai_' + ma] || ma).toLowerCase() === ten.toLowerCase());
+  if (maCu) {
+    await dbio.datCauHinh(q.guild, 'Danh_Sach_Loai', ds.concat(maCu));
+    await dbio.datCauHinh(q.guild, 'Loai_An', an.filter(ma => ma !== maCu));
+    return { ok: true, ma: maCu, nhom: await dsNhomPL(q.guild) };
+  }
   const taCa = ds.concat(MA_LOAI_MAC_DINH);
   let n = 1, maMoi;
-  do { maMoi = 'NL' + n; n++; } while (taCa.indexOf(maMoi) >= 0);
+  // Khong dung lai ma da tung cap (con Ten_Loai_ luu), neu khong cong cua loai cu se nhap vao loai moi
+  do { maMoi = 'NL' + n; n++; } while (taCa.indexOf(maMoi) >= 0 || cfg['Ten_Loai_' + maMoi] !== undefined);
   const mauDem = Number(cfg.Mau_Loai_Dem != null ? cfg.Mau_Loai_Dem : MA_LOAI_MAC_DINH.length);
   ds.push(maMoi);
   await dbio.datCauHinh(q.guild, 'Danh_Sach_Loai', ds);
@@ -173,7 +183,8 @@ async function suaNhomPL(q) {
 }
 
 /** Xoa 1 nhom khoi danh sach dang dung (an khoi lua chon khi nhap moi). Khong xoa cac khoan Thu/Chi da nhap
- * theo nhom nay, khong xoa ten/mau da luu - chi go ma khoi Danh_Sach_Loai. Phai con it nhat 1 nhom.
+ * theo nhom nay, khong xoa ten/mau da luu: ma chuyen sang Loai_An de luong.js van tinh cong cu cua no, cac khung gio
+ * cua no duoc an khoi lich ke tu tuan nay (khong xoa).
  * q: { guild, ma } */
 async function xoaNhomPL(q) {
   const ma = String(q.ma || '').trim();
@@ -183,6 +194,11 @@ async function xoaNhomPL(q) {
   const i = ds.indexOf(ma);
   if (i < 0) throw new Error('Không có nhóm này');
   ds.splice(i, 1);
+  await dbio.datCauHinh(q.guild, 'Loai_An', Array.from(new Set((cfg.Loai_An || []).concat(ma))));
+  const col = dbio.db().collection('guilds').doc(q.guild).collection('lich_hoat_dong'), batch = dbio.db().batch();
+  const an = (await dbio.layLichHoatDong(q.guild)).filter(e => e.Loai_Cong === ma && !daAn(e));
+  an.forEach(e => batch.set(col.doc(e.Event_ID), banVaAn(), { merge: true }));
+  if (an.length) await batch.commit();
   await dbio.datCauHinh(q.guild, 'Danh_Sach_Loai', ds);
   return { ok: true, nhom: await dsNhomPL(q.guild) };
 }
