@@ -186,6 +186,10 @@ async function themNhomPLHangDo() {
 let swRow = null, swX = 0, swY = 0, swBase = 0, swAxis = null, swMoved = false, swOpen = null;
 const SW_MAX = 140;
 function swShut(hdg, anim = true) { if (!hdg) return; hdg.classList.toggle('settling', anim); hdg.style.transform = 'translateX(0px)'; if (swOpen === hdg) swOpen = null; }
+function xemHDPopup(v) {
+  const ev = (S.x.events.find(e => e.Event_ID === v) || {}).Ten_Hoat_Dong || '', i = S.x.cot.indexOf(v + '@' + S.ngay), ds = i < 0 ? [] : S.x.rows.filter(r => +r.cham[i] > 0).sort((a, b) => a.stt - b.stt);
+  tip('Đã chấm "' + ev + '"', ds.length ? h`<div class="plist">${ds.map(r => h`<div class="prow">${r.stt}. ${r.ten}</div>`)}</div>` : h`<p class="none">Chưa có ai.</p>`);
+}
 document.addEventListener('pointerdown', e => {
   const hdg = e.target.closest('.swipe-row > .hdg'); if (!hdg) return;
   if (swOpen && swOpen !== hdg) swShut(swOpen);
