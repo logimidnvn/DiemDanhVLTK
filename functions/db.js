@@ -62,7 +62,7 @@ async function chepCauHinhVaLich(guildNguon, guildDich) {
   const lichSnap = await db().collection('guilds').doc(guildNguon).collection('lich_hoat_dong').get();
   if (!lichSnap.size) return;
   const batch = db().batch();
-  lichSnap.docs.forEach(d => batch.set(db().collection('guilds').doc(guildDich).collection('lich_hoat_dong').doc(d.id), d.data()));
+  lichSnap.docs.filter(d => d.data().An !== true).forEach(d => batch.set(db().collection('guilds').doc(guildDich).collection('lich_hoat_dong').doc(d.id), Object.assign(d.data(), { Tu_Ngay: null, Tat_Tu: null })));
   await batch.commit();
 }
 

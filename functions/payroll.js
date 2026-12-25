@@ -6,11 +6,12 @@
 const logic = require('./logic_thuan');
 const dbio = require('./db');
 const { xemLuongTuan } = require('./luong');
+const { hienTuan } = require('./lich_tuan');
 
 /** Hoat dong da den gio dien ra trong tuan ma chua ai co cong - dau hieu quen gui anh/cham cong */
 async function cotTrong(guildId, week) {
   const w = logic.tuanTuTen(week, 'END');
-  const events = (await dbio.layLichHoatDong(guildId)).filter(e => logic.bat(e.Active));
+  const events = (await dbio.layLichHoatDong(guildId)).filter(e => logic.bat(e.Active) && hienTuan(e, w.start));
   const out = [];
   for (const e of events) {
     const date = logic.congNgay(w.start, Number(e.Thu) - 2);

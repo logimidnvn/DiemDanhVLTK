@@ -19,7 +19,7 @@ async function xemLuongTuan(guildId, week) {
     layDanhSach(guildId, 'muc_thuong'),
     layDanhSach(guildId, 'kim')
   ]);
-  const loaiDanhSach = cfg.Danh_Sach_Loai !== undefined ? cfg.Danh_Sach_Loai : MA_LOAI_MAC_DINH;
+  const loaiDung = cfg.Danh_Sach_Loai !== undefined ? cfg.Danh_Sach_Loai : MA_LOAI_MAC_DINH;
   const eventMap = {};
   (await layDanhSach(guildId, 'lich_hoat_dong')).forEach(e => { eventMap[e._id] = e; });
 
@@ -33,6 +33,12 @@ async function xemLuongTuan(guildId, week) {
     const o = congTheoStt[r.STT] = congTheoStt[r.STT] || {};
     o[loai] = (o[loai] || 0) + 1;
   });
+
+  // Loai da xoa (Loai_An) van duoc tinh trong tuan nao co cong hoac thu/chi cua no: xoa loai khong duoc lam doi luong.
+  const coDung = new Set(kim.filter(k => k.Week_Sheet === week && logic.bat(k.Active)).map(k => String(k.Quy)));
+  Object.keys(congTheoStt).forEach(s => Object.keys(congTheoStt[s]).forEach(l => coDung.add(l)));
+  const loaiAn = (cfg.Loai_An || []).filter(ma => loaiDung.indexOf(ma) < 0 && coDung.has(ma));
+  const loaiDanhSach = loaiDung.concat(loaiAn);
 
   const rosterByStt = {}; roster.forEach(r => { rosterByStt[r.STT] = r; });
   // Tinh cho ca nguoi chua co cong: ho van co the duoc thuong kim rieng, va FE can he so de hien.
@@ -53,7 +59,7 @@ async function xemLuongTuan(guildId, week) {
   // dsLoai: {ma, ten, mau} cho FE hien thi ten loai cong (vd dropdown chon loai hoat dong, nhom quy thuong...).
   // mau: chi so mau trong bang mau cua FE - 6 ma mac dinh dung dung thu tu cua chung (khop CSS co san .c-PLD..c-CTC),
   // ma tu them (ngoai 6 ma nay) dung Mau_Loai_<MA> da luu khi tao (xem themNhomPL trong caidat.js).
-  const dsLoai = loaiDanhSach.map(ma => ({ ma, ten: cfg['Ten_Loai_' + ma] || ma, mau: mauCuaMa(ma, cfg) }));
+  const dsLoai = loaiDanhSach.map(ma => Object.assign({ ma, ten: cfg['Ten_Loai_' + ma] || ma, mau: mauCuaMa(ma, cfg) }, loaiAn.indexOf(ma) >= 0 ? { an: true } : {}));
   return Object.assign({}, ketQua, { loai: loaiDanhSach, dsLoai, kim: kimTuan, heSoStt });
 }
 
