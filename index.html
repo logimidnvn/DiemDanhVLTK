@@ -10,8 +10,8 @@
 <meta http-equiv="Expires" content="0">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%232540c4'/%3E%3Cpath d='M8 17l6 6L25 10' fill='none' stroke='%23fff' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Charm:wght@700&family=Cormorant+Garamond:wght@600;700&family=Philosopher:wght@700&display=swap">
-<link rel="stylesheet" href="sonmon.css?v=20261225q">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Philosopher:wght@700&display=swap">
+<link rel="stylesheet" href="sonmon.css?v=20261225r">
 <style>
 :root{color-scheme:light;--bg:#f2f4f9;--t:#fff;--i:#131a33;--m:#545e7b;--l:#dde2ee;--b:#8a94b3;--p:#2540c4;--pt:#fff;--ps:#e8ecfd;--r:#c0272d;--rn:#c0272d;--ok:#0b6b46;--on:#fff;--bong:rgba(12,17,38,.55)}
 :root[data-mau=toi]{color-scheme:dark;--bg:#10152a;--t:#1b2240;--i:#f1f3fb;--m:#aab3d0;--l:#323b61;--b:#6d78a3;--p:#8fa2ff;--pt:#10152a;--ps:#2a3462;--r:#ff9a96;--rn:#d8434a;--ok:#7fdcb4;--on:#3a4674;--bong:rgba(4,6,16,.7)}
@@ -269,41 +269,13 @@ dialog{width:min(520px,calc(100vw - 32px));padding:24px}dialog:has(.luoi){width:
 .td-row{display:flex;justify-content:space-between;font-size:12.5px;color:var(--m)}
 @media(max-width:999px){.scroll tbody tr>:nth-child(2){max-width:92px;overflow:hidden;text-overflow:ellipsis}.scroll th,.scroll td{padding:0 5px}}
 
-/* ====== Phong cách giao diện Võ Lâm Kiếm Hiệp (trang Lương của tôi) ====== */
+/* ====== Chọn phong cách giao diện (trang Lương của tôi). Sơn Môn nằm ở app5.js + sonmon.css ====== */
 .pcach-gear{margin-left:auto;background:rgba(255,255,255,.2);border:0;border-radius:50%;width:34px;height:34px;display:flex;align-items:center;justify-content:center;color:inherit;cursor:pointer;flex:none}
 .pcach-list{display:flex;flex-direction:column;gap:8px;margin-top:4px}
 .pcach-opt{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:12px 14px;border-radius:14px;border:2px solid var(--l);background:var(--bg);text-align:left;cursor:pointer;font:inherit;color:inherit}
 .pcach-opt b{font-size:15px}
 .pcach-opt span{font-size:13px;color:var(--m)}
 .pcach-opt.on{border-color:var(--p);background:var(--ps)}
-
-.ph[data-pcach]{position:relative;color:var(--i)}
-.ph[data-pcach]:not([data-pcach="mac-dinh"])::before,.ph[data-pcach]:not([data-pcach="mac-dinh"])::after{content:"";display:block;height:12px;margin:-2px 8px 12px;background-image:linear-gradient(135deg,transparent 50%,var(--bg) 50%),linear-gradient(-135deg,transparent 50%,var(--bg) 50%);background-size:18px 12px;background-position:0 0,9px 0;background-repeat:repeat-x}
-.ph[data-pcach]:not([data-pcach="mac-dinh"])::after{margin:12px 8px -2px;transform:scaleY(-1)}
-.ph[data-pcach]:not([data-pcach="mac-dinh"]) .big-num,.ph[data-pcach]:not([data-pcach="mac-dinh"]) .hero .who strong{font-family:'Cormorant Garamond',serif;font-weight:700}
-.ph[data-pcach] .rod{height:24px;border-radius:12px;margin:0 2px 14px;position:relative;box-shadow:0 2px 3px rgba(0,0,0,.3)}
-.ph[data-pcach] .rod.bottom{margin:14px 2px 0}
-.ph[data-pcach] .rod::before,.ph[data-pcach] .rod::after{content:"";position:absolute;top:50%;transform:translateY(-50%);width:24px;height:24px;border-radius:50%;box-shadow:0 1px 3px rgba(0,0,0,.4),inset 0 1px 1px rgba(255,255,255,.3)}
-.ph[data-pcach] .rod::before{left:-12px}
-.ph[data-pcach] .rod::after{right:-12px}
-.ph[data-pcach] .pcorner{position:absolute;width:38px;height:38px;opacity:.7;pointer-events:none;-webkit-mask-size:contain;mask-size:contain;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-position:center;mask-position:center;background-color:var(--pcc,var(--l));-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 46 46'%3E%3Cpath d='M4 42 C4 20 20 4 42 4' stroke='black' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3Cpath d='M10 42 C10 26 26 10 42 10' stroke='black' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='4' cy='42' r='3'/%3E%3Ccircle cx='42' cy='4' r='3'/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 46 46'%3E%3Cpath d='M4 42 C4 20 20 4 42 4' stroke='black' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3Cpath d='M10 42 C10 26 26 10 42 10' stroke='black' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='4' cy='42' r='3'/%3E%3Ccircle cx='42' cy='4' r='3'/%3E%3C/svg%3E")}
-.ph[data-pcach] .pcorner.tl{top:2px;left:2px}
-.ph[data-pcach] .pcorner.tr{top:2px;right:2px;transform:scaleX(-1)}
-.ph[data-pcach] .pcorner.bl{bottom:2px;left:2px;transform:scaleY(-1)}
-.ph[data-pcach] .pcorner.br{bottom:2px;right:2px;transform:scale(-1,-1)}
-
-.ph[data-pcach=giaydacu]{--bg:#ead9a8;--t:#f3e4b8;--i:#4a3115;--m:#6b5230;--l:#c7a768;--b:#9c7a42;--p:#8a5a24;--pt:#fff2d9;--ps:#e9d9ad;--ok:#2f6b3c;--r:#9c2b2b;--rn:#9c2b2b;--on:#fff2d9;--pcc:#4a3115;background:linear-gradient(180deg,#f0ddae,#e2c489 55%,#f0ddae);border-radius:22px;padding:14px 10px 10px}
-.ph[data-pcach=giaydacu] .rod{background:linear-gradient(180deg,#8a5a24 0%,#6b4318 18%,#4f3110 50%,#6b4318 82%,#8a5a24 100%)}
-.ph[data-pcach=giaydacu] .rod::before,.ph[data-pcach=giaydacu] .rod::after{background:radial-gradient(circle at 34% 30%,#f3d98a,#cf9f3f 55%,#8a641f 100%)}
-
-.ph[data-pcach=hacmac]{--bg:#0d0906;--t:#1d150f;--i:#e9c879;--m:#b99a5e;--l:#4a3620;--b:#8a6a3a;--p:#c9736b;--pt:#1d150f;--ps:#2a1a10;--ok:#7fae6f;--r:#c25454;--rn:#c25454;--on:#1d150f;--pcc:#c9a24a;background:linear-gradient(180deg,#120e0a,#1a140e 45%,#120e0a);border-radius:22px;padding:14px 10px 10px}
-.ph[data-pcach=hacmac] .rod{background:linear-gradient(180deg,#2a1a10 0%,#160d07 18%,#0a0503 50%,#160d07 82%,#2a1a10 100%)}
-.ph[data-pcach=hacmac] .rod::before,.ph[data-pcach=hacmac] .rod::after{background:radial-gradient(circle at 34% 30%,#9c2b2b,#6e1818 55%,#3a0c0c 100%)}
-.ph[data-pcach=hacmac] .hero{background:linear-gradient(160deg,#3a1212,#1d0a0a 75%);color:#e9c879}
-
-.ph[data-pcach=thanhnha]{--bg:#f6f3ea;--t:#ffffff;--i:#2c3a33;--m:#5f726a;--l:#dcd3b8;--b:#8a9a92;--p:#1f6b52;--pt:#ffffff;--ps:#e4f1ea;--ok:#1f6b52;--r:#c0392b;--rn:#c0392b;--on:#fff;--pcc:#c0392b;background:#f6f3ea;border-radius:22px;padding:14px 10px 10px}
-.ph[data-pcach=thanhnha] .rod{background:linear-gradient(180deg,#b7a27a 0%,#9c875f 18%,#7d6a46 50%,#9c875f 82%,#b7a27a 100%)}
-.ph[data-pcach=thanhnha] .rod::before,.ph[data-pcach=thanhnha] .rod::after{background:radial-gradient(circle at 34% 30%,#5fa988,#1f6b52 55%,#124935 100%)}
 </style>
 </head>
 <body>
@@ -311,10 +283,10 @@ dialog{width:min(520px,calc(100vw - 32px));padding:24px}dialog:has(.luoi){width:
 <dialog id="dlg" aria-label="Hộp thoại"></dialog>
 <div id="info" popover aria-label="Giải thích"></div>
 <div id="msg" role="status" aria-live="polite"></div>
-<script src="app5.js?v=20261225q"></script>
-<script src="app4.js?v=20261225q"></script>
-<script src="app1.js?v=20261225q"></script>
-<script src="app2.js?v=20261225q"></script>
-<script src="app3.js?v=20261225q"></script>
+<script src="app5.js?v=20261225r"></script>
+<script src="app4.js?v=20261225r"></script>
+<script src="app1.js?v=20261225r"></script>
+<script src="app2.js?v=20261225r"></script>
+<script src="app3.js?v=20261225r"></script>
 </body>
 </html>
