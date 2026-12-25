@@ -20,8 +20,6 @@ async function chamBangTay(q, by) {
   if (!lines.length) throw new Error('Chưa có danh sách');
   if (lines.length > 300) throw new Error('Mỗi lần dán tối đa 300 dòng');
 
-  await dbio.voHieuChamCongCu(q.guild, q.eventId, q.date, by);
-
   const roster = await dbio.layRoster(q.guild);
   const idx = logic.chuanBiRoster(roster), thay = {}, rows = [];
   const week = logic.tuanCua(q.date, 'END');
@@ -31,7 +29,7 @@ async function chamBangTay(q, by) {
     rows.push({ Created_At: new Date().toISOString(), Guild_ID: q.guild, Week_Sheet: week.sheet, Event_ID: q.eventId, Date: q.date, Source: 'MANUAL',
       Raw_Text: l.slice(0, 200), STT: r.stt, Match_Method: r.method, Confidence: r.conf, Status: r.status, Reason: r.reason, Suggest_STT: r.suggest });
   });
-  await dbio.ghiChamCong(q.guild, rows);
+  await dbio.thayChamCong(q.guild, q.eventId, q.date, rows, by);
   const ok = rows.filter(r => r.Status === 'OK');
   return {
     ok: true, week: week.sheet, granted: ok.length, review: rows.length - ok.length, total: lines.length,
@@ -179,13 +177,15 @@ async function congTen(q, by) {
 
   const col = dbio.db().collection('guilds').doc(q.guild).collection('cham_cong');
   const week = logic.tuanCua(q.date, 'END');
+  const co2 = new Set((await col.where('Event_ID', '==', q.eventId).where('Date', '==', q.date).where('Status', '==', 'OK').get()).docs.map(d => Number(d.data().STT)));
+  const moi = [];
   let granted = 0, daCo = 0;
   for (const stt of stts) {
-    const snap = await col.where('Event_ID', '==', q.eventId).where('Date', '==', q.date).where('STT', '==', stt).where('Status', '==', 'OK').get();
-    if (!snap.empty) { daCo++; continue; }
-    await dbio.ghiChamCong(q.guild, [{ Created_At: new Date().toISOString(), Guild_ID: q.guild, Week_Sheet: week.sheet, Event_ID: q.eventId, Date: q.date, Source: 'MANUAL', STT: stt, Match_Method: 'TEN', Confidence: 1, Status: 'OK', Reviewed_By: by, Reviewed_At: new Date().toISOString() }]);
+    if (co2.has(stt)) { daCo++; continue; }
+    moi.push({ Created_At: new Date().toISOString(), Guild_ID: q.guild, Week_Sheet: week.sheet, Event_ID: q.eventId, Date: q.date, Source: 'MANUAL', STT: stt, Match_Method: 'TEN', Confidence: 1, Status: 'OK', Reviewed_By: by, Reviewed_At: new Date().toISOString() });
     granted++;
   }
+  await dbio.ghiChamCong(q.guild, moi); // ghi 1 lan: duoc het hoac khong ghi gi
   return { ok: true, granted, daCo };
 }
 
