@@ -38,13 +38,14 @@ function luongChiTietTongHtml(x) {
   <div class="ln"><span>Công gốc</span><b>${so(f.congGoc)} công</b></div>
   <div class="ln"><span>Công thưởng</span><b>${so(f.thuong)}</b></div>
   <div class="ln"><span>Tổng công</span><b>${so(f.tong)}</b></div>
-  <div class="ln" style="margin-top:4px;border-top:1px solid var(--l);padding-top:6px"><span>${so(f.tong)} công × ${so(lamTronCong(f.donGia))}</span><b style="color:var(--i)">${so(f.luong)} kim</b></div>
+  <div class="ln" style="margin-top:4px;border-top:1px solid var(--l);padding-top:6px"><span>${so(f.tong)} công × ${so(giaLe(f.donGia))}</span><b style="color:var(--i)">${so(f.luong)} kim</b></div>
   ${+x.kimRieng > 0 ? h`<div class="ln"><span>Thưởng kim</span><b>${so(x.kimRieng)}</b></div>` : ''}
   <div class="ln" style="margin-top:4px;border-top:1px solid var(--l);padding-top:6px"><span>Tổng nhận (đã làm tròn)</span><b>${so(x.tongKim)} kim</b></div>
   </div>`;
 }
 // Số lẻ trước khi làm tròn, vd "14,7 kim = ". Cắt bớt (không làm tròn) để 14,498 không hiện thành 14,5 rồi lại ra 14.
-const kimLe = v => { const n = Math.floor((+v || 0) * 100 + 1e-6) / 100; return Number.isInteger(n) ? '' : so(n) + ' kim = '; };
+const giaLe = v => Math.floor((+v || 0) * 100 + 1e-6) / 100;
+const kimLe = v => { const n = giaLe(v); return Number.isInteger(n) ? '' : so(n) + ' kim = '; };
 function piTipCaNhan(v) {
   const x = S.ca, p = v.split('|'), k = p[0]; let tieu, than, t = x.tongBang || {};
   if (k === 'thu') return dsInfoPopup(x, 'THU');
@@ -68,7 +69,7 @@ function luongChiTietCaNhanHtml(x) {
   <p class="sub" style="font-size:12px;margin:0 0 10px">Bấm vào i để kiểm tra chi tiết</p>` : ''}
   <p class="sub" style="font-weight:700;margin:10px 0 2px">Lương chi tiết</p>
   <p class="sub" style="margin:0 0 8px">Hệ số: ${so(f.heSo)}</p>
-  <div class="formula-box">${f.dong.map(d => h`<div class="ln"><span>${d.ten}: ${d.bonusCong ? '(' + so(d.cong) + ' + ' + so(d.bonusCong) + ')' : so(d.cong)} công × ${so(lamTronCong(d.gia))} × hệ số ${so(f.heSo)}</span><b style="color:${d.gia ? 'var(--i)' : 'var(--m)'}">${so(d.kim)}</b></div>`)}
+  <div class="formula-box">${f.dong.map(d => h`<div class="ln"><span>${d.ten}: ${d.bonusCong ? '(' + so(d.cong) + ' + ' + so(d.bonusCong) + ')' : so(d.cong)} công × ${so(giaLe(d.gia))} × hệ số ${so(f.heSo)}</span><b style="color:${d.gia ? 'var(--i)' : 'var(--m)'}">${so(d.kim)}</b></div>`)}
   ${+x.kimRieng > 0 ? h`<div class="ln"><span>Thưởng kim</span><b>${so(x.kimRieng)}</b></div>` : ''}
   <div class="ln" style="margin-top:4px;border-top:1px solid var(--l);padding-top:6px"><span>Tổng nhận (đã làm tròn)</span><b>${so(x.tongKim)} kim</b></div>
   </div>`;
