@@ -26,7 +26,7 @@
 .sm-nui{position:absolute;z-index:-1;left:-9px;top:0;width:calc(100% + 18px);height:100%}
 .sm-so{font:700 60px/1.130 'Philosopher',serif;color:#7a1a13;white-space:nowrap}
 .sm-so small{font-size:20px;margin-left:8px;color:#4a3115}
-.sm-dau{position:absolute;right:0;top:20px;padding:4px 7px;border:1.500px solid #a3221a;border-radius:5px;color:#a3221a;font-size:13px;font-weight:600;line-height:16px;transform:rotate(7deg)}
+.sm-dau{position:absolute;right:-11px;top:14px;width:70px;height:70px;transform:rotate(7deg)}
 .sm-chao{font-size:13px;line-height:20px;text-align:center;color:#4a3115;text-wrap:balance}
 .sm-vach{display:block;width:100%;height:auto;margin:20px 0 14px}
 .sm-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
@@ -37,14 +37,15 @@
 .sm-ds li:last-child{border:0}
 .sm-ds strong{font:700 20px/1.200 'Philosopher',serif;white-space:nowrap}
 .sm-ten{flex:1;min-width:0}
-.sm-ten b{display:block;font-size:15px;font-weight:600;line-height:22px}
+.sm-ten b{display:flex;align-items:center;font-size:15px;font-weight:600;line-height:22px}
 .sm-ten span{display:block;font-size:13px;line-height:19px;color:#5a3d1c}
-.smon .ibtn{position:relative;font-family:'Be Vietnam Pro',system-ui,sans-serif;border-color:#7d5a30;color:#5a3d1c;font-size:11px;margin-left:7px}
+/* Chữ i vẽ sẵn bằng hình để nút và chú thích giống hệt nhau trên mọi máy */
+.smon .ibtn{position:relative;flex:none;display:inline-block;width:18px;height:18px;margin:0 0 0 7px;padding:0;border:0;border-radius:50%;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18' fill='none' stroke='%237d5a30' stroke-linecap='round'%3E%3Ccircle cx='9' cy='9' r='8' stroke-width='1.3'/%3E%3Cpath d='M9 8.300V12.700' stroke-width='1.700'/%3E%3Cpath d='M9 5.300V5.350' stroke-width='2.100'/%3E%3C/svg%3E") center/18px 18px no-repeat;font-size:0;color:transparent}
 .smon .ibtn::after{content:"";position:absolute;inset:-14px}
 .sm-chu{font-size:13px;line-height:20px;color:#5a3d1c;padding-top:10px}
-.smon .sm-chu0{padding:0}
+.smon .sm-chu0{padding:0;display:flex;align-items:center}
 .sm-chu svg{vertical-align:-2px}
-.sm-chu .ibtn{margin:0 3px;vertical-align:1px}
+.smon .sm-chu .ibtn{margin:0 6px}
 .sm-khac{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:6px;font-size:13px}
 .sm-khac span{display:inline-flex;align-items:center;gap:4px;min-height:32px}
 .sm-tong{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:54px;margin-top:8px;padding:0 16px;background:#5b120d;border:1.500px solid #c9953e;border-radius:10px;color:#f7dc94}
@@ -61,7 +62,7 @@
 .sm-hd [data-a=hdInfo]{display:inline-flex;align-items:center;gap:4px;font-size:13px;min-height:36px;padding:0 10px;border:1px solid #b98d4b;border-radius:8px;background:#f7e9c5;color:#4a1a10;white-space:nowrap}
 .sm-kho{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;margin-top:6px}
 .sm-kho button{border:0;background:none;padding:6px 0;min-height:56px;text-align:left}
-.sm-kho span{display:block;font-size:13px;color:#5a3d1c}
+.sm-kho span{display:flex;align-items:center;font-size:13px;line-height:20px;color:#5a3d1c}
 .sm-kho b{font:700 20px/26px 'Philosopher',serif;color:#2e1d0e}.sm-kho b.ok{color:#24592f}.sm-kho b.bad{color:#94201a}
 .sm-cho{padding:4px 14px;border:1.500px dashed #b98d4b;border-radius:14px}
 .sm-cho div{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:44px}
@@ -71,7 +72,7 @@
 .sm-nut{display:grid;gap:8px;margin-top:22px}
 .sm-nut button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;border:1.500px solid #8a5a26;border-radius:8px;background:#f5e7c3;font-size:15px;font-weight:600;color:#4a1a10}
 .sm-mep{height:12px;margin:0 38px 22px 36px;background:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%27400%27 height=%2712%27%3E%3Cpath d=%27M0 0V9.2L10 9.6L20 3.9L30 10.2L40 4.2L50 6.0L60 7.9L70 10.0L80 6.0L90 10.1L100 7.4L110 5.8L120 5.8L130 4.8L140 4.1L150 4.6L160 8.4L170 10.6L180 4.7L190 3.9L200 10.5L210 7.3L220 6.4L230 5.3L240 7.8L250 9.4L260 6.8L270 6.6L280 4.0L290 10.0L300 3.8L310 7.1L320 9.5L330 4.5L340 8.7L350 10.2L360 8.0L370 9.1L380 4.3L390 6.6L400 9.2V0Z%27 fill=%27%236b4417%27/%3E%3Cpath d=%27M0 0V7.6L10 8.0L20 2.3L30 8.6L40 2.6L50 4.4L60 6.3L70 8.4L80 4.4L90 8.5L100 5.8L110 4.2L120 4.2L130 3.2L140 2.5L150 3.0L160 6.8L170 9.0L180 3.1L190 2.3L200 8.9L210 5.7L220 4.8L230 3.7L240 6.2L250 7.8L260 5.2L270 5.0L280 2.4L290 8.4L300 2.2L310 5.5L320 7.9L330 2.9L340 7.1L350 8.6L360 6.4L370 7.5L380 2.7L390 5.0L400 7.6V0Z%27 fill=%27%23e6cf9b%27/%3E%3C/svg%3E") center top/400px 12px repeat-x}
-@media(max-width:344px){.sm-cho{padding:4px 8px}.sm-cho h2{font-size:15px}.sm-cho span{font-size:12px}.sm-h h2{font-size:18px}.sm-dau{right:-14px;top:14px;font-size:12px}}
+@media(max-width:344px){.sm-cho{padding:4px 8px}.sm-cho h2{font-size:15px}.sm-cho span{font-size:12px}.sm-h h2{font-size:18px}.sm-dau{right:-18px;top:14px;width:52px;height:52px}}
 /* Popup (i), chi tiết công và chọn phong cách: đồng bộ màu giấy khi đang dùng giao diện kiếm hiệp */
 body:has(.smon) #info[popover]{--t:#f6e9c8;--bg:#fbf0d0;--i:#2e1d0e;--m:#5a3d1c;--l:#c9a562;--b:#7d5a30;--p:#7a1a13;--pt:#fff1d2;--ps:#fbf0d0;--ok:#24592f;--r:#94201a;color-scheme:light;border:1.500px solid #c9953e;border-radius:16px;background:radial-gradient(120% 90% at 50% 30%,#faefd2,#ecd9ab);box-shadow:inset 0 0 0 4px #f6e9c8,inset 0 0 0 5px rgba(168,116,44,.55),0 12px 40px rgba(0,0,0,.5)}
 body:has(.smon) #info[popover]::backdrop{background:rgba(21,14,11,.72)}
