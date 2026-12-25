@@ -100,13 +100,14 @@ function gioThat(g) { return gioHopLe(g) && Number(g.split(':')[0]) < 24 && Numb
 
 /** Lich dang dung (khong gom khung da bo), xep theo loai. roi: khung gio thuoc loai khong con trong danh sach. q: { guild } */
 async function xemLichTuan(q) {
-  const [{ nhom }, ds] = await Promise.all([caidat.xemNhomPL(q), dbio.layLichHoatDong(q.guild)]);
+  const [{ nhom }, ds, cfg] = await Promise.all([caidat.xemNhomPL(q), dbio.layLichHoatDong(q.guild), dbio.cauHinh(q.guild)]);
   const gon = e => ({ id: e.Event_ID, thu: Number(e.Thu), gio: gioChuan(e.Gio), ten: e.Ten_Hoat_Dong || '', bat: e.Active === true || String(e.Active).toUpperCase() === 'TRUE' });
   const con = ds.filter(e => !daAn(e)).sort((a, b) => Number(a.Thu) - Number(b.Thu) || gioChuan(a.Gio).localeCompare(gioChuan(b.Gio)));
   const co = new Set(nhom.map(n => n.ma));
   return {
     ok: true, nhom: nhom.map(n => Object.assign({}, n, { khung: con.filter(e => e.Loai_Cong === n.ma).map(gon) })),
-    roi: con.filter(e => !co.has(e.Loai_Cong)).map(e => Object.assign(gon(e), { loai: e.Loai_Cong || '' }))
+    roi: con.filter(e => !co.has(e.Loai_Cong)).map(e => Object.assign(gon(e), { loai: e.Loai_Cong || '' })),
+    giai: (cfg.Giai || []).filter(g => !g.an).map(g => ({ ma: g.ma, ten: g.ten, tl: Number(g.tl) }))
   };
 }
 

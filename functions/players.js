@@ -76,7 +76,7 @@ async function xemCaNhan(q) {
       formula = { kieu: 'TONG', congGoc: row.goc, heSo: row.heSo, quyDoi: row.quyDoi, thuong: row.thuong, tong: row.tong, donGia: data.tong.donGia, luong: row.luong };
     }
   }
-  const giaChips = data.theoLoai ? data.dsLoai.map((l, i) => ({ ma: l.ma, ten: l.ten, gia: Number(data.gia[i]) || 0, tongCong: Number((data.congLoai || [])[i]) || 0 })) : [];
+  const giaChips = data.theoLoai ? data.dsLoai.map((l, i) => ({ ma: l.ma, ten: l.ten, gia: Number(data.gia[i]) || 0, tongCong: Number((data.congLoai || [])[i]) || 0, quy: logic.tron((Number((data.quy || [])[i]) || 0) - (Number((data.buNhom || [])[i]) || 0), 2) })) : [];
 
   return {
     ok: true, daChot, stt, ingame: r.Ingame_Canonical, zalo: r.Zalo_Name, bang: tenBang, roiBang: r.Status === 'LEFT',
@@ -84,7 +84,8 @@ async function xemCaNhan(q) {
     luong: row ? row.luong : 0, tongKim: row ? row.tongKim : 0, kimRieng: row ? row.kimRieng : 0, congGoc: row ? row.goc : 0,
     heSo: row ? row.heSo : (r.He_So !== '' && r.He_So != null ? Number(r.He_So) : null),
     mode, formula, giaChips, tongBang: { thu: data.tong.thu, chi: data.tong.chi, thuong: data.tong.tongThuong, conLai: data.tong.conLai },
-    hoatDong, dsLoai: data.dsLoai || [], kim: data.kim || [], loai: data.loai || []
+    hoatDong, dsLoai: data.dsLoai || [], kim: (data.kim || []).map(({ Nguoi_Mua, Mua_STT, Da_Nhan, By, ...k }) => k), // nguoi choi thay mon va gia, khong thay ai mua
+    loai: data.loai || []
   };
 }
 

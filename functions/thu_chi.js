@@ -9,7 +9,7 @@ const payroll = require('./payroll');
 async function themKim(q, by) {
   if (await payroll.daKhoaTuan(q.guild, q.week)) throw new Error('Tuần đã chốt lương, không thể sửa thu chi');
   const loai = q.loai === 'CHI' ? 'CHI' : 'THU';
-  const soKim = Number(String(q.soKim).replace(',', '.'));
+  const soKim = logic.soNhap(q.soKim);
   if (!(soKim > 0)) throw new Error('Số kim phải lớn hơn 0');
   await dbio.db().collection('guilds').doc(q.guild).collection('kim').add({
     Week_Sheet: q.week, Loai: loai, Quy: String(q.quy || 'CHUNG'), So_Kim: soKim,
@@ -21,7 +21,11 @@ async function themKim(q, by) {
 /** Go 1 khoan kim: khong xoa dong (giu lam su, nhu Google Sheets cu), chi danh dau Active=false de khong tinh vao luong nua.
  * q: { guild, id } */
 async function tatKim(q) {
-  await dbio.db().collection('guilds').doc(q.guild).collection('kim').doc(String(q.id)).set({ Active: false }, { merge: true });
+  const ref = dbio.db().collection('guilds').doc(q.guild).collection('kim').doc(String(q.id)), snap = await ref.get();
+  if (!snap.exists) throw new Error('Không tìm thấy khoản này');
+  if (snap.data().Nguon === 'DAU_GIA') throw new Error('Khoản này sửa hoặc xoá ở tab Đấu giá');
+  if (await payroll.daKhoaTuan(q.guild, snap.data().Week_Sheet)) throw new Error('Tuần đã chốt lương, không gỡ được');
+  await ref.set({ Active: false }, { merge: true });
   return { ok: true };
 }
 
@@ -32,9 +36,10 @@ async function suaKim(q) {
   const snap = await ref.get();
   if (!snap.exists) throw new Error('Không tìm thấy khoản này');
   const d = snap.data();
+  if (d.Nguon === 'DAU_GIA') throw new Error('Khoản này sửa ở tab Đấu giá');
   if (d.Loai !== 'THU' && d.Loai !== 'CHI') throw new Error('Chỉ sửa được khoản Thu/Chi');
   if (await payroll.daKhoaTuan(q.guild, d.Week_Sheet)) throw new Error('Tuần đã chốt lương, không thể sửa thu chi');
-  const soKim = Number(String(q.soKim).replace(',', '.'));
+  const soKim = logic.soNhap(q.soKim);
   if (!(soKim > 0)) throw new Error('Số kim phải lớn hơn 0');
   await ref.set({ Quy: String(q.quy || 'CHUNG'), So_Kim: soKim, Ghi_Chu: String(q.ghiChu || '').slice(0, 200) }, { merge: true });
   return { ok: true };
