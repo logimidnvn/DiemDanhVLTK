@@ -162,14 +162,14 @@ async function noidungPhatLuong() {
   const theoLoc = S.plLoc === 'co' ? daPhat : S.plLoc === 'khong' ? chuaPhat : all;
   const k = khoa(S.timPL || ''), loc = k ? theoLoc.filter(t => khoa(String(t.stt)).includes(k) || khoa(t.ingame).includes(k)) : theoLoc;
   const soLuu = Object.keys(S.plTick).length;
-  const locChip = (v, ten, dem) => h`<button class="lchip ${S.plLoc === v ? 'on' : ''}" aria-pressed="${S.plLoc === v ? 'true' : 'false'}" data-a="plLoc" data-v="${v}">${ten}<span class="n">${dem}</span></button>`;
+  const o = (ten, kim, n, cls, v) => h`<button type="button" class="pg-cell" data-a="plNhay" data-v="${v}"><span class="pg-label">${ten}${ic('phai', 12, 2.8)}</span><span class="h2p"><b class="pg-val ${cls}">${so(kim)}</b><small>${n} người</small></span></button>`;
   return [`Tuần ${d.week.slice(0, 2)}/${d.week.slice(2, 4)}: ${daPhat.length}/${all.length} đã phát`,
   h`<div class="box" style="display:flex;justify-content:space-between;align-items:center;gap:10px"><span>${d.daChot ? 'Đã chốt, có thể tick phát lương' : 'Tuần chưa chốt nên chưa tick được'}</span><button class="btn sm nhat" data-a="doiTuanPL">Đổi tuần</button></div>
-  <div class="paygrid">${pg('Đã phát', kimDaPhat, '', 'ok', 'kim · ' + daPhat.length + ' người')}${pg('Chưa phát', kimChuaPhat, '', 'bad', 'kim · ' + chuaPhat.length + ' người')}</div>
-  <div class="chips">${locChip('all', 'Tất cả', all.length)}${locChip('khong', 'Chưa phát', chuaPhat.length)}${locChip('co', 'Đã phát', daPhat.length)}</div>
-  <input id="timPL" type="search" placeholder="Tìm STT, tên ingame" aria-label="Tìm thành viên" value="${S.timPL || ''}">
+  <div class="moc" id="moc"></div><div class="ghim"><div class="so4 hai4">${o('Đã phát', kimDaPhat, daPhat.length, 'ok', 'co')}${o('Chưa phát', kimChuaPhat, chuaPhat.length, 'bad', 'khong')}</div>
+  <div class="loc demp" role="group" aria-label="Lọc">${[['all', 'Tất cả', all], ['khong', 'Chưa phát', chuaPhat], ['co', 'Đã phát', daPhat]].map(([v, t, L]) => h`<button type="button" data-a="plLoc" data-v="${v}" aria-pressed="${S.plLoc === v ? 'true' : 'false'}">${t} <i>${L.length}</i></button>`)}</div>
+  <input id="timPL" type="search" autocomplete="off" placeholder="Tìm STT, tên ingame" aria-label="Tìm thành viên" value="${S.timPL || ''}"></div><div class="ds-loc">
   ${d.daChot && all.length > 0 && h`<label class="ck g10"><input type="checkbox" id="plAll" ${loc.length && loc.every(t => tick(t.stt)) ? 'checked' : ''}><span>Chọn tất cả (đang lọc)</span></label>`}
-  ${loc.length ? h`<div class="ds">${loc.map(t => h`<div class="row"><div><strong>${t.stt}. ${t.ingame}</strong><span class="sub">${so(t.kim)} kim</span></div>${d.daChot ? h`<label class="ck"><span class="sub">${tick(t.stt) ? 'Đã phát' : 'Chưa phát'}</span><input type="checkbox" data-c="plTick" value="${t.stt}" ${tick(t.stt) ? 'checked' : ''} aria-label="Đã phát cho ${t.ingame}"></label>` : h`<span class="sub">${t.daPhat ? 'Đã phát' : 'Chưa phát'}</span>`}</div>`)}</div>` : h`<p class="none">Không có ai khớp bộ lọc.</p>`}`,
+  ${loc.length ? h`<div class="ds">${loc.map(t => h`<div class="row"><div><strong>${t.stt}. ${t.ingame}</strong><span class="sub">${so(t.kim)} kim</span></div>${d.daChot ? h`<label class="ck"><span class="sub">${tick(t.stt) ? 'Đã phát' : 'Chưa phát'}</span><input type="checkbox" data-c="plTick" value="${t.stt}" ${tick(t.stt) ? 'checked' : ''} aria-label="Đã phát cho ${t.ingame}"></label>` : h`<span class="sub">${t.daPhat ? 'Đã phát' : 'Chưa phát'}</span>`}</div>`)}</div>` : h`<p class="none">Không có ai khớp bộ lọc.</p>`}</div>`,
   false, null, d.daChot && soLuu > 0 && h`<button class="btn big" data-a="luuPhatLuong">Lưu ${soLuu} thay đổi</button>`];
 }
 /* ---------- vuốt dòng đã chấm công để hiện Xem/Xoá (xem app3.js) ---------- */
@@ -185,10 +185,6 @@ function swClickGuard(e) {
   }
   if (swOpen && !e.target.closest('.actions')) swShut(swOpen);
   return false;
-}
-function xemHDPopup(v) {
-  const ev = (S.x.events.find(e => e.Event_ID === v) || {}).Ten_Hoat_Dong || '', i = S.x.cot.indexOf(v + '@' + S.ngay), ds = i < 0 ? [] : S.x.rows.filter(r => +r.cham[i] > 0).sort((a, b) => a.stt - b.stt);
-  tip('Đã chấm "' + ev + '"', ds.length ? h`<div class="plist">${ds.map(r => h`<div class="prow">${r.stt}. ${r.ten}</div>`)}</div>` : h`<p class="none">Chưa có ai.</p>`);
 }
 document.addEventListener('pointerdown', e => {
   const hdg = e.target.closest('.swipe-row > .hdg'); if (!hdg) return;

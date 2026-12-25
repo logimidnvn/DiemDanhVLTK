@@ -43,7 +43,7 @@ function tam(tieu, phu, than, khiDong) {
   dlg.onclose = () => { dlg.onclose = null; dlg.innerHTML = ''; if (khiDong) khiDong(); }; if (!dlg.open) dlg.showModal();
 }
 function khung(t, phu, than, full, hd) {
-  const muc = [['cham', 'Chấm công'], ['luong', 'Lương'], ['tv', 'Bang'], ['botzalo', 'Zalo Bot'], ['caidat', 'Cài đặt']].filter(m => co(MH[m[0]][1])), on = CHA[CHA[t]] || CHA[t] || t, n = S.viec.length, d = choDuyet(), con = t in CHA;
+  const muc = [['cham', 'Chấm công'], ['luong', 'Lương'], ['tv', 'Bang'], ['botzalo', 'Zalo Bot'], ['caidat', 'Cài đặt']].filter(m => co(MH[m[0]][1])), on = CHA[CHA[t]] || CHA[t] || t, n = soGap(), d = choDuyet(), con = t in CHA;
   const nav = z => muc.map(m => h`<a href="#${m[0]}" class="${on === m[0] ? 'on' : ''}" ${on === m[0] ? new Raw('aria-current="page"') : ''}>${ic(m[0], z, on === m[0] ? 2.3 : 1.8)}${m[1]}${m[0] === 'cham' && d > 0 && h`<i>${d}</i>`}</a>`);
   app.innerHTML = out(h`<div class="app p-${t} ${full ? 'rong' : ''}"><nav class="side" aria-label="Menu"><b>Điểm Danh Jx1</b>${nav(22)}</nav>
   <header class="top"><span class="gsb"><select class="gs" id="gs" aria-label="Chọn bang">${S.bang.map(b => h`<option value="${b.id}" ${b.id === S.g ? 'selected' : ''}>${b.ten}</option>`)}</select>${ic('xuong', 18, 2.2)}</span>
@@ -64,7 +64,7 @@ async function ve() {
 }
 async function chuong() {
   if (!S.me) return; try {
-    const r = await goi('nhacViec', {}, 1); S.viec = r.list || []; const n = S.viec.length, d = choDuyet(), dat = (e, k) => { if (!e) return; e.querySelector('i')?.remove(); if (k) e.insertAdjacentHTML('beforeend', out(h`<i>${k}</i>`)); };
+    const r = await goi('nhacViec', {}, 1); S.viec = r.list || []; const n = soGap(), d = choDuyet(), dat = (e, k) => { if (!e) return; e.querySelector('i')?.remove(); if (k) e.insertAdjacentHTML('beforeend', out(h`<i>${k}</i>`)); };
     dat($('#nch'), n); document.querySelectorAll('a[href="#cham"]').forEach(a => { if (a.closest('nav')) dat(a, d); }); if (S.t === 'viec') ve(); if (!ART && navigator.setAppBadge) n ? navigator.setAppBadge(n) : navigator.clearAppBadge();
   } catch { /* lần sau thử lại */ }
 }
@@ -164,7 +164,7 @@ async function vao(lau) {
   } catch (e) { S.me = null; veLogin(e.message); }
 }
 function hoatDong(x, d) {
-  return x.events.filter(e => +e.Thu === thu(d)).map(e => { const i = x.cot.indexOf(e.Event_ID + '@' + d), n = i < 0 ? 0 : x.rows.filter(r => +r.cham[i] > 0).length, r = x.review.filter(v => v.Event_ID === e.Event_ID && v.Date === d).length, bat = batJs(e.Active); return { e, d, n, r, bat, st: n || r ? 'xong' : !bat ? 'tat' : gioSo(d, e.Gio) <= Date.now() ? 'cho' : 'sau' }; }).sort((a, b) => a.e.Gio < b.e.Gio ? -1 : 1); // hiện cả hoạt động đang tắt (xám, không bấm được), đồng nhất với trang Lịch hoạt động
+  return x.events.filter(e => +e.Thu === thu(d)).map(e => { const i = x.cot.indexOf(e.Event_ID + '@' + d), n = i < 0 ? 0 : x.rows.filter(r => +r.cham[i] > 0).length, r = x.review.filter(v => v.Event_ID === e.Event_ID && v.Date === d).length, bat = batJs(e.Active); return { e, d, n, r, c: soCong(x, i), bat, st: n || r ? 'xong' : !bat ? 'tat' : gioSo(d, e.Gio) <= Date.now() ? 'cho' : 'sau' }; }).sort((a, b) => a.e.Gio < b.e.Gio ? -1 : 1); // hiện cả hoạt động đang tắt (xám, không bấm được), đồng nhất với trang Lịch hoạt động
 }
 async function veCham() {
   if (S.tg === 'thang') return veThang(); const x = await taiX(); if (S.tg === 'tuan') return veTuan(x);
@@ -303,12 +303,11 @@ async function veTV() {
   const demLoc = v => T.list.filter(t => v === 'all' ? !t.roiBang : v === 'roi' ? t.roiBang : v === 'co' ? (!t.roiBang && t.daKetNoiZalo) : (!t.roiBang && !t.daKetNoiZalo)).length;
   const loc = T.list.filter(t => { const v = S.loc || 'all'; return v === 'all' ? !t.roiBang : v === 'roi' ? t.roiBang : v === 'co' ? (!t.roiBang && t.daKetNoiZalo) : (!t.roiBang && !t.daKetNoiZalo); });
   const chipTV = (v, ten) => h`<button class="lchip ${(S.loc || 'all') === v ? 'on' : ''}" aria-pressed="${(S.loc || 'all') === v ? 'true' : 'false'}" data-a="loc" data-v="${v}">${ten}<span class="n">${demLoc(v)}</span></button>`;
-  return [demTV(), h`${ql && h`<button class="btn main wide" data-a="themTVMoi">+ Thêm thành viên</button>`}
+  return [demTV(), h`${ql && h`<button class="btn main wide" data-a="themTVMoi">+ Thêm thành viên</button><a class="btn wide" href="#khaosat">Nhập danh sách từ file (PDF, Excel, ảnh)</a>`}
   <div class="timo-wrap">
   <label class="timo"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.500 15.500l5 5"/></svg><input id="tim" type="search" placeholder="Tìm STT, ingame, Zalo" aria-label="Tìm thành viên" autocomplete="off" value="${S.tim}"><button type="button" class="xoa" data-a="xoaTimTV" aria-label="Xoá tìm kiếm">✕</button></label>
   <div class="chips" role="group" aria-label="Lọc thành viên">${chipTV('all', 'Tất cả')}${chipTV('roi', 'Đã rời')}${chipTV('co', 'Đã nối Zalo')}${chipTV('khong', 'Chưa nối Zalo')}</div>
   </div>
-  ${ql && h`<a class="btn sm wide" href="#khaosat">Nhập danh sách từ file (PDF, Excel, ảnh)</a>`}
   ${loc.length ? h`<div class="ds" id="ds">${loc.map(t => h`<div class="row" data-k="${t.stt + ' ' + khoa(t.ingame) + ' ' + khoa(t.zalo)}"><div><strong>${t.stt}. ${t.ingame || '(trống)'}</strong><span class="sub">${[t.zalo, t.phai, t.cap && 'cấp ' + t.cap, t.vaiTro, t.heSo && 'hệ số ' + so(t.heSo)].filter(Boolean).join(' · ')}</span>${ql && h`<span class="sub">${t.ma}</span>`}</div>
   ${ql && h`<button class="btn sm nhat" data-a="suaTV" data-v="${t.stt}" aria-label="Sửa ${t.ingame}">Sửa</button>`}</div>`)}</div>` : h`<p class="none">Không có ai trong mục này.</p>`}`, false, locTen];
 }

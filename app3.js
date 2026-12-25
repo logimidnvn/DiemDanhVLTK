@@ -2,7 +2,7 @@
  // Sheets đôi khi trả Active dạng chữ "TRUE"/"FALSE" thay vì boolean thật, phải nhận cả hai
 const tenHd = e => e.Ten_Hoat_Dong + ' ' + gio(e.Gio), dangChon = () => S.x.events.find(e => e.Event_ID === S.ev);
 const oHd = k => {
-  const btn = h`<button class="hdg ${lop(k.e.Loai_Cong)}" aria-pressed="${k.e.Event_ID === S.ev ? 'true' : 'false'}" ${k.st === 'tat' ? new Raw('disabled aria-disabled="true" style="opacity:.55"') : new Raw(`data-a="chonEv" data-v="${k.e.Event_ID}"`)}><span class="gi ${k.st === 'xong' ? 'd' : ''}">${gio(k.e.Gio)}</span><span><strong>${k.e.Ten_Hoat_Dong}</strong><span class="sub ${k.st === 'xong' ? 'ok' : k.st === 'cho' ? 'bad' : ''}">${k.st === 'xong' ? k.n + ' người' + (k.r ? ', ' + k.r + ' tên chờ duyệt' : '') : k.st === 'tat' ? 'Đang tắt' : k.st === 'cho' ? 'Đang chờ ảnh' : 'Chưa tới giờ'}</span></span>${k.st === 'xong' && !k.r && h`<span class="ok" style="display:flex">${ic('xong', 24, 2.6)}</span>`}</button>`;
+  const btn = h`<button class="hdg ${lop(k.e.Loai_Cong)}" aria-pressed="${k.e.Event_ID === S.ev ? 'true' : 'false'}" ${k.st === 'tat' ? new Raw('disabled aria-disabled="true" style="opacity:.55"') : new Raw(`data-a="chonEv" data-v="${k.e.Event_ID}"`)}><span class="gi ${k.st === 'xong' ? 'd' : ''}">${gio(k.e.Gio)}</span><span><strong>${k.e.Ten_Hoat_Dong}</strong><span class="sub ${k.st === 'xong' ? 'ok' : k.st === 'cho' ? 'bad' : ''}">${k.st === 'xong' ? k.n + ' người, ' + so(k.c) + ' công' + (k.r ? ', ' + k.r + ' tên chờ duyệt' : '') : k.st === 'tat' ? 'Đang tắt' : k.st === 'cho' ? 'Đang chờ ảnh' : 'Chưa tới giờ'}</span></span>${k.st === 'xong' && !k.r && h`<span class="ok" style="display:flex">${ic('xong', 24, 2.6)}</span>`}</button>`;
   if (k.st !== 'xong') return btn;
   return h`<div class="swipe-row"><div class="actions"><button type="button" class="act xem" data-a="xemHD" data-v="${k.e.Event_ID}">Xem</button><button type="button" class="act xoa" data-a="xoaCongHD" data-v="${k.e.Event_ID}">Xoá</button></div>${btn}</div>`;
 };
@@ -170,7 +170,7 @@ const A = {
     const k = await goi('chamBangTay', { eventId: e.Event_ID, date: S.ngay, text: r.t });
     S.ketQua = { g: S.g, ev: e.Event_ID, ngay: S.ngay, ...k }; ve(); chuong();
   },
-  kqKiemTra: () => { S.locLK = S.ev + '@' + S.ngay; S.kl = 'ds'; S.locCV = 'co'; den('luong'); },
+  kqKiemTra: () => dsCham(S.ev), kqSua: async v => { await dgDong(); S.locLK = v + '@' + S.ngay; S.kl = 'ds'; S.locCV = 'co'; S.luongTab = 'luong'; den('luong'); },
   boLocLK: () => { S.locLK = null; ve(); },
   danBN: async () => { const o1 = dlg.querySelector('textarea'); try { const t = await navigator.clipboard.readText(); o1.value += (o1.value && !o1.value.endsWith('\n') ? '\n' : '') + t; } catch { bao('Máy chưa cho đọc bộ nhớ. Giữ ngón tay trong ô rồi chọn Dán.'); } o1.focus(); },
   ktTim: async v => { const s = await chonNguoi('"' + S.kt.k.list[v].raw + '" là ai?'); if (!s) return; const l = S.kt.k.list[v]; if (!l.ung.some(u => u.stt === s)) l.ung.push({ stt: s, cach: 'tự chọn' }); l.tt = 'GAN'; S.kt.chon.add(s); ve(); },
@@ -246,7 +246,7 @@ const A = {
     xongDuyet();
   },
   loc: v => { S.loc = v; ve(); },
-  locBo: (v, d) => { if (d.f === 'all') { S.locCV = 'all'; S.locZalo = 'all'; } else if (d.f === 'cv') S.locCV = v; else S.locZalo = v; ve(); },
+  locBo: (v, d) => { if (d.f === 'all') { S.locCV = 'all'; S.locZalo = 'all'; } else if (d.f === 'cv') S.locCV = v; else S.locZalo = v; return veGhim(); },
   xoaTimL: () => { S.timL = ''; const i = $('#timL'); if (i) i.value = ''; locLuong(); i && i.focus(); },
   xoaTimTh: () => { const i = $('#timTh'); if (!i) return; i.value = ''; locThuong(''); i.focus(); },
   xoaTimTV: () => { S.tim = ''; const i = $('#tim'); if (!i) return; i.value = ''; locTen(); i.focus(); },
@@ -292,11 +292,11 @@ const A = {
   doiTen: async () => { const r = await hoi('Đổi tên hiển thị', o('ten', 'Tên mới', S.me.ten, 'required maxlength="40"')); if (r) { S.me = (await goi('doiTen', { ten: r.ten })).user; ve(); } },
   thu7: v => { S.thu = +v; ve(); }, themEv: async () => { const r = await hoi('Thêm hoạt động ' + tThu(S.thu), formEv(S.x), 'Thêm'); if (r) { await goi('themLich', { event: { Thu: S.thu, Gio: r.gio.slice(0, 5), Ten_Hoat_Dong: tenLoai(S.x, r.loai), Loai: r.loai } }); ve(); } },
   suaEv: async v => { const x = await taiX(), e = x.events.find(y => y.Event_ID === v) || {}, r = await hoi('Sửa hoạt động', formEv(x, e)); if (r) { await goi('suaLich', { eventId: v, gio: r.gio.slice(0, 5), ten: tenLoai(x, r.loai), loai: r.loai }); ve(); } }, tatEv: async (v, d, b) => { await goi('suaLich', { eventId: v, active: b.getAttribute('aria-checked') !== 'true' }); ve(); }, xoaLichHang: xoaLichHangDo, xoaCongNguoi: xoaCongNguoiDo, xoaCongHD: async v => { const x = await taiX(), ev = x.events.find(e => e.Event_ID === v) || {}; if (!await hoi('Xoá toàn bộ công của "' + (ev.Ten_Hoat_Dong || '') + '"?', h`<p>Toàn bộ công đã chấm và tên đang chờ duyệt của hoạt động này trong ngày ${thuDai(S.ngay)} sẽ bị xoá. Công của hoạt động hoặc ngày khác không đổi. Không hoàn tác được.</p>`, 'Xoá công', 'red')) return; const r = await goi('xoaCongHD', { eventId: v, date: S.ngay }); bao('Đã xoá công của ' + r.count + ' lượt chấm'); ve(); },
-  xemHD: xemHDPopup, xcNgay: v => { S.xcNgay = v; S.xcEv = ''; ve(); }, xcEv: v => { S.xcEv = v; ve(); },
+  xemHD: dsCham, xcNgay: v => { S.xcNgay = v; S.xcEv = ''; ve(); }, xcEv: v => { S.xcEv = v; ve(); },
   xoaCongTheoNgay: async v => { const ev = (S.x.events.find(e => e.Event_ID === v) || {}).Ten_Hoat_Dong || ''; if (!await hoi('Xoá công "' + ev + '" ngày ' + ngan(S.xcNgay) + '?', h`<p>Toàn bộ công đã chấm và tên đang chờ duyệt của hoạt động này trong ngày đã chọn sẽ bị xoá. Không hoàn tác được.</p>`, 'Xoá công', 'red')) return; const r = await goi('xoaCongHD', { eventId: v, date: S.xcNgay }); bao('Đã xoá công của ' + r.count + ' lượt chấm'); S.xcEv = ''; ve(); chuong(); },
    thuKn: async () => { S.thuKn = await goi('thuKetNoi'); ve(); },
   doiTuanPL: async () => { const r = await hoi('Chọn tuần phát lương', o('d', 'Một ngày bất kỳ trong tuần', S.ngay, 'type="date" required'), 'Xem'); if (r) { const x = await goi('xem', { date: r.d }); if (!x.coSheet) return bao('Tuần này chưa có bảng công'); S.wpl = x.week.sheet; S.plTick = {}; ve(); } },
-  plLoc: v => { S.plLoc = v; ve(); },
+  plLoc: v => { S.plLoc = v; return veGhim(); },
   luuPhatLuong: async () => { const d = S.pl, ds = Object.entries(S.plTick); const on = ds.filter(x => x[1]).map(x => +x[0]), off = ds.filter(x => !x[1]).map(x => +x[0]); if (on.length) await goi('tickPhat', { week: d.week, stts: on, daPhat: true }); if (off.length) await goi('tickPhat', { week: d.week, stts: off, daPhat: false }); S.plTick = {}; bao('Đã lưu phát lương'); ve(); chuong(); },
   tatLichGui: async (v, d, b) => { await goi('tatLichGui', { id: v, active: b.getAttribute('aria-checked') !== 'true' }); ve(); },
   themLichGui: () => { S.lg = null; den('lichgui'); },
@@ -311,7 +311,7 @@ const A = {
   doiCongThuc: async v => { await goi('doiCongThuc', { Cach_Chia: v }); bao('Đã đổi công thức lương'); ve(); },
   doiCheDoCTNguoiChoi: async v => { await goi('doiCheDoCTNguoiChoi', { che_do: v }); bao('Đã lưu'); ve(); },
   doiThuTuAnh: async v => { await goi('doiThuTuAnh', { Thu_Tu_Ten_Anh: v }); bao('Đã lưu'); ve(); },
-  viec: v => { const w = S.viec[+v]; S.g = w.guild; nho.ghi('vl_g', S.g, true); if (w.loai === 'CHUA_PHAT') { S.wpl = w.week; S.plTick = {}; return den('phatluong'); } if (w.loai === 'CHUA_NOI_ZALO') { S.timBZ = ''; return den('botzalo'); } if (w.week) { const s = w.week; S.ngay = '20' + s.slice(4, 6) + '-' + s.slice(2, 4) + '-' + s.slice(0, 2); if (S.ngay > homNay()) S.ngay = homNay(); S.x = null; } else S.wtv = ''; den({ Duyet: 'cham', ChamCong: w.loai === 'THIEU_ANH' ? 'luong' : 'cham', Luong: 'luong', ThanhVien: 'tv', KhaoSat: 'khaosat', KetNoi: 'ketnoi', TongKet: 'tongket' }[w.toi]); }
+  viec: viecMo,
 };
 Object.assign(A, {
   ra: () => { xoaNho(); ['vl_key', 'vl_g'].forEach(nho.xoa); S.me = null; S.key = ''; S.viec = []; S.files = []; S.tvN = null; veLogin(); },
