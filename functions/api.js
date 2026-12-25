@@ -22,6 +22,7 @@ const { themKim, tatKim, suaKim, themThuong } = require('./thu_chi');
 const thongbao = require('./thongbao');
 const lichGui = require('./lichgui');
 const players = require('./players');
+const nho = require('./nho_dem');
 
 /** Nhung action da port xong. moi muc: { quyen?: ten quyen trong auth.QUYEN (bo qua = khong kiem tra theo bang),
  * can: 'q'|'guild'|'guildWeek'|'none', goi: async (nguoiGoi, q) => ket qua } */
@@ -131,6 +132,31 @@ const HANH_DONG = {
   xoaLichGui: { quyen: 'xoaLichGui', goi: (u, q) => lichGui.xoaLichGui(q) }
 };
 
+// Lenh chi doc, duoc dung bo nho dem (nho_dem.js). Chot luong va cac lenh ghi khong co o day nen luon doc du lieu goc.
+const DOC_NHO = new Set(['nhacViec', 'xem', 'xemThang', 'dsThanhVien', 'xemTongKet', 'xemDauGia', 'xemLichTuan']);
+// Lenh ghi chi dung toi 1 nhom du lieu. Lenh la khong khai bao o day thi coi nhu doi TAT CA, nen them lenh moi khong so quen.
+const KIM_TUAN = ['themKim', 'themThuong', 'luuDauGia', 'banTon', 'chiaGiai', 'goChiaGiai']; // chi ghi vao tuan q.week (luuDauGia co id: co the la tuan khac)
+const CHI_KIM = KIM_TUAN.concat('tatKim', 'suaKim', 'nhanKim', 'xoaDauGia');
+const NHOM_GHI = Object.assign({ chamBangTay: ['cham'], xoaCongHD: ['cham'], suaCong: ['cham'], congTen: ['cham'], tickPhat: [], guiNgay: ['khac'], guiTinGiu: ['khac'], guiLaiLoi: ['khac'] },
+  Object.fromEntries(CHI_KIM.map(a => [a, ['kim', 'kimall']])), Object.fromEntries(['taoUser', 'suaUser', 'doiTen', 'doiMatKhau', 'datLaiTatCaMK'].map(a => [a, []])));
+const CA_HE_THONG = ['themBang', 'suaBang', 'xoaBang', 'xoaLichVaCong'];
+const chiDoc = a => /^(xem|ds)/.test(a) || ['toi', 'nhacViec', 'raSoat', 'demCongLich'].indexOf(a) >= 0;
+
+function nhomGhi(q) {
+  const suaMon = Array.isArray(q.ds) && q.ds.some(x => x && x.id);
+  if (KIM_TUAN.indexOf(q.action) >= 0 && /^\d{6}_/.test(String(q.week || '')) && !suaMon) return ['kim', 'kim_' + q.week];
+  return NHOM_GHI[q.action];
+}
+
+async function chay(dn, u, q) {
+  const a = q.action;
+  if (DOC_NHO.has(a)) return nho.trong(() => dn.goi(u, q));
+  if (a === 'raSoat') return nho.rieng(() => dn.goi(u, q));
+  if (chiDoc(a)) return dn.goi(u, q);
+  const bangs = CA_HE_THONG.indexOf(a) >= 0 || !q.guild ? (await dbio.moiBang()).map(b => b.id).concat(CA_HE_THONG.indexOf(a) >= 0 && /^\w{1,40}$/.test(String(q.id || '')) ? String(q.id) : []) : [q.guild];
+  return nho.ghi(Array.from(new Set(bangs)), nhomGhi(q), () => dn.goi(u, q));
+}
+
 /** Doc body JSON cho du frontend khong gui dung header Content-Type: application/json
  * (frontend cu goi fetch() khong khai bao header nay, trinh duyet se tu dat la text/plain,
  * khien req.body cua Express/Firebase Functions KHONG duoc tu dong parse thanh object ma la
@@ -151,7 +177,7 @@ async function thucThi(q) {
   try {
     // 'xemMa': man hinh nguoi choi tu nhap Ma kich hoat rieng, khong co tai khoan quan tri (user/key) nen
     // khong qua auth.xacThuc nhu cac lenh khac - ham players.xemCaNhan tu xac thuc bang chinh ma do.
-    if (q.action === 'xemMa') return await players.xemCaNhan(q);
+    if (q.action === 'xemMa') return await nho.trong(() => players.xemCaNhan(q));
     // 'dsBangCongKhai'/'timMaTuDong': man hinh "Tu tim ma" cho nguoi choi, cung khong co tai khoan nen
     // bo qua auth.xacThuc - chi tra ve id/ten Bang (khong du lieu nhay cam) va tu xac thuc bang STT+ten+Bang.
     if (q.action === 'dsBangCongKhai') return await players.dsBangCongKhai();
@@ -169,7 +195,7 @@ async function thucThi(q) {
       if (cap.indexOf(can) < 0) return { ok: false, code: 'KHONG_CO_QUYEN' };
     }
 
-    return await dinhNghia.goi(u, q);
+    return await chay(dinhNghia, u, q);
   } catch (e) {
     // DEBUG: ghi log day du (stack) ra Cloud Logging de tim dong code gay loi that.
     // THU: tieu (cat fix debug sau khi tim ra nguyen nhan).
