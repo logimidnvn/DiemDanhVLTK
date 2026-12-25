@@ -7,10 +7,17 @@
 const logic = require('./logic_thuan');
 const dbio = require('./db');
 const payroll = require('./payroll');
-const { MA_LOAI_MAC_DINH } = require('./luong');
+const nho = require('./nho_dem');
+const { dauTuanNay } = require('./lich_tuan');
+const { MA_LOAI_MAC_DINH, layKimTuan } = require('./luong');
 
 const col = (g, ten) => dbio.db().collection('guilds').doc(g).collection(ten);
-const docHet = async (g, ten) => (await col(g, ten).get()).docs.map(d => Object.assign({ _id: d.id }, d.data()));
+const TUAN_GOI_Y = 12; // goi y gia va nguoi chia: nhin lai 12 tuan, de so dong phai doc khong tang mai theo thoi gian
+async function kimGanDay(g, week) {
+  const nay = dauTuanNay(), ds = Array.from(new Set([week].concat(Array.from({ length: TUAN_GOI_Y }, (_, i) => logic.tuanCua(logic.congNgay(nay, -7 * i), 'END').sheet))));
+  return [].concat(...await Promise.all(ds.map(w => layKimTuan(g, w))));
+}
+const hangTon = async g => (await nho.doc(g, 'kim', 'hang_ton', () => col(g, 'hang_ton').where('Active', '==', true).get())).docs.map(d => Object.assign({ _id: d.id }, d.data()));
 const chay = k => k.Active !== false;
 const tron = v => logic.tron(v, 2);
 const chu = (v, n) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n);
@@ -42,15 +49,15 @@ function choChia(kimTuan) {
 
 /** q: { guild, week } */
 async function xemDauGia(q) {
-  const [ng, tatCa, ton, daChot] = await Promise.all([nguon(q.guild), docHet(q.guild, 'kim'), docHet(q.guild, 'hang_ton'), payroll.daKhoaTuan(q.guild, q.week)]);
+  const [ng, tatCa, ton, daChot] = await Promise.all([nguon(q.guild), kimGanDay(q.guild, q.week), hangTon(q.guild), payroll.daKhoaTuan(q.guild, q.week)]);
   const kim = tatCa.filter(chay), tuan = kim.filter(k => k.Week_Sheet === q.week), moi = (a, b) => String(b.Created_At || '').localeCompare(String(a.Created_At || ''));
   // Don gia lan ban gan nhat cua tung mon, de goi y gia; va nguoi duoc chia lan gan nhat cua tung giai
-  const gia = {}, nho = {};
+  const gia = {}, nhoChia = {};
   kim.filter(k => k.Nguon === 'DAU_GIA' && !k.Knb).sort(moi).forEach(k => { const t = logic.khoa(k.Vat_Pham); if (t && !gia[t]) gia[t] = { ten: k.Vat_Pham, don: Number(k.Tong_Goc) / (Number(k.So_Luong) || 1) }; });
   const lan = {};
-  kim.filter(k => k.Nguon === 'GIAI').sort(moi).forEach(k => { const m = k.Nguon_Ma; if (!lan[m]) { lan[m] = k.Ma_Lenh; nho[m] = []; } if (lan[m] === k.Ma_Lenh) nho[m].push(Number(k.STT)); });
+  kim.filter(k => k.Nguon === 'GIAI').sort(moi).forEach(k => { const m = k.Nguon_Ma; if (!lan[m]) { lan[m] = k.Ma_Lenh; nhoChia[m] = []; } if (lan[m] === k.Ma_Lenh) nhoChia[m].push(Number(k.STT)); });
   return {
-    ok: true, daChot, quyGiai: { ma: ng.quy, ten: ng.tenQuy }, giai: ng.giai.map(x => ({ ma: x.ma, ten: x.ten, tl: Number(x.tl), mau: x.mau || 0 })), gia, nho, cho: choChia(tuan),
+    ok: true, daChot, quyGiai: { ma: ng.quy, ten: ng.tenQuy }, giai: ng.giai.map(x => ({ ma: x.ma, ten: x.ten, tl: Number(x.tl), mau: x.mau || 0 })), gia, nho: nhoChia, cho: choChia(tuan),
     khoan: tuan.filter(k => k.Nguon === 'DAU_GIA').sort(moi).map(k => ({ id: k._id, n: k.Nguon_Ma, ten: k.Nguon_Ten, vp: k.Vat_Pham, sl: Number(k.So_Luong) || 1, ai: k.Nguoi_Mua || '', stt: k.Mua_STT || null, kim: Number(k.Tong_Goc), bang: Number(k.So_Kim), tl: k.Ty_Le == null ? null : Number(k.Ty_Le), nhan: k.Da_Nhan !== false, knb: !!k.Knb })),
     ton: ton.filter(chay).sort(moi).map(k => ({ id: k._id, n: k.Nguon_Ma, ten: k.Nguon_Ten, vp: k.Vat_Pham, sl: Number(k.So_Luong) || 1, kim: Number(k.Gia) || 0 })),
     chia: Object.values(tuan.filter(k => k.Nguon === 'GIAI').sort(moi).reduce((o, k) => { const r = o[k.Ma_Lenh] = o[k.Ma_Lenh] || { lenh: k.Ma_Lenh, ma: k.Nguon_Ma, ten: k.Nguon_Ten, ds: [] }; r.ds.push({ stt: Number(k.STT), kim: Number(k.So_Kim) }); return o; }, {}))
@@ -157,7 +164,7 @@ async function xoaGiai(q) {
 async function chiaGiai(q, by) {
   await choMo(q.guild, q.week);
   const lenh = chu(q.maLenh, 40); if (!lenh) throw new Error('Thiếu mã lệnh');
-  const kim = (await docHet(q.guild, 'kim')).filter(k => chay(k) && k.Week_Sheet === q.week);
+  const kim = (await layKimTuan(q.guild, q.week)).filter(chay);
   if (kim.some(k => k.Ma_Lenh === lenh)) return { ok: true, daCo: true };
   const c = choChia(kim).find(x => x.ma === q.ma); if (!c || !(c.cho > 0)) throw new Error('Không còn kim chờ chia');
   const co = new Set((await dbio.layRoster(q.guild)).filter(r => r.Status !== 'LEFT').map(r => Number(r.STT))), thay = new Set();
