@@ -262,17 +262,6 @@ async function veViec() {
   const L = S.viec, nut = { Duyet: 'Duyệt', ChamCong: 'Gửi ảnh', KetNoi: 'Sửa' }, d = v => h`<div class="row"><span><strong>${v.noiDung}</strong><span class="sub">${v.bang}</span></span><button class="btn sm ${v.gap ? 'main' : ''}" data-a="viec" data-v="${L.indexOf(v)}">${nut[v.toi] || 'Xem'}</button></div>`, g = L.filter(v => v.gap), r = L.filter(v => !v.gap);
   return [L.length ? L.length + ' việc, làm xong tự biến mất.' : 'Đã xong hết.', h`${g.length > 0 && h`<h2 class="bad">Cần làm ngay</h2><div class="ds">${g.map(d)}</div>`}${r.length > 0 && h`<h2>Khi rảnh</h2><div class="ds">${r.map(d)}</div>`}${!L.length && h`<p class="none">Không còn việc nào.</p>`}<button class="btn wide" data-a="chuong">Kiểm tra lại</button>`];
 }
-function veHuongDan() {
-  const v = S.vt || (chu() ? 'chu' : co('TINH_LUONG') ? 'ad' : 'tk');
-  return ['Chọn vai trò, rồi mở việc cần làm.', h`${seg(Object.keys(HD).map(k => [k, HD[k][0]]), v, 'vt', 'Vai trò')}${HD[v][1].map(m => m[2] ? h`<details class="xo"><summary><span>${m[0]}<span class="sub" style="font-weight:400">${m[1]}</span></span></summary><ol>${m[2].map(b => h`<li>${b}</li>`)}</ol>${m[3] && MH[m[3]] && co(MH[m[3]][1]) && h`<a class="btn nhat wide mt14" href="#${m[3]}">${m[4]}</a>`}</details>` : co('CHAM_CONG') && h`<div class="ds">${di(m[3], m[0], m[1])}</div>`)}${co('CHAM_CONG') && h`<button class="btn chu" data-a="chiLai">Xem lại chỉ dẫn từ đầu</button>`}`];
-}
-function chiDan(i = 0, lai) {
-  if (!lai && (nho.doc('vl_hd') || !co('CHAM_CONG') || dlg.open)) return; document.querySelectorAll('.den,.chan,.chi').forEach(e => e.remove());
-  const tim = s => [...document.querySelectorAll(s.replace(':not(.an)', ''))].find(e => e.offsetWidth); while (i < BUOC.length && !tim(BUOC[i][0])) i++;
-  if (i >= BUOC.length) { nho.ghi('vl_hd', '1', true); return; }
-  const b = BUOC[i], e = tim(b[0]); e.scrollIntoView({ block: 'nearest' }); const r = e.getBoundingClientRect(), tren = r.top > innerHeight / 2, k = 6;
-  document.body.insertAdjacentHTML('beforeend', out(h`<div class="chan"></div><div class="den" style="left:${r.left - k}px;top:${r.top - k}px;width:${r.width + 2 * k}px;height:${r.height + 2 * k}px"></div><section class="chi" role="dialog" aria-label="Chỉ dẫn, bước ${i + 1} trên ${BUOC.length}" style="${tren ? 'bottom:' + (innerHeight - r.top + 22) : 'top:' + (r.bottom + 22)}px"><p class="sub" style="color:var(--p);font-weight:700">Bước ${i + 1} trên ${BUOC.length}</p><h2>${b[1]}</h2><p style="color:var(--m)">${b[2]}</p><div><button class="btn chu" style="color:var(--m);padding:0" data-a="chiDong">Bỏ qua</button><button class="btn main" data-a="chiTiep" data-v="${i + 1}">${i + 1 < BUOC.length ? 'Tiếp' : 'Bắt đầu dùng'}</button></div></section>`)); $('.chi .main').focus({ preventScroll: true });
-}
 async function lam(f) { if (ban) return; ban = true; try { await f(); } catch (e) { bao(e.message); } finally { ban = false; } }
 async function chot(them) {
   const r = await goi('chotLuong', { week: S.x.week.sheet, ...them });
