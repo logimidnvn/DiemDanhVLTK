@@ -11,7 +11,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%232540c4'/%3E%3Cpath d='M8 17l6 6L25 10' fill='none' stroke='%23fff' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Philosopher:wght@700&display=swap">
-<link rel="stylesheet" href="sonmon.css?v=20261225v">
+<link rel="stylesheet" href="sonmon.css?v=20261225u">
 <style>
 :root{color-scheme:light;--bg:#f2f4f9;--t:#fff;--i:#131a33;--m:#545e7b;--l:#dde2ee;--b:#8a94b3;--p:#2540c4;--pt:#fff;--ps:#e8ecfd;--r:#c0272d;--rn:#c0272d;--ok:#0b6b46;--on:#fff;--bong:rgba(12,17,38,.55)}
 :root[data-mau=toi]{color-scheme:dark;--bg:#10152a;--t:#1b2240;--i:#f1f3fb;--m:#aab3d0;--l:#323b61;--b:#6d78a3;--p:#8fa2ff;--pt:#10152a;--ps:#2a3462;--r:#ff9a96;--rn:#d8434a;--ok:#7fdcb4;--on:#3a4674;--bong:rgba(4,6,16,.7)}
@@ -67,6 +67,17 @@ input.tg{width:54px;height:32px;border-radius:16px}dialog input.tg,input.tg{back
 .sw::after,.tg::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:13px;background:#fff;transition:left .12s}.sw[aria-checked=true],input.tg:checked{background:var(--p)}.sw[aria-checked=true]::after,.tg:checked::after{left:25px}
 .sw::before{content:"";position:absolute;inset:-8px}
 .hdg{display:flex;align-items:center;gap:14px;width:100%;min-height:74px;padding:9px 14px 9px 9px;border:2px solid transparent;border-radius:18px;background:var(--t);text-align:left;cursor:pointer}.hdg[aria-pressed=true]{border-color:var(--p)}
+.swipe-row{position:relative;border-radius:18px;overflow:hidden;isolation:isolate}
+.swipe-row .actions{position:absolute;top:0;right:0;bottom:0;display:flex;border-radius:18px;z-index:1}
+.swipe-row .act{width:70px;border:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12.5px;font-weight:700;color:#fff;cursor:pointer;font-family:inherit}
+.swipe-row .act.xem{background:var(--p)}.swipe-row .act.xoa{background:var(--rn)}
+.swipe-row .hdg{touch-action:pan-y;position:relative;z-index:2}
+.swipe-row .hdg.dragging{transition:none;will-change:transform}
+.swipe-row .hdg.settling{transition:transform .22s cubic-bezier(.2,.7,.3,1)}
+.plist{display:flex;flex-direction:column;gap:2px}
+.prow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--l);font-size:14.5px}
+.prow:last-child{border:0}
+.prow span{color:var(--m);font-size:13px}
 .gi{width:66px;height:52px;border-radius:12px;background:var(--cn);color:var(--ct);display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:800;flex:none}.gi.d,.hdg[aria-pressed=true] .gi{background:var(--c);color:var(--cc)}.hdg>span:nth-child(2){flex:1}.hdg strong{display:block;font-size:17px}
 .dsev{display:flex;flex-direction:column;gap:8px}
 input.an{position:absolute;opacity:0;width:1px;height:1px;min-height:0}label.btn:focus-within{outline:3px solid #e39a2d;outline-offset:2px}
@@ -239,7 +250,6 @@ dialog{width:min(520px,calc(100vw - 32px));padding:24px}dialog:has(.luoi){width:
 .hero::before{content:"";position:absolute;right:-26px;top:-26px;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.14)}
 .hero::after{content:"";position:absolute;right:30px;bottom:-34px;width:70px;height:70px;border-radius:50%;background:rgba(255,255,255,.1)}
 .hero-top{display:flex;align-items:center;gap:12px;position:relative}
-.hero .who{min-width:0;overflow-wrap:anywhere}
 .hero .who span{color:rgba(255,255,255,.82)}
 .hero-greet{font-size:14.5px;opacity:.97;position:relative;line-height:1.5;margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,.22)}
 .streakbadge{position:absolute;top:0;right:0;background:rgba(255,255,255,.18);border-radius:999px;padding:5px 11px;font-size:12px;font-weight:700}
@@ -252,7 +262,6 @@ dialog{width:min(520px,calc(100vw - 32px));padding:24px}dialog:has(.luoi){width:
 .ring-info .lbl{font-size:13px;color:var(--m)}
 .weekpills{display:grid;grid-template-columns:repeat(7,1fr);align-items:center;gap:5px}
 .wp{width:100%;height:7px;border-radius:99px;background:var(--l)}
-.wp.none{padding:0;margin:0}
 .wp.full{background:var(--ok)}
 .wp.miss{background:var(--r)}
 .wp.half{background:linear-gradient(90deg,var(--ok) 50%,var(--r) 50%)}
@@ -285,7 +294,7 @@ dialog{width:min(520px,calc(100vw - 32px));padding:24px}dialog:has(.luoi){width:
 <dialog id="dlg" aria-label="Hộp thoại"></dialog>
 <div id="info" popover aria-label="Giải thích"></div>
 <div id="msg" role="status" aria-live="polite"></div>
-<script src="app5.js?v=20261225v"></script>
+<script src="app5.js?v=20261225u"></script>
 <script src="app4.js?v=20261225v"></script>
 <script src="app1.js?v=20261225v"></script>
 <script src="app2.js?v=20261225v"></script>
