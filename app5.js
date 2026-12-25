@@ -20,7 +20,7 @@ function veSonMon(x, tk) {
     const g = chips.find(c => c.ten === d.ten), ma = g ? g.ma : '';
     return dong(d.ten, h`${d.bonusCong ? '(' + so(d.cong) + ' + ' + so(d.bonusCong) + ')' : so(d.cong)} công × ${so(giaLe(d.gia))} × hệ số ${so(f.heSo)}`, so(d.kim), g && iGia('gia|' + ma, d.ten));
   }) : tong ? [dong('Công của bạn', h`${so(f.tong)} công × ${so(giaLe(f.donGia))} kim <br>Gốc ${so(f.congGoc)} · Thưởng ${so(f.thuong)}`, so(f.luong), iGia('giadc', 'kim 1 công'))] : [];
-  if (f && +x.kimRieng > 0) rows.push(dong('Thưởng kim', 'Thưởng riêng tuần này', so(x.kimRieng)));
+  if (f && +x.kimRieng > 0) rows.push(dong('Thưởng kim', lyDoThuong(x) || 'Thưởng riêng tuần này', so(x.kimRieng)));
   const khac = theoLoai ? chips.filter(c => !f.dong.some(d => d.ten === c.ten)) : [];
   const ngay = [2, 3, 4, 5, 6, 7, 8].map(t => { const ds = hd.filter(d => d.thu === t), n = ds.filter(d => d.co).length; return h`<div class="${tk.homNay === t ? 'nay' : ''}"><span>${t === 8 ? 'CN' : 'T' + t}</span><b class="${n ? 'co' : ''}" title="${n}/${ds.length} buổi">${ds.length ? n : '–'}</b></div>`; });
   const kho = (ma, ten, v, cls) => h`<button type="button" data-a="piTip" data-v="${ma}"><span>${ten}<i class="ibtn" aria-hidden="true">i</i></span><b class="${cls}">${so(v)}</b></button>`;
