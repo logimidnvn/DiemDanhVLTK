@@ -9,14 +9,14 @@ const { xemLuongTuan } = require('./luong');
 const { hienTuan } = require('./lich_tuan');
 
 /** Hoat dong da den gio dien ra trong tuan ma chua ai co cong - dau hieu quen gui anh/cham cong */
-async function cotTrong(guildId, week) {
+async function cotTrong(guildId, week, cham) { // cham: cac dong cong cua tuan neu da doc san
   const w = logic.tuanTuTen(week, 'END');
   const events = (await dbio.layLichHoatDong(guildId)).filter(e => logic.bat(e.Active) && hienTuan(e, w.start));
   const out = [];
   for (const e of events) {
     const date = logic.congNgay(w.start, Number(e.Thu) - 2);
     if (logic.giay(date, e.Gio) > Date.now()) continue; // chua den gio thi bo qua
-    const n = await dbio.demChamCongOK(guildId, e.Event_ID, date);
+    const n = cham ? cham.some(r => r.Status === 'OK' && r.Event_ID === e.Event_ID && r.Date === date) : await dbio.demChamCongOK(guildId, e.Event_ID, date);
     if (!n) out.push(logic.tenThu(e.Thu) + ' ' + date.slice(8) + '/' + date.slice(5, 7) + ' ' + e.Gio + ' ' + e.Ten_Hoat_Dong);
   }
   return out;
@@ -60,7 +60,7 @@ async function tickPhat(q) {
   if (!t || t.Status !== 'LOCKED') throw new Error('Tuần chưa chốt lương');
   const stts = Array.from(new Set((q.stts || []).map(Number))).filter(n => Number.isFinite(n));
   if (!stts.length) throw new Error('Chưa chọn thành viên nào');
-  const map = Object.assign({}, t.Da_Phat_STT || {});
+  const map = {}; // chi ghi nguoi vua tick (Firestore tu gop vao danh sach cu): 2 nguoi tick cung luc khong de len nhau
   stts.forEach(stt => { map[String(stt)] = !!q.daPhat; });
   await dbio.ghiTuanChot(q.guild, q.week, { Da_Phat_STT: map });
   return { ok: true };
