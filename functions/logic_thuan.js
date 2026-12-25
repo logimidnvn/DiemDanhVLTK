@@ -280,13 +280,23 @@ function gioNgan(g) { return g.replace(':00', 'h').replace(':', 'h'); }
  * o: { bang, dv, week: {start, end}, ten, r (dòng của docLuong), bac (công thưởng chưa nhân), cach, vao, gia, donGia, loai: [{ma, ten, cong}], cham: [{ngay, gio, ten, co}], coLuong }
  */
 const DAU_TIN = '{Tên ingame} - STT {STT}\nBang {Bang}\n\n';
+const DAU_LINK = '{Tên ingame} - Bang {Bang} - STT {STT}\n\n';
 const MAU_GOC = {
-  CONG4: 'CHỐT CÔNG THỨ 2, 3, 4\n' + DAU_TIN + 'TỔNG: {Công T2-T4} CÔNG\n\n{Chi tiết T2-T4}\n\nThiếu công thì nhắn admin.',
+  CONG4: 'Kiểm tra Chấm Công, tuần {Từ ngày đến ngày}\n\n' + DAU_LINK + 'Tổng công: {Công có hệ số}\nXem chi tiết: {Link riêng}',
   CONG7: 'CHỐT CÔNG TUẦN {Tuần}\n' + DAU_TIN + 'TỔNG: {Số công} CÔNG\n{Câu thưởng công}\n\n{Công từng loại}\n\nThiếu công thì nhắn admin\ntrước {Giờ gửi lương} hôm nay.',
-  LUONG: 'PHIẾU LƯƠNG TUẦN {Tuần}\n' + DAU_TIN + 'TỔNG NHẬN: {Tổng nhận} KIM\n- Lương: {Lương}\n- Thưởng kim: {Thưởng kim}\n\nCÔNG: {Số công}, hệ số {Hệ số}\n{Câu thưởng công}\n\nCÁCH TÍNH\n{Cách tính}',
+  LUONG: 'PHIẾU LƯƠNG TUẦN {Từ ngày đến ngày}\n\n' + DAU_LINK + 'Tổng nhận: {Tổng nhận} {Đơn vị}\nXem chi tiết: {Link riêng}',
   NOI: 'CHÀO ANH EM BANG {Bang},\nTừ tuần này công và lương\ngửi qua Zalo Bot của bang.\n\nCÁCH NỐI (làm 1 lần)\n1. Mở Zalo, tìm Bot của bang\n2. Gửi đúng mã của mình,\nví dụ: 1_longkiem_zalo_bang_482\n3. Bot trả lời là xong\n\nMã của ai người đó dùng.\nChưa có mã thì nhắn thư ký.'
 };
-const MUC_CHUNG = ['Tên ingame', 'Tên Zalo', 'STT', 'Mã định danh', 'Bang', 'Tuần', 'Số công', 'Công từng loại', 'Thưởng công', 'Câu thưởng công', 'Hệ số', 'Tổng công', 'Giờ gửi lương'];
+// Mẫu gốc đời trước (tin dài). Bang nào đang lưu y nguyên mẫu này thì tự chuyển sang mẫu gốc mới; mẫu đã tự sửa thì giữ nguyên.
+const MAU_CU = {
+  CONG4: 'CHỐT CÔNG THỨ 2, 3, 4\n' + DAU_TIN + 'TỔNG: {Công T2-T4} CÔNG\n\n{Chi tiết T2-T4}\n\nThiếu công thì nhắn admin.',
+  LUONG: 'PHIẾU LƯƠNG TUẦN {Tuần}\n' + DAU_TIN + 'TỔNG NHẬN: {Tổng nhận} KIM\n- Lương: {Lương}\n- Thưởng kim: {Thưởng kim}\n\nCÔNG: {Số công}, hệ số {Hệ số}\n{Câu thưởng công}\n\nCÁCH TÍNH\n{Cách tính}'
+};
+const mauMoi = (k, t) => MAU_CU[k] && String(t || '').replace(/\r/g, '').trim() === MAU_CU[k] ? MAU_GOC[k] : t;
+const LINK_APP = 'https://logimidnvn.github.io/DiemDanhVLTK/';
+/** Link riêng của một người: mã để sau dấu # nên không nằm trong nhật ký máy chủ web; kèm tuần để mở đúng tuần của phiếu dù bấm muộn */
+const linkRieng = (ma, week) => LINK_APP + (RE_MA.test(String(ma || '')) ? '#xem=' + ma + '.' + week.sheet.slice(0, 6) : '');
+const MUC_CHUNG = ['Tên ingame', 'Tên Zalo', 'STT', 'Mã định danh', 'Bang', 'Tuần', 'Số công', 'Công từng loại', 'Thưởng công', 'Câu thưởng công', 'Hệ số', 'Tổng công', 'Giờ gửi lương', 'Từ ngày đến ngày', 'Công có hệ số', 'Đơn vị', 'Link riêng'];
 const MUC = { CONG4: MUC_CHUNG.concat('Công T2-T4', 'Chi tiết T2-T4'), CONG7: MUC_CHUNG.concat('Công T2-T4'), LUONG: MUC_CHUNG.concat('Tổng nhận', 'Lương', 'Thưởng kim', 'Cách tính'), NOI: ['Bang'] };
 /** Thay các mục {…} trong mẫu. Dòng chỉ có một mục mà mục đó trống thì bỏ cả dòng. */
 function dienMau(mau, v) {
@@ -298,7 +308,8 @@ function soanTin(o) {
   const ngay = []; o.cham.forEach((e, i) => { if (e.ngay > t4) return; let d = ngay.find(x => x.ngay === e.ngay); if (!d) ngay.push(d = { ngay: e.ngay, co: [] }); if (e.co) d.co.push(e.ten + (lap(e, i) ? ' ' + gioNgan(e.gio) : '')); });
   const c4 = ngay.reduce((a, d) => a + d.co.length, 0), tin = {};
   const v = { 'Tên ingame': String(o.ten), 'Tên Zalo': String(o.zalo || ''), STT: String(o.r.stt), 'Mã định danh': String(o.ma || ''), Bang: String(o.bang), 'Tuần': tuan, 'Số công': so(o.r.goc), 'Công từng loại': coCong.map(l => '- ' + l.ten + ': ' + so(l.cong)).join('\n'), 'Thưởng công': so(o.bac),
-    'Câu thưởng công': o.bac ? 'Thưởng thêm: ' + so(o.bac) + ' công' : '', 'Hệ số': so(hs), 'Tổng công': so(o.r.tong), 'Giờ gửi lương': gioNgan(o.gioLuong || GIO_GUI.LUONG), 'Công T2-T4': so(c4), 'Chi tiết T2-T4': ngay.map(d => 'Thứ ' + thuCua(d.ngay) + ': ' + d.co.length + ' công' + (d.co.length ? '\n' + d.co.join(', ') : '')).join('\n\n') };
+    'Câu thưởng công': o.bac ? 'Thưởng thêm: ' + so(o.bac) + ' công' : '', 'Hệ số': so(hs), 'Tổng công': so(o.r.tong), 'Giờ gửi lương': gioNgan(o.gioLuong || GIO_GUI.LUONG), 'Từ ngày đến ngày': ngayNgan(o.week.start) + '-' + tuan, 'Đơn vị': String(dv || 'kim'), 'Link riêng': linkRieng(o.ma, o.week),
+    'Công có hệ số': !hs || hs === 1 || !Number(o.r.goc) ? so(o.r.goc) : so(o.r.goc) + ' x hệ số ' + so(hs) + ' = ' + so(tron(o.r.goc * hs, 2)), 'Công T2-T4': so(c4), 'Chi tiết T2-T4': ngay.map(d => 'Thứ ' + thuCua(d.ngay) + ': ' + d.co.length + ' công' + (d.co.length ? '\n' + d.co.join(', ') : '')).join('\n\n') };
   tin.CONG4 = dienMau(mau('CONG4'), v); tin.CONG7 = dienMau(mau('CONG7'), v);
   if (!o.coLuong) return Object.assign(tin, { LUONG: '', c4: c4 });
   const p = [], nhan = !o.bac || hs === 1 || Math.abs(Number(o.r.thuong) - o.bac * hs) < 0.001; // đọc từ bảng đã chốt, không đọc công tắc hiện tại
@@ -316,9 +327,9 @@ function soanTin(o) {
   } else {
     p.push('- Công: ' + (o.bac ? nhan && hs !== 1 ? '(' + so(o.r.goc) + ' + ' + so(o.bac) + ') x ' + so(hs) : so(o.r.goc) + ' x ' + so(hs) + ' + ' + so(o.bac) : so(o.r.goc) + ' x ' + so(hs)) + ' = ' + so(o.r.tong), '- 1 công = ' + so(tron(Number(o.donGia), 4)) + ' ' + dv, '- Lương: ' + so(o.r.tong) + ' x ' + so(tron(Number(o.donGia), 4)) + ' = ' + so2(o.r.luong));
   }
-  tin.LUONG = dienMau(mau('LUONG'), Object.assign(v, { 'Tổng nhận': so2(o.r.tongKim), 'Lương': so2(o.r.luong), 'Thưởng kim': so(o.r.kimRieng), 'Câu thưởng công': o.bac ? 'Đủ mốc, thưởng ' + so(o.bac) + ' công' : '', 'Cách tính': p.join('\n') }));
+  tin.LUONG = dienMau(mau('LUONG'), Object.assign(v, { 'Tổng nhận': so(o.r.tongKim), 'Lương': so2(o.r.luong), 'Thưởng kim': so(o.r.kimRieng), 'Câu thưởng công': o.bac ? 'Đủ mốc, thưởng ' + so(o.bac) + ' công' : '', 'Cách tính': p.join('\n') }));
   return Object.assign(tin, { c4: c4 });
 }
 
 
-module.exports = { soNhap, boDau, khoa, khoaDau, giong, phanTen, tachDong, chuanBiRoster, doiSoat, doiSoatCapDoi, dongTheoThuTu, chuanPhai, locKhaoSat, soKhaoSat, congNgay, thuCua, tenThu, tuanCua, tuanTuTen, giay, kiemTraKhung, tron, bat, nhanThuong, bacThuong, tinhLuong, xuong2, lamTronKim, taoMa, RE_MA, so, so2, gioNgan, ngayNgan, dienMau, soanTin, MAU_GOC, MUC, MUC_CHUNG, NHOM1, GIO_GUI, PHAI_MA, heSoHopLe, sachVaiTro, TEN_TIN };
+module.exports = { soNhap, boDau, khoa, khoaDau, giong, phanTen, tachDong, chuanBiRoster, doiSoat, doiSoatCapDoi, dongTheoThuTu, chuanPhai, locKhaoSat, soKhaoSat, congNgay, thuCua, tenThu, tuanCua, tuanTuTen, giay, kiemTraKhung, tron, bat, nhanThuong, bacThuong, tinhLuong, xuong2, lamTronKim, taoMa, RE_MA, so, so2, gioNgan, ngayNgan, dienMau, soanTin, mauMoi, linkRieng, MAU_GOC, MUC, MUC_CHUNG, NHOM1, GIO_GUI, PHAI_MA, heSoHopLe, sachVaiTro, TEN_TIN };
