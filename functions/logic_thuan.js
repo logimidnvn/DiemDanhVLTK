@@ -283,12 +283,13 @@ const DAU_TIN = '{Tên ingame} - STT {STT}\nBang {Bang}\n\n';
 const DAU_LINK = '{Tên ingame} - Bang {Bang} - STT {STT}\n\n';
 const MAU_GOC = {
   CONG4: 'Kiểm tra Chấm Công, tuần {Từ ngày đến ngày}\n\n' + DAU_LINK + 'Tổng công: {Công có hệ số}\nXem chi tiết: {Link riêng}',
-  CONG7: 'CHỐT CÔNG TUẦN {Tuần}\n' + DAU_TIN + 'TỔNG: {Số công} CÔNG\n{Câu thưởng công}\n\n{Công từng loại}\n\nThiếu công thì nhắn admin\ntrước {Giờ gửi lương} hôm nay.',
+  CONG7: 'Kiểm tra Chấm Công, tuần {Từ ngày đến ngày}\n\n' + DAU_LINK + 'Tổng công: {Công có hệ số}\nXem chi tiết: {Link riêng}',
   LUONG: 'PHIẾU LƯƠNG TUẦN {Từ ngày đến ngày}\n\n' + DAU_LINK + 'Tổng nhận: {Tổng nhận} {Đơn vị}\nXem chi tiết: {Link riêng}',
   NOI: 'CHÀO ANH EM BANG {Bang},\nTừ tuần này công và lương\ngửi qua Zalo Bot của bang.\n\nCÁCH NỐI (làm 1 lần)\n1. Mở Zalo, tìm Bot của bang\n2. Gửi đúng mã của mình,\nví dụ: 1_longkiem_zalo_bang_482\n3. Bot trả lời là xong\n\nMã của ai người đó dùng.\nChưa có mã thì nhắn thư ký.'
 };
 // Mẫu gốc đời trước (tin dài). Bang nào đang lưu y nguyên mẫu này thì tự chuyển sang mẫu gốc mới; mẫu đã tự sửa thì giữ nguyên.
 const MAU_CU = {
+  CONG7: 'CHỐT CÔNG TUẦN {Tuần}\n' + DAU_TIN + 'TỔNG: {Số công} CÔNG\n{Câu thưởng công}\n\n{Công từng loại}\n\nThiếu công thì nhắn admin\ntrước {Giờ gửi lương} hôm nay.',
   CONG4: 'CHỐT CÔNG THỨ 2, 3, 4\n' + DAU_TIN + 'TỔNG: {Công T2-T4} CÔNG\n\n{Chi tiết T2-T4}\n\nThiếu công thì nhắn admin.',
   LUONG: 'PHIẾU LƯƠNG TUẦN {Tuần}\n' + DAU_TIN + 'TỔNG NHẬN: {Tổng nhận} KIM\n- Lương: {Lương}\n- Thưởng kim: {Thưởng kim}\n\nCÔNG: {Số công}, hệ số {Hệ số}\n{Câu thưởng công}\n\nCÁCH TÍNH\n{Cách tính}'
 };
