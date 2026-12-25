@@ -1,0 +1,21 @@
+/* Lịch hoạt động (app6.js): dòng vuốt ngang và form giờ riêng từng thứ */
+.vds{background:var(--t);border-radius:18px;overflow:hidden}.vds.vien{border:1px solid var(--l)}
+.vh{position:relative;overflow:hidden}.vh+.vh{border-top:1px solid var(--l)}
+.vm{position:relative;z-index:1;display:flex;align-items:center;gap:12px;min-height:68px;padding:10px 14px;background:var(--t);touch-action:pan-y;transition:transform .2s;cursor:pointer;user-select:none;-webkit-user-select:none}
+.vm.keo{transition:none}.lv-ten{flex:1}.lv-ten.mo{opacity:.55}.lv-ten strong{display:block;font-size:16px;overflow-wrap:anywhere}.lv-ten .tom{display:block;font-size:13px;line-height:1.5;color:var(--m)}.lv-ten .tom span{display:inline-block}
+.vm:focus-visible{outline-offset:-3px}
+.vn{position:absolute;inset:0 0 0 auto;width:148px;display:grid;grid-template-columns:1fr 1fr;visibility:hidden}.vh.mo .vn,.vh.dangkeo .vn{visibility:visible}
+.vn button{border:0;font-size:14px;font-weight:700;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}.vn .s{background:var(--ps);color:var(--p)}.vn .x{background:var(--rn);color:#fff}.vn button:focus-visible{outline-offset:-4px}
+.mui{flex:none;display:flex;color:var(--b);margin-right:-4px;transition:transform .2s}.vh.mo .mui{transform:rotate(180deg);color:var(--p)}
+.lv-nhac{font-size:13px;color:var(--m);text-align:center}
+.lv-lt{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px}.lv-lt b{font-size:15px}.lv-lt span{font-size:13px;color:var(--m)}
+.lv-hang{display:flex;gap:10px;padding:9px 0;border-top:1px solid var(--l)}.lv-hang>b{flex:none;width:50px;font-size:14px;font-weight:700;line-height:42px}.lv-hang.nghi>b{color:var(--m);font-weight:500}
+.lv-gios{flex:1;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.lv-gio{display:flex;align-items:center;height:42px;border-radius:12px;background:var(--ps);border:1.5px solid transparent}.lv-gio:focus-within{border-color:var(--p)}.lv-gio.trung{border-color:var(--r)}
+.lv-gio label{position:relative;display:flex;align-items:center;height:42px;cursor:pointer}.lv-gio i{font-style:normal;font-size:12px;font-weight:800;color:var(--p);padding-left:11px}.lv-gio b{font-size:15px;font-weight:700;padding-left:7px;font-variant-numeric:tabular-nums}
+.lv-gio label input{position:absolute;inset:0;width:100%;height:100%;min-height:0;opacity:0;cursor:pointer;border:0;padding:0;margin:0}.lv-gio input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%}
+.lv-gio button{border:0;background:none;width:32px;height:42px;color:var(--m);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.lv-them{height:42px;min-width:42px;padding:0 12px;border-radius:12px;border:1.5px dashed var(--b);background:none;color:var(--p);font-size:14px;font-weight:700;cursor:pointer}
+.lv-khong{font-size:14px;color:var(--m)}.lv-loi{color:var(--r);font-size:13px;width:100%}
+.lv-ghi{font-size:13.5px;line-height:1.5;padding:10px 12px;border-radius:12px;background:var(--ps)}
+@media(prefers-reduced-motion:reduce){.vm,.mui{transition:none}}
