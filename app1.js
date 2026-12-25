@@ -134,9 +134,10 @@ function vePersonal() {
   const hd = x.hoatDong || [], td = hd.filter(d => d.co).length, tt = hd.length, deg0 = tt ? td / tt * 360 : 0;
   const nk = ngayTuanHD(hd, thu(homNay()));
   let streak = 0; for (const g of nk) { if (g.st === 'full') streak++; else if (g.st === 'none' && !streak) continue; else break; }
-  const nd = nhomTheoLoai(hd), greet = loiChao(x.ingame);
-  app.innerHTML = out(h`<div class="ph">
-  <div class="hero">${streak >= 2 ? h`<div class="streakbadge">🔥 ${streak} ngày liền</div>` : ''}<div class="hero-top"><div class="avatar" style="background:rgba(255,255,255,.22);color:inherit">${tat}</div><div class="who"><strong>${x.ingame}</strong><span>${x.bang} · STT ${x.stt}${x.roiBang ? ' · đã rời bang' : ''}</span></div></div><p class="hero-greet">${greet}</p></div>
+  const nd = nhomTheoLoai(hd), greet = loiChao(x.ingame), pcach = nho.doc('vl_pcach') || 'mac-dinh';
+  app.innerHTML = out(h`<div class="ph" data-pcach="${pcach}">
+  ${pcach !== 'mac-dinh' ? h`<div class="rod top"></div><span class="pcorner tl"></span><span class="pcorner tr"></span><span class="pcorner bl"></span><span class="pcorner br"></span>` : ''}
+  <div class="hero">${streak >= 2 ? h`<div class="streakbadge">🔥 ${streak} ngày liền</div>` : ''}<div class="hero-top"><div class="avatar" style="background:rgba(255,255,255,.22);color:inherit">${tat}</div><div class="who"><strong>${x.ingame}</strong><span>${x.bang} · STT ${x.stt}${x.roiBang ? ' · đã rời bang' : ''}</span></div><button type="button" class="pcach-gear" data-a="moPCach" aria-label="Đổi phong cách giao diện">${ic('caidat', 18, 2.2)}</button></div><p class="hero-greet">${greet}</p></div>
   <div class="card"><div class="weekbar"><button type="button" data-a="tuanCaNhan" data-v="-1" aria-label="Tuần trước">${ic('trai', 18, 2.2)}</button><strong>Tuần ${ngan(x.week.start)} đến ${ngan(x.week.end)}</strong><button type="button" data-a="tuanCaNhan" data-v="1" aria-label="Tuần sau">${ic('phai', 18, 2.2)}</button></div>
   <div class="ring-row"><div class="ring" style="background:conic-gradient(var(--ok) 0deg ${deg0}deg, var(--l) ${deg0}deg 360deg)"><b>${td}/${tt}</b><span>tổng công</span></div><div class="ring-info"><span class="lbl">Tiến độ điểm danh tuần này</span><div class="weekpills">${nk.map(g => h`<div class="wp ${g.st} ${g.today ? 'today' : ''}" title="${tThu(g.t)}"></div>`)}</div></div></div>
   </div>
@@ -151,6 +152,7 @@ function vePersonal() {
   ${x.formula && x.formula.kieu === 'THEO_LOAI' ? luongChiTietCaNhanHtml(x) : x.formula && x.formula.kieu === 'TONG' ? luongChiTietTongHtml(x) : ''}
   </div>
   <button class="btn chu wide" type="button" data-a="doiVaiTro">Không phải bạn? Đổi mã khác</button>
+  ${pcach !== 'mac-dinh' ? h`<div class="rod bottom"></div>` : ''}
   </div>`);
 }
 
