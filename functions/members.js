@@ -2,6 +2,7 @@
 'use strict';
 const logic = require('./logic_thuan');
 const dbio = require('./db');
+const nho = require('./nho_dem');
 
 /** Sinh ma kich hoat cho nguoi chua co, hoac dang cam ma sai cu phap cu (truoc khi bo doan "bang" cho gon),
  * trong 1 bang (hoac 1 stt neu truyen vao + reset). Ma khong trung giua moi bang.
@@ -33,8 +34,7 @@ async function sinhMa(guildId, stt, reset) {
 async function dsThanhVien(guildId, week) {
   let roster = await dbio.layRoster(guildId);
   if (roster.some(r => r.Status !== 'LEFT' && !(r.Activation_Code && logic.RE_MA.test(r.Activation_Code)))) {
-    await sinhMa(guildId);
-    roster = await dbio.layRoster(guildId);
+    roster = await nho.ngoai(async () => { await nho.ghi([guildId], ['khac'], () => sinhMa(guildId)); return dbio.layRoster(guildId); }); // lenh xem nhung co ghi ma moi
   }
   const list = roster.sort((a, b) => a.STT - b.STT).map(r => ({
     stt: Number(r.STT), ingame: r.Ingame_Canonical, zalo: r.Zalo_Name, phai: r.Phai, vaiTro: r.Vai_Tro, heSo: r.He_So, cap: r.Cap,
