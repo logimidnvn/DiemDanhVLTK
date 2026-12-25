@@ -187,11 +187,6 @@ async function veCaiDat() {
   <section class="dsev"><h2>Màu nền</h2>${seg([['auto', 'Theo máy'], ['sang', 'Sáng'], ['toi', 'Tối']], nho.doc('vl_mau') || 'auto', 'mau', 'Màu nền')}</section>
   ${chu() && h`<section class="dsev"><h2>Trang quản trị</h2><div class="ds">${di('tinh', 'Cách tính lương', 'Công thức, mốc thưởng, bật tắt')}${di('bang', 'Quản lý bang', S.bang.length + ' bang')}${di('ketnoi', MH.ketnoi[0], ART ? 'Khảo sát, tải Excel, ảnh Drive' : 'Zalo, Make')}${!ART && di('user', 'Người dùng và quyền', 'Thêm, sửa, khóa')}</div><button class="btn wide red" data-a="xoaLichCong">Xoá lịch hoạt động, chấm công, thu chi thưởng</button></section>`}${!ART && h`<button class="btn wide" data-a="ra">Đăng xuất</button>`}`];
 }
-async function veLich() {
-  const x = await taiX(), t = S.thu || thu(homNay()), ds = x.events.filter(e => +e.Thu === t).sort((a, b) => a.Gio < b.Gio ? -1 : 1); S.thu = t;
-  return [(S.bang.find(b => b.id === S.g) || {}).ten, h`${seg([2, 3, 4, 5, 6, 7, 8].map(n => [String(n), tThu(n)]), String(t), 'thu7', 'Thứ trong tuần')}
-  <div class="ds">${ds.map(e => { const on = batJs(e.Active); return h`<div class="row"><span style="min-height:44px;text-align:left;${on ? '' : 'opacity:.55'}"><strong>${gio(e.Gio)} ${e.Ten_Hoat_Dong}</strong><span class="sub">${(x.dsLoai.find(l => l.ma === e.Loai_Cong) || {}).ten || e.Loai_Cong} · ${so(e.Cong)} công${on ? '' : ' · đang tắt'}</span></span><span class="g6n"><button class="sw" role="switch" aria-checked="${on ? 'true' : 'false'}" aria-label="Bật ${e.Gio} ${e.Ten_Hoat_Dong}" data-a="tatEv" data-v="${e.Event_ID}"></button><button class="btn sm" style="color:var(--r)" data-a="xoaLichHang" data-v="${e.Event_ID}" data-ten="${e.Ten_Hoat_Dong}" data-gio="${e.Gio}">Xoá</button></span></div>`; })}${!ds.length && h`<p class="none">Chưa có hoạt động.</p>`}</div><button class="btn nhat wide" data-a="nhomPLQL">Cài đặt lịch hoạt động</button><p class="sub">Tắt hoạt động không làm mất công đã chấm. Xoá hẳn thì bấm nút Xoá.</p>`];
-}
 async function veBang() {
   const r = await goi('dsBang'); S.dsb = r.list; return [ART ? 'Mỗi bang có dữ liệu riêng.' : 'Mỗi bang có folder và Sheets riêng.', h`${r.list.map(b => h`<div class="card" style="flex-direction:row;justify-content:space-between;align-items:center"><span><strong class="fs17">${b.ten}</strong><span class="sub">${b.active ? 'Đang dùng' : 'Đang ẩn, dữ liệu vẫn còn'}</span></span><span class="g6n"><button class="btn sm" data-a="suaBang" data-v="${b.id}">Sửa</button><button class="btn sm" style="color:var(--r)" data-a="xoaBangHang" data-v="${b.id}" data-ten="${b.ten}">Xoá</button></span></div>`)}<button class="btn main big" data-a="themBang">Thêm bang mới</button>`];
 }
@@ -312,7 +307,7 @@ let tm;
 
 
 let dang = 0; const bz = document.createElement('div'); bz.className = 'busy';
-const DOC = ['toi', 'nhacViec', 'xem', 'xemThang', 'dsThanhVien', 'xemTongKet', 'xemCachTinh', 'xemKhaoSat', 'dsBang', 'dsUser', 'xemKetNoi', 'xemMau', 'dsLichGui'], CHI_DOC = ['kiemTen', 'xemThuMau', 'doiChieu', 'thuMake'];
+const DOC = ['toi', 'nhacViec', 'xem', 'xemThang', 'dsThanhVien', 'xemTongKet', 'xemCachTinh', 'xemKhaoSat', 'dsBang', 'dsUser', 'xemKetNoi', 'xemMau', 'dsLichGui', 'xemLichTuan'], CHI_DOC = ['kiemTen', 'xemThuMau', 'doiChieu', 'thuMake', 'demCongLich'];
 const NHO = ['toi', 'nhacViec', 'xem', 'dsThanhVien'], TUOI = 20000; let dem = new Map(), hangDoc = [], doi = 0;
 const khoDem = () => { try { return localStorage.getItem('vl_key') ? localStorage : sessionStorage; } catch { return null; } };
 
