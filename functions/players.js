@@ -4,6 +4,7 @@
 const logic = require('./logic_thuan');
 const dbio = require('./db');
 const { xemLuongTuan } = require('./luong');
+const { chayTuan } = require('./lich_tuan');
 
 function homNayVN() {
   const vn = new Date(Date.now() + 7 * 3600 * 1000); // quy doi UTC -> gio VN (UTC+7)
@@ -46,9 +47,11 @@ async function xemCaNhan(q) {
     dbio.db().collection('guilds').doc(guildId).collection('cham_cong').where('Week_Sheet', '==', week.sheet).get()
   ]);
   const chamCuaToi = chamSnap.docs.map(d => d.data()).filter(c => Number(c.STT) === stt);
-  const hoatDong = events.filter(e => logic.bat(e.Active)).map(e => {
-    const c = chamCuaToi.find(x => x.Event_ID === e._id);
-    return { ten: e.Ten_Hoat_Dong, thu: Number(e.Thu), gio: e.Gio, co: !!(c && c.Status === 'OK'), loai: e.Loai_Cong || '' };
+  // Lich cua dung tuan dang xem; khung da bo/tat giua chung ma tuan do da co nguoi cham thi van la 1 buoi da dien ra
+  const coCham = new Set(chamSnap.docs.map(d => d.data()).filter(c => c.Status === 'OK').map(c => c.Event_ID));
+  const hoatDong = events.filter(e => chayTuan(e, week.start) || ((e.An || e.Tat_Tu) && coCham.has(e._id))).map(e => {
+    const c = chamCuaToi.find(x => x.Event_ID === e._id && x.Status === 'OK');
+    return { ten: e.Ten_Hoat_Dong, thu: Number(e.Thu), gio: e.Gio, co: !!c, loai: e.Loai_Cong || '' };
   }).sort((a, b) => a.thu - b.thu || (a.gio || '').localeCompare(b.gio || ''));
 
   const mode = cfg.Hien_Thi_CT_Nguoi_Choi || 'TONG';
