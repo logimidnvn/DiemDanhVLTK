@@ -35,7 +35,9 @@ async function xemCaNhan(q) {
   if (q.doi) ngay = logic.congNgay(ngay, Number(q.doi) * 7);
   const week = logic.tuanCua(ngay, 'END');
 
-  const data = await xemLuongTuan(guildId, week.sheet);
+  // Tuan da chot -> dung so da dong bang trong tuan_chot (giong trangchu.js); chua chot -> tinh truc tiep.
+  const chot = await dbio.layTuanChot(guildId, week.sheet), daChot = !!(chot && chot.Status === 'LOCKED');
+  const data = (daChot && chot.payroll) ? chot.payroll : await xemLuongTuan(guildId, week.sheet);
   const row = data.rows.find(x => x.stt === stt) || null;
 
   const [events, chamSnap] = await Promise.all([
@@ -74,7 +76,7 @@ async function xemCaNhan(q) {
   const giaChips = data.theoLoai ? data.dsLoai.map((l, i) => ({ ma: l.ma, ten: l.ten, gia: Number(data.gia[i]) || 0, tongCong: Number((data.congLoai || [])[i]) || 0 })) : [];
 
   return {
-    ok: true, stt, ingame: r.Ingame_Canonical, zalo: r.Zalo_Name, bang: tenBang, roiBang: r.Status === 'LEFT',
+    ok: true, daChot, stt, ingame: r.Ingame_Canonical, zalo: r.Zalo_Name, bang: tenBang, roiBang: r.Status === 'LEFT',
     week: { start: week.start, end: week.end, sheet: week.sheet },
     luong: row ? row.luong : 0, tongKim: row ? row.tongKim : 0, kimRieng: row ? row.kimRieng : 0, congGoc: row ? row.goc : 0,
     heSo: row ? row.heSo : (r.He_So !== '' && r.He_So != null ? Number(r.He_So) : null),
