@@ -1,0 +1,59 @@
+/* Phong cách "Sơn Môn" cho trang Lương của tôi. Chỉ áp dụng trong .smon */
+.smon{--t:#f3e3bb;--bg:#ead5a3;--i:#2e1d0e;--m:#5a3d1c;--l:#c7a768;--b:#7d5a30;--p:#7a1a13;--ok:#24592f;--r:#94201a;color-scheme:light;position:relative;width:100%;max-width:460px;min-height:100vh;margin:0 auto;overflow:hidden;color:#2e1d0e;display:flex;flex-direction:column;background:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2727%27 height=%27320%27%3E%3Cdefs%3E%3Cpattern id=%27f%27 width=%2716%27 height=%2716%27 patternUnits=%27userSpaceOnUse%27%3E%3Cpath d=%27M0 14.5H14V2H3.5V10.5H10V6H7%27 stroke=%27%23d9a948%27 stroke-width=%271.3%27 fill=%27none%27/%3E%3C/pattern%3E%3ClinearGradient id=%27p%27%3E%3Cstop stop-color=%27%233d0b09%27/%3E%3Cstop offset=%27.4%27 stop-color=%27%2396241b%27/%3E%3Cstop offset=%271%27 stop-color=%27%233d0b09%27/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width=%2727%27 height=%27320%27 fill=%27url(%23p)%27/%3E%3Cpath d=%27M26 0V320%27 stroke=%27%23d9a948%27 stroke-width=%271.5%27/%3E%3Cg transform=%27translate(2 200)%27%3E%3Crect width=%2722%27 height=%2770%27 fill=%27%232a0906%27 stroke=%27%23d9a948%27/%3E%3Crect x=%273%27 y=%273%27 width=%2716%27 height=%2764%27 fill=%27url(%23f)%27/%3E%3C/g%3E%3C/svg%3E") left 0 top 60px/27px 320px repeat-y,url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2727%27 height=%27320%27%3E%3Cdefs%3E%3Cpattern id=%27f%27 width=%2716%27 height=%2716%27 patternUnits=%27userSpaceOnUse%27%3E%3Cpath d=%27M0 14.5H14V2H3.5V10.5H10V6H7%27 stroke=%27%23d9a948%27 stroke-width=%271.3%27 fill=%27none%27/%3E%3C/pattern%3E%3ClinearGradient id=%27p%27%3E%3Cstop stop-color=%27%233d0b09%27/%3E%3Cstop offset=%27.4%27 stop-color=%27%2396241b%27/%3E%3Cstop offset=%271%27 stop-color=%27%233d0b09%27/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width=%2727%27 height=%27320%27 fill=%27url(%23p)%27/%3E%3Cpath d=%27M1 0V320%27 stroke=%27%23d9a948%27 stroke-width=%271.5%27/%3E%3Cg transform=%27translate(3 200)%27%3E%3Crect width=%2722%27 height=%2770%27 fill=%27%232a0906%27 stroke=%27%23d9a948%27/%3E%3Crect x=%273%27 y=%273%27 width=%2716%27 height=%2764%27 fill=%27url(%23f)%27/%3E%3C/g%3E%3C/svg%3E") right 0 top 60px/27px 320px repeat-y,#150e0b}
+.smon p,.sm h2{margin:0}
+.smon button{font:inherit;color:inherit;cursor:pointer}
+.smon button:focus-visible{outline:3px solid #7a1a13;outline-offset:2px}
+.sm-an-chu{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.sm-mai{position:absolute;top:0;left:0;width:100%;height:auto;z-index:2;pointer-events:none}
+.sm-giay{position:relative;flex:1;margin:29.500% 31px 0;padding:11.500% 21px 52px;background:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2712%27 height=%27400%27%3E%3Cpath d=%27M12 0L5.9 0L4.4 10L5.2 20L5.0 30L4.8 40L3.3 50L1.9 60L3.4 70L3.9 80L5.7 90L3.9 100L2.1 110L2.8 120L2.4 130L2.7 140L2.7 150L1.7 160L0.0 170L3.9 180L3.7 190L5.0 200L3.9 210L2.0 220L3.5 230L2.1 240L1.5 250L0.4 260L2.1 270L1.7 280L3.7 290L4.4 300L5.7 310L5.1 320L5.7 330L4.2 340L3.1 350L3.4 360L5.3 370L4.6 380L6.1 390L5.9 400L12 400Z%27 fill=%27%236b4417%27/%3E%3Cpath d=%27M12 0L7.9 0L6.4 10L7.2 20L7.0 30L6.8 40L5.3 50L3.9 60L5.4 70L5.9 80L7.7 90L5.9 100L4.1 110L4.8 120L4.4 130L4.7 140L4.7 150L3.7 160L2.0 170L5.9 180L5.7 190L7.0 200L5.9 210L4.0 220L5.5 230L4.1 240L3.5 250L2.4 260L4.1 270L3.7 280L5.7 290L6.4 300L7.7 310L7.1 320L7.7 330L6.2 340L5.1 350L5.4 360L7.3 370L6.6 380L8.1 390L7.9 400L12 400Z%27 fill=%27%23e6cf9b%27/%3E%3C/svg%3E") left top/12px 400px repeat-y,linear-gradient(#150e0b,#150e0b) left/0 0 no-repeat}
+.sm-giay{isolation:isolate}
+.sm-giay::before{content:"";position:absolute;z-index:-1;inset:0 11px;background:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%27400%27 height=%27500%27%3E%3Cfilter id=%27n%27 x=%270%27 y=%270%27 width=%27100%25%27 height=%27100%25%27%3E%3CfeTurbulence type=%27fractalNoise%27 baseFrequency=%27.012 .03%27 numOctaves=%274%27 seed=%274%27 stitchTiles=%27stitch%27/%3E%3CfeColorMatrix values=%270 0 0 0 .42 0 0 0 0 .25 0 0 0 0 .08 0 0 0 .5 -.2%27/%3E%3C/filter%3E%3Crect width=%27400%27 height=%27500%27 filter=%27url(%23n)%27/%3E%3C/svg%3E"),radial-gradient(120% 60% at 50% 40%,#f5e8c6,#ead5a3 70%,#e6cf9b)}
+.sm-giay::after{content:"";position:absolute;z-index:-1;inset:0 0 0 auto;width:12px;background:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2712%27 height=%27400%27%3E%3Cpath d=%27M12 0L5.9 0L4.4 10L5.2 20L5.0 30L4.8 40L3.3 50L1.9 60L3.4 70L3.9 80L5.7 90L3.9 100L2.1 110L2.8 120L2.4 130L2.7 140L2.7 150L1.7 160L0.0 170L3.9 180L3.7 190L5.0 200L3.9 210L2.0 220L3.5 230L2.1 240L1.5 250L0.4 260L2.1 270L1.7 280L3.7 290L4.4 300L5.7 310L5.1 320L5.7 330L4.2 340L3.1 350L3.4 360L5.3 370L4.6 380L6.1 390L5.9 400L12 400Z%27 fill=%27%236b4417%27/%3E%3Cpath d=%27M12 0L7.9 0L6.4 10L7.2 20L7.0 30L6.8 40L5.3 50L3.9 60L5.4 70L5.9 80L7.7 90L5.9 100L4.1 110L4.8 120L4.4 130L4.7 140L4.7 150L3.7 160L2.0 170L5.9 180L5.7 190L7.0 200L5.9 210L4.0 220L5.5 230L4.1 240L3.5 250L2.4 260L4.1 270L3.7 280L5.7 290L6.4 300L7.7 310L7.1 320L7.7 330L6.2 340L5.1 350L5.4 360L7.3 370L6.6 380L8.1 390L7.9 400L12 400Z%27 fill=%27%23e6cf9b%27/%3E%3C/svg%3E") left top/12px 400px repeat-y;transform:scaleX(-1)}
+.sm-tuan{display:flex;align-items:center;justify-content:center;height:44px}
+.sm-tuan strong{font-size:15px;font-weight:700;white-space:nowrap}
+.sm-tuan button{width:44px;height:44px;border:0;background:none;padding:0;color:#7a1a13;display:flex;align-items:center;justify-content:center}
+.sm-ai{text-align:center;font-size:14px;color:#4a3115;overflow-wrap:anywhere}
+.sm-lon{position:relative;text-align:center;padding:20px 0 22px;color:#3f2a12;font-size:14px;font-weight:600;isolation:isolate}
+.sm-nui{position:absolute;z-index:-1;left:-9px;top:0;width:calc(100% + 18px);height:100%}
+.sm-so{font-family:'Philosopher',serif;font-weight:700;line-height:1;color:#7a1a13;margin:6px 0;white-space:nowrap}
+.sm-so small{font-size:24px;margin-left:8px;color:#4a3115}
+.sm-dau{position:absolute;right:-8px;top:2px;width:50px;height:50px;border:2.500px solid #a3221a;border-radius:5px;outline:1px solid #a3221a;outline-offset:-6px;color:#a3221a;font:700 15px/1.050 'Charm',cursive;display:flex;align-items:center;justify-content:center;transform:rotate(9deg)}
+.sm-chao{font-size:13.500px;line-height:1.500;text-align:center;color:#4a3115;text-wrap:balance}
+.sm-vach{display:block;width:100%;height:auto;margin:18px 0 12px}
+.sm-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.sm-h h2{white-space:nowrap;font:700 22px/1.300 'Charm',cursive;color:#7a1a13}
+.sm-h span{font-size:13px;font-weight:600;color:#5a3d1c;white-space:nowrap}
+.sm-ds{list-style:none;margin:2px 0 0;padding:0}
+.sm-ds li{display:flex;align-items:center;gap:11px;min-height:66px;padding:4px 0;border-bottom:1px solid rgba(138,90,38,.4)}
+.sm-ds li:last-child{border:0}
+.sm-ds strong{font:700 25px/1.150 'Philosopher',serif;white-space:nowrap}
+.sm-ten{flex:1;min-width:0}
+.sm-ten b{display:block;font:700 20px/1.250 'Charm',cursive}
+.sm-ten span{display:block;font-size:12.500px;line-height:1.400;color:#5a3d1c}
+.smon .ibtn{position:relative;font-family:'Be Vietnam Pro',system-ui,sans-serif;border-color:#7d5a30;color:#5a3d1c;font-size:11px;margin-left:7px}
+.smon .ibtn::after{content:"";position:absolute;inset:-14px}
+.sm-chu{font-size:13px;color:#5a3d1c;padding:10px 0 0}
+.sm-khac{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:6px;font-size:13px}
+.sm-khac span{display:inline-flex;align-items:center;gap:4px;min-height:32px}
+.sm-tong{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:58px;margin-top:10px;padding:0 14px;background:#5b120d;border:2px solid #c9953e;border-radius:6px;box-shadow:inset 0 0 0 3px #5b120d,inset 0 0 0 4px #a8742c;color:#f7dc94}
+.sm-tong span{white-space:nowrap;font:700 21px/1.200 'Charm',cursive}
+.sm-tong b{font:700 27px/1.150 'Philosopher',serif;white-space:nowrap}
+.sm-tong small{font-size:17px}
+.sm-ngay{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:10px}
+.sm-ngay div{display:flex;flex-direction:column;align-items:center;gap:5px}
+.sm-ngay span{font-size:12px;font-weight:600;color:#5a3d1c}
+.sm-ngay .nay span{color:#a3221a;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:2px}
+.sm-ngay b{width:100%;max-width:34px;aspect-ratio:1;box-sizing:border-box;border:1.500px dashed #7d5a30;border-radius:50%;display:flex;align-items:center;justify-content:center;font:700 18px/1 'Philosopher',serif;color:#5a3d1c}
+.sm-ngay b.co{border:0;background:#a3221a;color:#fff1d2;box-shadow:inset 0 0 0 2px #a3221a,inset 0 0 0 3px #eab98a}
+.sm-hd{margin-top:14px}
+.sm-hd .sub{color:#5a3d1c}
+.sm-hd [data-a=hdInfo]{background:#f7e9c5!important;color:#4a1a10!important;border:1px solid #b98d4b;border-radius:6px!important;min-height:36px}
+.sm-kho{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;margin-top:6px}
+.sm-kho button{border:0;background:none;padding:6px 0;min-height:56px;text-align:left}
+.sm-kho span{display:block;font-size:13px;color:#5a3d1c}
+.sm-kho b{font:700 24px/1.150 'Philosopher',serif;color:#2e1d0e}.sm-kho b.ok{color:#24592f}.sm-kho b.bad{color:#94201a}
+.sm-nut{display:grid;gap:8px;margin-top:22px}
+.sm-nut button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;border:1.500px solid #8a5a26;border-radius:6px;background:rgba(255,246,220,.5);font-size:14px;font-weight:700;color:#4a1a10}
+.sm-de{position:relative;height:52px;border:solid #d9a948;border-width:1.500px 0;background:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2716%27 height=%2716%27%3E%3Cpath d=%27M0 14.5H14V2H3.5V10.5H10V6H7%27 stroke=%27%23d9a948%27 stroke-width=%271.3%27 fill=%27none%27/%3E%3C/svg%3E") 0 50%/16px 16px repeat-x,linear-gradient(#4a3022,#1a100b);margin-bottom:env(safe-area-inset-bottom)}
+.sm-an{position:absolute;left:50%;top:-14px;margin-left:-30px}
+@media(max-width:374px){.sm-h h2{font-size:18px}.sm-dau{width:42px;height:42px;font-size:12px;right:-15px;top:-3px}.sm-ds li{gap:8px}}
