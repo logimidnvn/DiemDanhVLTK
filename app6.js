@@ -3,7 +3,7 @@ const LV_T = [2, 3, 4, 5, 6, 7, 8], LV_W = 148, lvThu = t => +t === 8 ? 'Chủ n
 let LV = null, lvDs = null, lvMo = null, lvK = null, lvVuaKeo = false;
 const lvSvg = (d, z = 19, w = 2.2) => new Raw(`<svg aria-hidden="true" width="${z}" height="${z}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`);
 /** Một dòng có dấu ‹: chạm hoặc vuốt trái để hiện Sửa + Xoá */
-const lvDong = (than, ten, sua, xoa) => h`<div class="vh"><div class="vm" tabindex="0" role="button" aria-label="${ten}, mở Sửa và Xoá">${than}<span class="mui">${lvSvg('M15 5l-7 7 7 7', 20, 2.6)}</span></div><div class="vn"><button class="s" type="button" data-a="${sua[0]}" data-v="${sua[1]}">${lvSvg('M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4')}Sửa</button><button class="x" type="button" data-a="${xoa[0]}" data-v="${xoa[1]}">${lvSvg('M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13')}Xoá</button></div></div>`;
+const lvDong = (than, ten, sua, xoa) => h`<div class="vh"><div class="vm" tabindex="0" role="button" aria-label="${ten}, mở ${sua ? 'Sửa và Xoá' : 'Xoá'}">${than}<span class="mui">${lvSvg('M15 5l-7 7 7 7', 20, 2.6)}</span></div><div class="vn">${sua && h`<button class="s" type="button" data-a="${sua[0]}" data-v="${sua[1]}">${lvSvg('M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4')}Sửa</button>`}<button class="x" type="button" data-a="${xoa[0]}" data-v="${xoa[1]}">${lvSvg('M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13')}Xoá</button></div></div>`;
 const lvNhac = () => h`<p class="lv-nhac">Bấm ‹ hoặc vuốt sang trái để sửa, xoá</p>`;
 /** Gộp các thứ liền nhau có cùng giờ: "T2–T6: 21:00" */
 function lvTom(khung) {
