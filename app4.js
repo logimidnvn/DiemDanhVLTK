@@ -38,27 +38,24 @@ function luongChiTietTongHtml(x) {
   <div class="ln"><span>Công gốc</span><b>${so(f.congGoc)} công</b></div>
   <div class="ln"><span>Công thưởng</span><b>${so(f.thuong)}</b></div>
   <div class="ln"><span>Tổng công</span><b>${so(f.tong)}</b></div>
-  <div class="ln" style="margin-top:4px;border-top:1px solid var(--l);padding-top:6px"><span>${so(f.tong)} công × ${so(giaLe(f.donGia))}</span><b style="color:var(--i)">${so(f.luong)} kim</b></div>
+  <div class="ln" style="margin-top:4px;border-top:1px solid var(--l);padding-top:6px"><span>${so(f.tong)} công × ${so(lamTronCong(f.donGia))}</span><b style="color:var(--i)">${so(f.luong)} kim</b></div>
   ${+x.kimRieng > 0 ? h`<div class="ln"><span>Thưởng kim</span><b>${so(x.kimRieng)}</b></div>` : ''}
   <div class="ln" style="margin-top:4px;border-top:1px solid var(--l);padding-top:6px"><span>Tổng nhận (đã làm tròn)</span><b>${so(x.tongKim)} kim</b></div>
   </div>`;
 }
-// Số lẻ trước khi làm tròn, vd "14,7 kim = ". Cắt bớt (không làm tròn) để 14,498 không hiện thành 14,5 rồi lại ra 14.
-const giaLe = v => Math.floor((+v || 0) * 100 + 1e-6) / 100;
-const kimLe = v => { const n = giaLe(v); return Number.isInteger(n) ? '' : so(n) + ' kim = '; };
 function piTipCaNhan(v) {
   const x = S.ca, p = v.split('|'), k = p[0]; let tieu, than, t = x.tongBang || {};
   if (k === 'thu') return dsInfoPopup(x, 'THU');
   else if (k === 'chi') return dsInfoPopup(x, 'CHI');
   else if (k === 'thuong') return dsInfoPopup(x, 'RIENG');
   else if (k === 'conlai') { tieu = 'Còn lại'; than = h`<p>Còn lại = Thu − Chi.</p><p class="calc-eq">${so(t.thu)} − ${so(t.chi)} = <b style="color:var(--ok)">${so(t.conLai)} kim</b></p>`; }
-  else if (k === 'giadc') { tieu = 'Kim 1 công quy đổi'; than = h`<p>(Thu − Chi) / Tổng công quy đổi cả bang, làm tròn đến số nguyên gần nhất (từ 0,5 trở lên thì làm tròn lên):</p><p class="calc-eq">${kimLe((x.formula || {}).donGia)}<b style="color:var(--ok)">${so(lamTronCong((x.formula || {}).donGia || 0))} kim/công</b></p>`; }
+  else if (k === 'giadc') { tieu = 'Kim 1 công quy đổi'; than = h`<p>Giá 1 công quy đổi = Còn lại / tổng công quy đổi của cả bang tuần này.</p><p class="calc-eq"><b style="color:var(--ok)">${so(lamTronCong((x.formula || {}).donGia || 0))} kim/công</b></p>`; }
   else {
     const g = (x.giaChips || []).find(g => g.ma === p[1]), ma = g ? g.ma : p[1];
     const thuN = (x.kim || []).filter(k => k.Loai === 'THU' && k.Quy === ma).reduce((a, k) => a + (Number(k.So_Kim) || 0), 0);
     const chiN = (x.kim || []).filter(k => k.Loai === 'CHI' && k.Quy === ma).reduce((a, k) => a + (Number(k.So_Kim) || 0), 0);
     tieu = 'Kim 1 công ' + (g ? g.ten : '');
-    than = g && g.tongCong > 0 ? h`<p>(Thu − Chi hoạt động) / Tổng công hoạt động, làm tròn đến số nguyên gần nhất (từ 0,5 trở lên thì làm tròn lên):</p>${chiN > 0 ? h`<p class="calc-eq">${so(thuN)} − ${so(chiN)} = ${so(thuN - chiN)} kim</p>` : ''}<p class="calc-eq">${so(thuN - chiN)} / ${so(g.tongCong)} công = ${kimLe(g.gia)}<b style="color:var(--ok)">${so(lamTronCong(g.gia))} kim/công</b></p>` : h`<p>Hoạt động này tuần này chưa có công, nên tạm tính 0 kim/công.</p>`;
+    than = g && g.tongCong > 0 ? h`<p>Kim 1 công của nhóm này = (Thu − Chi của nhóm) / Tổng công nhóm này tuần này, làm tròn đến số kim nguyên gần nhất:</p>${chiN > 0 ? h`<p class="calc-eq">${so(thuN)} − ${so(chiN)} = ${so(thuN - chiN)} kim</p>` : ''}<p class="calc-eq">${so(thuN - chiN)} / ${so(g.tongCong)} công = <b style="color:var(--ok)">${so(lamTronCong(g.gia))} kim/công</b></p>` : h`<p>Nhóm này tuần này chưa có công, nên tạm tính 0 kim/công.</p>`;
   }
   tip(tieu, than);
 }
@@ -69,7 +66,7 @@ function luongChiTietCaNhanHtml(x) {
   <p class="sub" style="font-size:12px;margin:0 0 10px">Bấm vào i để kiểm tra chi tiết</p>` : ''}
   <p class="sub" style="font-weight:700;margin:10px 0 2px">Lương chi tiết</p>
   <p class="sub" style="margin:0 0 8px">Hệ số: ${so(f.heSo)}</p>
-  <div class="formula-box">${f.dong.map(d => h`<div class="ln"><span>${d.ten}: ${d.bonusCong ? '(' + so(d.cong) + ' + ' + so(d.bonusCong) + ')' : so(d.cong)} công × ${so(giaLe(d.gia))} × hệ số ${so(f.heSo)}</span><b style="color:${d.gia ? 'var(--i)' : 'var(--m)'}">${so(d.kim)}</b></div>`)}
+  <div class="formula-box">${f.dong.map(d => h`<div class="ln"><span>${d.ten}: ${d.bonusCong ? '(' + so(d.cong) + ' + ' + so(d.bonusCong) + ')' : so(d.cong)} công × ${so(lamTronCong(d.gia))} × hệ số ${so(f.heSo)}</span><b style="color:${d.gia ? 'var(--i)' : 'var(--m)'}">${so(d.kim)}</b></div>`)}
   ${+x.kimRieng > 0 ? h`<div class="ln"><span>Thưởng kim</span><b>${so(x.kimRieng)}</b></div>` : ''}
   <div class="ln" style="margin-top:4px;border-top:1px solid var(--l);padding-top:6px"><span>Tổng nhận (đã làm tròn)</span><b>${so(x.tongKim)} kim</b></div>
   </div>`;
@@ -181,3 +178,32 @@ async function themNhomPLHangDo() {
   bao('Đã thêm loại ' + r.ten + (dsThu.length ? (r.gio2 ? ', đã tạo lịch 2 khung giờ' : ', đã tạo lịch lặp lại') : ''));
   A.nhomPLQL();
 }
+
+/* ---------- vuốt dòng đã chấm công để hiện Xem/Xoá (xem app3.js) ---------- */
+let swRow = null, swX = 0, swY = 0, swBase = 0, swAxis = null, swMoved = false, swOpen = null;
+const SW_MAX = 140;
+function swShut(hdg, anim = true) { if (!hdg) return; hdg.classList.toggle('settling', anim); hdg.style.transform = 'translateX(0px)'; if (swOpen === hdg) swOpen = null; }
+document.addEventListener('pointerdown', e => {
+  const hdg = e.target.closest('.swipe-row > .hdg'); if (!hdg) return;
+  if (swOpen && swOpen !== hdg) swShut(swOpen);
+  swRow = hdg; swX = e.clientX; swY = e.clientY; swAxis = null; swMoved = false; swBase = swOpen === hdg ? -SW_MAX : 0;
+  hdg.classList.remove('settling'); hdg.classList.add('dragging');
+  try { hdg.setPointerCapture(e.pointerId); } catch { /* bỏ qua */ }
+});
+document.addEventListener('pointermove', e => {
+  if (!swRow) return;
+  const dx = e.clientX - swX, dy = e.clientY - swY;
+  if (swAxis === null) { if (Math.hypot(dx, dy) < 6) return; swAxis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y'; }
+  if (swAxis !== 'x') return;
+  swMoved = true;
+  swRow.style.transform = `translateX(${Math.max(-SW_MAX - 16, Math.min(0, swBase + dx))}px)`;
+});
+function swFinish() {
+  if (!swRow) return; const hdg = swRow; swRow = null;
+  hdg.classList.remove('dragging'); hdg.classList.add('settling');
+  if (!swMoved) return;
+  const now = parseFloat((hdg.style.transform || '').match(/-?\d+/)?.[0] || 0);
+  if (now < -SW_MAX * 0.4) { hdg.style.transform = `translateX(-${SW_MAX}px)`; swOpen = hdg; } else swShut(hdg);
+}
+document.addEventListener('pointerup', swFinish);
+document.addEventListener('pointercancel', swFinish);
