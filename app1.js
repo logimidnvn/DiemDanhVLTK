@@ -134,7 +134,7 @@ function vePersonal() {
   const hd = x.hoatDong || [], td = hd.filter(d => d.co).length, tt = hd.length, deg0 = tt ? td / tt * 360 : 0;
   const nk = ngayTuanHD(hd, thu(homNay()));
   let streak = 0; for (const g of nk) { if (g.st === 'full') streak++; else if (g.st === 'none' && !streak) continue; else break; }
-  const nd = nhomTheoLoai(hd), greet = loiChao(x.ingame), sonMon = nho.doc('vl_pcach') === 'sonmon';
+  const nd = nhomTheoLoai(hd), greet = loiChao(x.ingame), sonMon = nho.doc('vl_pcach') !== 'mac-dinh';
   if (sonMon) { app.innerHTML = out(veSonMon(x, { td, tt, streak, nd, greet, homNay: thu(homNay()) })); return; }
   app.innerHTML = out(h`<div class="ph">
   <div class="hero">${streak >= 2 ? h`<div class="streakbadge">🔥 ${streak} ngày liền</div>` : ''}<div class="hero-top"><div class="avatar" style="background:rgba(255,255,255,.22);color:inherit">${tat}</div><div class="who"><strong>${x.ingame}</strong><span>${x.bang} · STT ${x.stt}${x.roiBang ? ' · đã rời bang' : ''}</span></div><button type="button" class="pcach-gear" data-a="moPCach" aria-label="Đổi phong cách giao diện">${ic('caidat', 18, 2.2)}</button></div><p class="hero-greet">${greet}</p></div>
