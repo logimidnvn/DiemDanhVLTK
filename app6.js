@@ -23,8 +23,8 @@ async function veLich() {
 
 /* ----- danh sách loại hoạt động ----- */
 async function lvDanhSach() {
-  const L = (await lvTai()).nhom; dlg.classList.remove('giua');
-  tam('Loại hoạt động', L.length + ' loại, giờ riêng cho từng thứ', h`${L.length ? h`<div class="vds vien">${L.map(g => lvDong(h`<span class="grp-dot ${lop(g.ma)}" ${new Raw(LOP.includes(g.ma) ? '' : `style="${mauNhomRieng(g.mau)}"`)}>${(g.ten || '?').slice(0, 1).toUpperCase()}</span><span class="lv-ten"><strong>${g.ten}</strong><span class="tom">${lvTom(g.khung)}</span></span>`, g.ten, ['suaNhomPLHang', g.ma], ['xoaNhomPLHang', g.ma]))}</div>${lvNhac()}` : h`<p class="none">Chưa có loại nào.</p>`}<button class="btn main wide" data-a="themNhomPLHang">+ Thêm loại hoạt động</button>`);
+  const x = await lvTai(), L = x.nhom, gi = x.giai || []; dlg.classList.remove('giua');
+  tam('Loại hoạt động', L.length + ' loại, giờ riêng cho từng thứ', h`${L.length ? h`<div class="vds vien">${L.map(g => lvDong(h`<span class="grp-dot ${lop(g.ma)}" ${new Raw(LOP.includes(g.ma) ? '' : `style="${mauNhomRieng(g.mau)}"`)}>${(g.ten || '?').slice(0, 1).toUpperCase()}</span><span class="lv-ten"><strong>${g.ten}</strong><span class="tom">${lvTom(g.khung)}</span></span>`, g.ten, ['suaNhomPLHang', g.ma], ['xoaNhomPLHang', g.ma]))}</div>${lvNhac()}` : h`<p class="none">Chưa có loại nào.</p>`}<button class="btn main wide" data-a="themNhomPLHang">+ Thêm loại hoạt động</button>${gi.length ? h`<h3 class="nhom-dg">Hoạt động đánh giải</h3><div class="vds vien">${gi.map(g => lvDong(h`<span class="lv-ten"><strong>${g.ten}</strong><span class="tom">Bang ${so(g.tl)}%, người chơi ${so(100 - g.tl)}%</span></span>`, g.ten, ['giaiSua', g.ma], ['giaiXoa', g.ma]))}</div>` : ''}`);
 }
 /** Sau khi lưu/xoá: vẽ lại trang phía sau rồi mở lại danh sách nếu xuất phát từ đó */
 async function lvXong(tin, ds) { bao(tin); await ve(); if (ds) await lvDanhSach(); }
@@ -45,7 +45,7 @@ async function xoaLichHangDo(id) {
 function lvForm(ma, tuDs) {
   const n = ma ? lvDs.nhom.find(x => x.ma === ma) : null; if (ma && !n) return bao('Không tìm thấy loại này');
   LV = { ma: n ? n.ma : '', ten: n ? n.ten : '', tuDs, k: n ? n.khung.map(e => ({ id: e.id, thu: e.thu, gio: e.gio, goc: e.gio })) : [], bo: [], cong: null };
-  tam(n ? 'Sửa hoạt động' : 'Thêm hoạt động', 'Mỗi thứ đặt giờ riêng, bấm + để thêm khung giờ', h`<label class="f">Tên hoạt động<input id="lvTen" maxlength="30" autocomplete="off" value="${LV.ten}"></label><div><div class="lv-lt"><b>Khung giờ từng thứ</b><span id="lvTong"></span></div><div id="lvTuan"></div></div><button class="btn sm nhat wide" type="button" data-a="lvChep" id="lvChep"></button><p class="lv-ghi" id="lvGhi" role="status" hidden></p><div class="luu"><button class="btn" type="button" data-a="${tuDs ? 'nhomPLQL' : 'dong'}">Huỷ</button><button class="btn main" type="button" data-a="lvLuu" id="lvLuu">Lưu lịch</button></div>`);
+  tam(n ? 'Sửa hoạt động' : 'Thêm hoạt động', 'Mỗi thứ đặt giờ riêng, bấm + để thêm khung giờ', h`<label class="f">Tên hoạt động<input id="lvTen" maxlength="30" autocomplete="off" value="${LV.ten}"></label>${n ? '' : h`<label class="lc-dg"><input type="checkbox" id="lvGiai">Hoạt động đánh giải</label><div id="lvG" hidden>${giaiO(50)}</div>`}<div id="lvK"><div class="lv-lt"><b>Khung giờ từng thứ</b><span id="lvTong"></span></div><div id="lvTuan"></div></div><button class="btn sm nhat wide" type="button" data-a="lvChep" id="lvChep"></button><p class="lv-ghi" id="lvGhi" role="status" hidden></p><div class="luu"><button class="btn" type="button" data-a="${tuDs ? 'nhomPLQL' : 'dong'}">Huỷ</button><button class="btn main" type="button" data-a="lvLuu" id="lvLuu">Lưu lịch</button></div>`);
   lvVe(); dlg.scrollTop = 0;
 }
 const lvNgay = t => LV.k.filter(k => k.thu === t).sort((a, b) => a.gio < b.gio ? -1 : a.gio > b.gio ? 1 : 0);
@@ -76,20 +76,32 @@ function lvChepDo() {
 }
 async function lvLuuDo() {
   const ten = $('#lvTen').value.trim(), nut = $('#lvLuu'); if (!ten) { $('#lvTen').focus(); return bao('Nhập tên hoạt động'); }
+  if ($('#lvGiai') && $('#lvGiai').checked) {
+    const tl = giaiDoc(), ds = LV.tuDs; if (tl == null) return bao('Tỷ lệ từ 0 đến 100'); nut.disabled = true;
+    try { await goi('luuGiai', { ten, tl }); } catch (e) { if ($('#lvLuu')) $('#lvLuu').disabled = false; throw e; }
+    await dgDong(); return lvXong('Đã thêm ' + ten + ', bang ' + so(tl) + '%', ds);
+  }
   // Khung có sẵn mà không đổi giờ thì không gửi, tránh ghi đè lên chỗ người khác vừa sửa
   const khung = LV.k.filter(k => !k.id || k.gio !== k.goc).map(k => ({ id: k.id, thu: k.thu, gio: k.gio })), tuDs = LV.tuDs;
   nut.disabled = true;
   try { await goi('luuLichTuan', { ma: LV.ma, ten, khung, bo: LV.bo.map(k => k.id) }); } catch (e) { if ($('#lvLuu')) $('#lvLuu').disabled = false; throw e; }
-  dlg.close(); await lvXong('Đã lưu lịch ' + ten, tuDs);
+  await dgDong(); await lvXong('Đã lưu lịch ' + ten, tuDs);
 }
-document.addEventListener('change', e => { const i = e.target.dataset && e.target.dataset.lv; if (i == null || !LV) return; if (e.target.value) LV.k[+i].gio = e.target.value.slice(0, 5); lvVe(); });
+/** Đánh giải không điểm danh nên không có khung giờ, chỉ cần tỷ lệ chia */
+function lvDoiGiai() { const g = $('#lvGiai').checked; $('#lvG').hidden = !g; $('#lvK').hidden = g; dlg.querySelector('header .sub').hidden = g; $('#lvChep').hidden = g || !LV.k.length; $('#lvLuu').textContent = g ? 'Lưu' : 'Lưu lịch'; if (g) giaiVe(); }
+async function giaiXoaDo(ma) {
+  const g = lvDs.giai.find(x => x.ma === ma); if (!g) return lvDanhSach();
+  if (!await hoi('Xoá "' + g.ten + '"?', h`<p>Các khoản đã nhập vẫn giữ nguyên. Hoạt động này chỉ bỏ khỏi danh sách chọn.</p>`, 'Xoá', 'red')) return lvDanhSach();
+  await goi('xoaGiai', { ma }); await lvXong('Đã xoá ' + g.ten, true);
+}
+document.addEventListener('change', e => { if (e.target.id === 'lvGiai') return lvDoiGiai(); const i = e.target.dataset && e.target.dataset.lv; if (i == null || !LV) return; if (e.target.value) LV.k[+i].gio = e.target.value.slice(0, 5); lvVe(); });
 
 /* ----- vuốt ngang ----- */
 function lvDongVuot() { if (!lvMo) return; const o = lvMo; lvMo = null; o.classList.remove('mo'); o.firstElementChild.style.transform = ''; }
 function lvMoVuot(o) { if (lvMo !== o) lvDongVuot(); lvMo = o; o.classList.add('mo'); o.firstElementChild.style.transform = `translateX(-${LV_W}px)`; }
 document.addEventListener('pointerdown', e => {
   const m = e.target.closest('.vh>.vm'); lvVuaKeo = false; if (!m) { if (lvMo && !e.target.closest('.vn')) lvDongVuot(); return; }
-  lvK = { m, o: m.parentNode, x: e.clientX, y: e.clientY, b: lvMo === m.parentNode ? -LV_W : 0, truc: null, dx: 0, gat: !!e.target.closest('.sw') };
+  lvK = { m, o: m.parentNode, x: e.clientX, y: e.clientY, b: lvMo === m.parentNode ? -LV_W : 0, truc: null, dx: 0, gat: !!e.target.closest('.vm button') };
 });
 document.addEventListener('pointermove', e => {
   const k = lvK; if (!k) return; const a = e.clientX - k.x, c = e.clientY - k.y;

@@ -19,3 +19,9 @@
 .lv-khong{font-size:14px;color:var(--m)}.lv-loi{color:var(--r);font-size:13px;width:100%}
 .lv-ghi{font-size:13.5px;line-height:1.5;padding:10px 12px;border-radius:12px;background:var(--ps)}
 @media(prefers-reduced-motion:reduce){.vm,.mui{transition:none}}
+
+/* Popup Thu, Chi, Thưởng: gom theo nguồn, bấm để xem từng món */
+.imo{border-radius:12px;background:var(--cn)}.imo summary{list-style:none;cursor:pointer;min-height:44px}.imo summary::-webkit-details-marker{display:none}.imo summary svg{color:var(--m);transition:transform .15s}.imo[open] summary svg{transform:rotate(90deg)}.imon{display:flex;justify-content:space-between;gap:10px;padding:6px 32px 6px 12px;font-size:13px}.imon b{font-weight:700}.imo[open]{padding-bottom:6px}
+.itong{display:flex;justify-content:space-between;padding:12px 8px 0;font-size:15px;font-weight:700}.itong .thu{color:var(--ok)}.itong .chi{color:var(--r)}.itoi{font-size:15px;margin-bottom:10px}
+body:has(.smon) #info .imo{background:none;border-radius:0;border-bottom:1px solid rgba(138,90,38,.3)}body:has(.smon) #info .imo .irow{border-bottom:0}body:has(.smon) #info .imon{padding-left:4px}
+.imo .isub{white-space:normal;line-height:1.35}

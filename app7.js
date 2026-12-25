@@ -9,10 +9,10 @@ const HD_BUOC = {
     ['#nch', 'Chuông báo việc còn thiếu', 'Hoạt động chưa chấm và tên chờ duyệt đều hiện ở đây.']],
   luong: [
     ['main [data-a=ngay]', 'Đổi tuần', 'Bấm mũi tên để xem tuần trước hoặc tuần sau.', 'div'],
-    ['main .loc', 'Bốn mục của lương', 'Thu Chi và Thưởng riêng nhập trước, chốt xong mới sang Phát lương.'],
+    ['main .loc', 'Năm mục của lương', 'Nhập Thu Chi, Đấu giá, Thưởng trước. Chốt xong mới sang Phát.'],
     ['main .paygrid', 'Số liệu của tuần', 'Chạm vào từng ô để xem gồm những khoản nào. Nút i cho biết cách tính.'],
     ['#timL', 'Tìm một người', 'Gõ STT, tên ingame hoặc tên Zalo, rồi chạm vào người đó để xem và sửa công.'],
-    ['.hd [data-a^=chot]', 'Chốt lương', 'Bấm khi đã đủ công và thu chi. Chốt rồi thì công và lương tuần đó không sửa được nữa.']],
+    ['.hd [data-a^=chot]', 'Chốt lương', 'App rà soát và chỉ chỗ sai lệch trước khi chốt. Chốt rồi thì công và lương tuần đó không sửa được nữa.']],
   tv: [
     ['[data-a=themTVMoi]', 'Thêm thành viên', 'Lưu xong app tự cấp mã định danh để người đó xem lương.'],
     ['#tim', 'Tìm thành viên', 'Gõ STT, tên ingame hoặc tên Zalo.'],
@@ -50,9 +50,10 @@ const HD = {
   ad: ['Admin bang', [
     ['Đặt lịch hoạt động', 'Giờ riêng cho từng thứ', ['Vào Cài đặt, Lịch hoạt động, bấm Cài đặt lịch hoạt động.', 'Bấm + Thêm loại hoạt động, hoặc vuốt một dòng sang trái rồi bấm Sửa.', 'Ở mỗi thứ bấm + để thêm khung giờ. Ví dụ PLD: Thứ 2 có 12:00 và 16:00, Thứ 3 chỉ 16:00.', 'Bấm Lưu lịch. Bỏ khung giờ hoặc xoá loại không làm mất công và lương đã chấm.'], 'lich', 'Mở Lịch hoạt động'],
     ['Nhập thu chi', 'Trước khi chốt lương', ['Mở Lương, vào mục Thu Chi, bấm + Nhập thu chi.', 'Chọn Thu hoặc Chi, gõ số kim và chọn nhóm hoạt động.', 'Nhập nhầm thì bấm dấu ⋮ ở dòng đó để sửa hoặc gỡ.'], 'luong', 'Mở Lương'],
-    ['Thưởng riêng', 'Chia đều hoặc từng người', ['Mở Lương, vào mục Thưởng riêng.', 'Chia đều: gõ tổng kim, chọn loại hoạt động để thưởng những người đã tham gia, hoặc tự chọn người.', 'Riêng: nhập số kim cho từng người. App hỏi lại trước khi ghi.'], 'luong', 'Mở Lương'],
-    ['Chốt lương cuối tuần', 'Sau khi đủ công và thu chi', ['Bấm chuông xem còn buổi nào chưa chấm, tên nào chưa duyệt.', 'Mở Lương, kiểm tra Thu, Chi, Thưởng, Còn lại.', 'Bấm Chốt lương tuần này. Chốt được từ 23h Thứ 7.', 'Chốt xong thì công và lương tuần đó khoá lại, người chơi thấy dấu Đã Chốt.'], 'luong', 'Mở Lương'],
-    ['Phát lương và đánh dấu', 'Để không phát hai lần', ['Mở Lương, vào mục Phát lương (tuần đã chốt).', 'Đưa kim cho ai thì tick người đó rồi bấm Lưu. Lọc Chưa phát để biết còn ai.'], 'luong', 'Mở Lương'],
+    ['Nhập đấu giá', 'Vật phẩm, kim nguyên bảo, hàng tồn', ['Mở Lương, vào mục Đấu giá, bấm + Thêm khoản thu.', 'Gõ một dòng như "200 lệnh bài st vtt chè 225", app tự tách món, hoạt động, người mua, giá.', 'Không có người mua thì món vào Hàng tồn, bán lúc nào bấm Bán lúc đó.', 'Chưa nhận kim vẫn tính vào tuần đấu giá. Nhận rồi thì bấm Chưa nhận để đổi.', 'Lục Đại, BHTA: bấm + ở hàng hoạt động, đặt tỷ lệ bang nhận. Phần người chơi chia ở mục Thưởng.'], 'luong', 'Mở Lương'],
+    ['Thưởng riêng', 'Chia đều hoặc từng người', ['Mở Lương, vào mục Thưởng.', 'Chia đều: gõ tổng kim, chọn loại hoạt động để thưởng những người đã tham gia, hoặc tự chọn người.', 'Riêng: nhập số kim cho từng người. App hỏi lại trước khi ghi.'], 'luong', 'Mở Lương'],
+    ['Chốt lương cuối tuần', 'Sau khi đủ công và thu chi', ['Bấm chuông xem còn buổi nào chưa chấm, tên nào chưa duyệt.', 'Mở Lương, bấm Rà soát trước khi chốt, sửa các mục Cần xử lý.', 'Bấm Chốt lương tuần này. Chốt được từ 23h Thứ 7.', 'Chốt xong thì công và lương tuần đó khoá lại, người chơi thấy dấu Đã Chốt.'], 'luong', 'Mở Lương'],
+    ['Phát lương và đánh dấu', 'Để không phát hai lần', ['Mở Lương, vào mục Phát (tuần đã chốt).', 'Đưa kim cho ai thì tick người đó rồi bấm Lưu. Lọc Chưa phát để biết còn ai.'], 'luong', 'Mở Lương'],
     ['Thêm, sửa thành viên', 'STT, tên, vai trò, hệ số', ['Mở Bang, bấm + Thêm thành viên, hoặc Nhập danh sách từ file để thêm cả loạt.', 'Bấm Sửa ở một người để đổi thông tin, cấp mã mới hoặc cho rời bang.', 'Hệ số để trống thì lấy theo vai trò, rồi tới môn phái.'], 'tv', 'Mở Bang'],
     ['Gửi mã cho người chơi', 'Để họ tự xem công và lương', ['Mở Bang, bấm Sửa ở người đó để lấy mã định danh rồi gửi cho họ.', 'Người chơi mở app, chọn Người trong Bang rồi nhập mã.', 'Ai quên mã thì tự tìm lại bằng STT, tên ingame và bang.'], 'tv', 'Mở Bang'],
     ['Gửi tin qua Bot Zalo', 'Gửi ngay hoặc hẹn giờ', ['Mở Zalo Bot, chọn nội dung rồi bấm Gửi ngay, hoặc + Thêm lịch gửi để hẹn giờ.', 'Người chưa nối Zalo thì bấm Chép mã, gửi họ để nhắn cho Bot.', 'Muốn đổi lời nhắn thì vào Mẫu tin nhắn.'], 'botzalo', 'Mở Zalo Bot']]],
