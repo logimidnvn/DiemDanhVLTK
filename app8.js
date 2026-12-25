@@ -42,10 +42,39 @@ async function veDauGia() {
   sua && h`<button class="btn main big" type="button" data-a="dgThem">+ Thêm khoản thu</button>`];
 }
 
-/** Hàng tự động ở tab Thu Chi: gom theo hoạt động, bấm để sang nơi nhập */
-function dgThuChi(kim) {
-  const o = {}; kim.forEach(k => { const g = k.Nguon === 'GIAI', m = (g ? 'g' : 'd') + k.Nguon_Ma, r = o[m] = o[m] || { g, ten: k.Nguon_Ten, n: 0, t: 0 }; r.n++; r.t += +k.So_Kim || 0; });
-  return Object.values(o).map(r => h`<button type="button" class="row2 auto-dg" data-a="luongTab" data-v="${r.g ? 'thuong' : 'daugia'}"><div class="row2-top"><span><strong>${r.g ? 'Thưởng đánh giải ' : 'Đấu giá '}${r.ten}</strong><span class="sub">${r.n} ${r.g ? 'người' : 'khoản'}, tự lấy từ ${r.g ? 'tab Thưởng' : 'tab Đấu giá'}</span></span><span class="right"><b class="amt thu">+${l2(r.t)} kim</b>${ic('phai', 16, 2.4)}</span></div></button>`);
+/* ----- tab Thu Chi: Chi, Thu từ Đấu giá (tự lấy), Thu khác, Thưởng ----- */
+const TC_LY = { THU: ['Góp quỹ', 'Dư tuần trước', 'Bang bù thêm'], CHI: ['Đăng ký', 'Mua vật phẩm', 'Thuê người', 'Chi sự kiện'] };
+/** Gom khoản đấu giá hoặc chia giải theo hoạt động */
+const tcGom = kim => Object.values(kim.reduce((o, k) => { const r = o[k.Nguon_Ma] = o[k.Nguon_Ma] || { ten: k.Nguon_Ten, n: 0, t: 0, tl: k.Ty_Le }; r.n++; r.t += +k.So_Kim || 0; return o; }, {}));
+async function veLuongThuChi() {
+  const x = await taiX(), dau = h`${tuan(x)}${tabBarLuong('thuchi')}`, phu = x.daChot ? 'Tuần đã chốt.' : 'Tuần đang mở, số còn thay đổi.';
+  if (!x.coSheet) return ['Chưa có bảng công', h`${dau}<p class="none">Tuần này chưa có bảng công.</p>`];
+  if (!co('TINH_LUONG') || !x.tinhLuong) return [phu, h`${dau}<p class="none">Bang này đang tắt tính lương. Tài khoản chủ bật trong Cài đặt, Cách tính lương.</p>`];
+  const T = x.tong, kim = x.kim || [], sua = !x.daChot, loc = (l, n) => kim.filter(k => k.Loai === l && (k.Nguon || '') === n), chi = loc('CHI', ''), dgia = loc('THU', 'DAU_GIA'), khac = loc('THU', ''), giai = loc('RIENG', 'GIAI'), rieng = loc('RIENG', '');
+  const tong = L => L.reduce((a, k) => a + (+k.So_Kim || 0), 0), so2 = (n, am) => (am ? '−' : '+') + l2(n), nh = q => h`<span class="nh ${lop(q)}">${q === 'CHUNG' ? 'Thưởng riêng' : tenL(q)}</span>`;
+  const tu = (ten, phu, t, toi) => h`<button type="button" class="tu-tc" data-a="luongTab" data-v="${toi}"><span class="lv-ten"><strong>${ten}</strong><span class="tom">${phu}</span></span><b class="so-tc">${so2(t)}</b>${ic('phai', 16, 2.4)}</button>`;
+  const tay = (k, ten, phu, am, coSua) => { const than = h`<span class="lv-ten"><strong>${ten}</strong><span class="tom">${phu}</span></span><b class="so-tc">${so2(k.So_Kim, am)}</b>`; return sua ? lvDong(than, ten, coSua && ['tcSua', k.Kim_ID], ['boKim', k.Kim_ID]) : h`<div class="vh"><div class="dg-tinh">${than}<i class="cho-mui"></i></div></div>`; };
+  const nhom = (ten, t, am, L) => L.length > 0 && h`<section class="nh-tc"><div class="dau-tc"><h2>${ten}</h2><b class="${am ? 'bad' : 'ok'}">${so2(t, am)}</b></div><div class="vds">${L}</div></section>`, nguoi = s => (x.rows.find(r => r.stt === +s) || { ten: 'STT ' + s }).ten;
+  const trai = [nhom('Chi', tong(chi), true, chi.map(k => tay(k, k.Ghi_Chu || 'Chi', nh(k.Quy), true, true))), nhom('Thu khác', tong(khac), false, khac.map(k => tay(k, k.Ghi_Chu || 'Thu', nh(k.Quy), false, true)))];
+  const phai = [nhom('Thu từ Đấu giá', tong(dgia), false, tcGom(dgia).map(r => tu(r.ten, r.n + ' khoản' + (r.tl != null ? ', bang nhận ' + so(r.tl) + '%' : ''), r.t, 'daugia'))), nhom('Thưởng', tong(giai) + tong(rieng), false, tcGom(giai).map(r => tu('Đánh giải ' + r.ten, r.n + ' người', r.t, 'thuong')).concat(rieng.map(k => tay(k, nguoi(k.STT), h`${nh(k.Quy)}${k.Ghi_Chu ? ' ' + k.Ghi_Chu : ''}`, false, false))))];
+  return [phu, h`${dau}<section class="box"><div class="paygrid bon">${pg('Thu', T.thu, '', 'ok', 'kim')}${pg('Chi', T.chi, '', 'bad', 'kim')}${pg('Thưởng', T.tongThuong, '', 'ok', 'kim')}${pg('Còn lại', T.conLai, '', '', 'kim')}</div></section>
+  ${sua && h`<div class="nut-tc"><button class="btn main" type="button" data-a="tcThem" data-v="CHI">+ Khoản chi</button><button class="btn" type="button" data-a="tcThem" data-v="THU">+ Thu khác</button></div>`}
+  ${kim.length ? h`<div class="cot-tc"><div>${trai}</div><div>${phai}</div></div>${sua && chi.length + khac.length + rieng.length > 0 ? lvNhac() : ''}` : h`<div class="ds"><p class="none">Chưa có khoản nào.</p></div>`}`];
+}
+let TCF = null;
+function tcForm(loai, k) {
+  const l = k ? k.Loai : loai, thu = l === 'THU'; TCF = { l, k }; dlg.classList.remove('giua');
+  tam((k ? 'Sửa ' : 'Thêm ') + (thu ? 'thu khác' : 'khoản chi'), thu ? 'Tiền bán đồ nhập ở Đấu giá' : '', h`<label class="kimto"><input id="tcKim" inputmode="decimal" autocomplete="off" placeholder="0" value="${k ? so(k.So_Kim) : ''}" aria-label="Số kim">kim</label><p class="nhac-tc" id="tcTr" hidden></p>
+  <div class="ly-tc"><label class="f"><b class="gk">Lý do</b><input id="tcLy" maxlength="100" autocomplete="off" value="${k ? k.Ghi_Chu || '' : ''}" placeholder="Chọn nhanh hoặc tự gõ"></label><div>${TC_LY[l].map(t => h`<button type="button" data-a="tcLy" data-v="${t}">${t}</button>`)}</div></div>
+  ${nhomQ(S.x, thu ? 'Vào quỹ nào?' : 'Trừ vào quỹ nào?', k && k.Quy, thu || !!(k && k.Quy === 'CHUNG'))}<p class="bad" id="dloi" role="alert" hidden></p><div class="luu"><button class="btn" type="button" data-a="dong">Huỷ</button><button class="btn main" type="button" data-a="tcLuu">Lưu</button></div>`); tcVe(); $('#tcKim').focus({ preventScroll: true });
+}
+function tcVe() {
+  const kim = soNhap(dgV('#tcKim')), ly = dgV('#tcLy'), dg = (S.x.kim || []).filter(k => k.Nguon === 'DAU_GIA'), t = dg.reduce((a, k) => a + +k.So_Kim, 0), g = TCF.l === 'THU' && kim > 0 && (tcGom(dg).find(r => r.t === kim) || (t === kim && { ten: 'tuần này' })), p = $('#tcTr');
+  dlg.querySelectorAll('[data-a=tcLy]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === ly))); p.hidden = !g; if (g) p.textContent = 'Bằng đúng tiền Đấu giá ' + g.ten + ' đã có, coi chừng nhập trùng.'; $('#dloi').hidden = true;
+}
+async function tcLuuDo(v, d, nut) {
+  const F = TCF, kim = soNhap(dgV('#tcKim')), ly = dgV('#tcLy'), quy = (dlg.querySelector('[name=quy]:checked') || {}).value || 'CHUNG'; if (!(kim > 0)) return dgLoi('Nhập số kim'); if (!ly && F.l === 'THU' && !F.k) return dgLoi('Nhập lý do thu');
+  if (await dgGuiNut(nut, () => F.k ? goi('suaKim', { id: F.k.Kim_ID, soKim: kim, quy, ghiChu: ly }) : goi('themKim', { week: S.x.week.sheet, loai: F.l, soKim: kim, quy, ghiChu: ly }))) { await dgXong('Đã lưu ' + (F.l === 'THU' ? 'thu ' : 'chi ') + l2(kim) + ' kim'); chuong(); }
 }
 /** Bang tính Chi tiết: cho biết kim đấu giá vào quỹ nhóm nào */
 function dgQuy(d) {
@@ -160,7 +189,7 @@ async function rsToiDo(v) { await dgDong(); if (['thuchi', 'daugia', 'thuong', '
 
 document.addEventListener('input', e => {
   const t = e.target;
-  if (t.id === 'gn') { const L = t.value.split('\n').filter(x => x.trim()); DGF.ds = L.length > 1 ? L.map(dgDoc) : null; if (L.length === 1) { const r = dgDoc(L[0]); DGF.knb = !!r.knb; DGF.stt = r.stt; dlg.querySelectorAll('[name=n]').forEach(i => { i.checked = i.value === (r.n || DG.loc); }); $('#dvp').value = r.knb ? '' : r.vp; $('#dsl').value = r.sl; $('#dai').value = r.ai; $('#dkim').value = r.kim ? so(r.kim) : ''; } dgVe(); }
+  if (t.id === 'tcKim' || t.id === 'tcLy') tcVe(); else if (t.id === 'gn') { const L = t.value.split('\n').filter(x => x.trim()); DGF.ds = L.length > 1 ? L.map(dgDoc) : null; if (L.length === 1) { const r = dgDoc(L[0]); DGF.knb = !!r.knb; DGF.stt = r.stt; dlg.querySelectorAll('[name=n]').forEach(i => { i.checked = i.value === (r.n || DG.loc); }); $('#dvp').value = r.knb ? '' : r.vp; $('#dsl').value = r.sl; $('#dai').value = r.ai; $('#dkim').value = r.kim ? so(r.kim) : ''; } dgVe(); }
   else if (['dvp', 'dsl', 'dkim'].includes(t.id)) dgVe(); else if (t.id === 'timng') dgVeNguoi(); else if (t.id === 'tl') giaiVe(); else if (t.id === 'timc') gcVe();
   else if (t.dataset.gt) { DGC.tien[+t.dataset.gt] = soNhap(t.value); gcKQ(); }
 });

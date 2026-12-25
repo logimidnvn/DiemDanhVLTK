@@ -46,24 +46,11 @@ function locLuong() {
 const tabBarLuong = tab => seg([['luong', 'Lương'], ['thuchi', 'Thu Chi'], ['daugia', 'Đấu giá'], ['thuong', 'Thưởng'], ['phatluong', 'Phát']], tab, 'luongTab', 'Chức năng');
 async function veLuong() {
   const tab = S.luongTab || 'luong';
-  if (tab === 'thuong') { const r = await noidungThuong(); return [r[0], h`${tabBarLuong(tab)}${r[1]}`, r[2], r[3], r[4]]; }
+  if (tab === 'thuong') { const r = await noidungThuong(); return [r[0], h`${tuan(S.x)}${tabBarLuong(tab)}${r[1]}`, r[2], r[3], r[4]]; }
   if (tab === 'phatluong') { const r = await noidungPhatLuong(); return [r[0], h`${tabBarLuong(tab)}${r[1]}`, r[2], r[3], r[4]]; }
   if (tab === 'thuchi') return veLuongThuChi();
   if (tab === 'daugia') return veDauGia();
   return veLuongChinh();
-}
-async function veLuongThuChi() {
-  const x = await taiX(); if (!x.coSheet) return ['Chưa có bảng công', h`${tabBarLuong('thuchi')}<p class="none">Tuần này chưa có bảng công.</p>`];
-  const ql = co('TINH_LUONG'), on = ql && x.tinhLuong;
-  if (!on) return ['Tuần ' + ngan(x.week.start) + ' đến ' + ngan(x.week.end) + '.', h`${tabBarLuong('thuchi')}<p class="none mt12">Bang này đang tắt tính lương. Tài khoản chủ bật trong Cài đặt, Cách tính lương.</p>`];
-  const K = l => (x.kim || []).filter(k => k.Loai === l), tatCa = K('THU').concat(K('CHI'), K('RIENG')), tuDG = tatCa.filter(k => k.Nguon), kho = tatCa.filter(k => !k.Nguon);
-  const T = x.tong;
-  return ['Tuần ' + ngan(x.week.start) + ' đến ' + ngan(x.week.end) + '.', h`${tabBarLuong('thuchi')}
-  <section class="box mt14">
-  <div class="paygrid">${pg('Thu', T.thu, '', 'ok', 'kim')}${pg('Chi', T.chi, '', 'bad', 'kim')}${pg('Thưởng', T.tongThuong, '', 'ok', 'kim')}${pg('Còn lại', T.conLai, '', '', 'kim')}</div>
-  ${!x.daChot && h`<button class="btn main wide" data-a="thuChi">+ Nhập thu chi</button>`}
-  ${tatCa.length ? h`<div style="margin-top:${x.daChot ? '0' : '12px'}">${dgThuChi(tuDG)}${kho.map(k => h`<div class="row2" id="kh-${k.Kim_ID}"><div class="row2-top" ${!x.daChot ? new Raw(`data-a="kebabKim" data-v="${k.Kim_ID}"`) : ''}><span><strong>${{ THU: 'Thu', CHI: 'Chi', RIENG: 'Thưởng STT ' + k.STT }[k.Loai]}</strong><span class="sub">${[k.Quy === 'CHUNG' ? 'Quỹ thưởng riêng' : 'Nhóm ' + tenL(k.Quy), k.Ghi_Chu].filter(Boolean).join(' · ')}</span></span><span class="right"><b class="amt ${k.Loai === 'CHI' ? 'amchi' : 'thu'}">${k.Loai === 'CHI' ? '-' : '+'}${so(k.So_Kim)} kim</b>${!x.daChot && h`<span class="kebab">⋮</span>`}</span></div>${!x.daChot && h`<div class="row2-actions">${(k.Loai === 'THU' || k.Loai === 'CHI') && h`<button class="minibtn" data-a="suaKimHang" data-v="${k.Kim_ID}">Sửa</button>`}<button class="minibtn del" data-a="boKim" data-v="${k.Kim_ID}">Xoá</button></div>`}</div>`)}</div>` : h`<p class="none mt12">Chưa có khoản thu, chi, thưởng nào.</p>`}
-  </section>`, false];
 }
 async function veLuongChinh() {
   const tabBar = tabBarLuong('luong');

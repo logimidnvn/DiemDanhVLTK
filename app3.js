@@ -34,7 +34,7 @@ let ocrW;
 
 /** Đoán nhanh STT/ingame/Zalo từ chữ trên ảnh (y hệt cách Reason hiển thị), để tiền điền vào ô "Thêm người mới". Backend tự đoán lại chuẩn hơn nếu bỏ trống. */
 
-const tuan = x => h`<div style="display:grid;grid-template-columns:44px 1fr 44px;align-items:center"><button class="btn sm chu" style="padding:0;color:var(--i)" data-a="ngay" data-v="-7" aria-label="Tuần trước">${ic('trai', 24, 2.2)}</button><div style="text-align:center;font-weight:700;font-size:17px">Tuần ${ngan(x.week.start)} đến ${ngan(x.week.end)}</div><button class="btn sm chu" style="padding:0;color:var(--i)" data-a="ngay" data-v="7" aria-label="Tuần sau">${ic('phai', 24, 2.2)}</button></div>`;
+const tuan = x => h`<div class="tuan-b" style="display:grid;grid-template-columns:44px 1fr 44px;align-items:center"><button class="btn sm chu" style="padding:0;color:var(--i)" data-a="ngay" data-v="-7" aria-label="Tuần trước">${ic('trai', 24, 2.2)}</button><div style="text-align:center;font-weight:700;font-size:17px">Tuần ${ngan(x.week.start)} đến ${ngan(x.week.end)}</div><button class="btn sm chu" style="padding:0;color:var(--i)" data-a="ngay" data-v="7" aria-label="Tuần sau">${ic('phai', 24, 2.2)}</button></div>`;
 
 
 
@@ -162,15 +162,7 @@ const A = {
   boNB: () => { S.nb = {}; ve(); }, luuNB: async () => { const doi = Object.entries(S.nb).map(([k, co]) => { const [stt, q] = k.split('|'), [eventId, date] = q.split('@'); return { stt: +stt, eventId, date, co }; }), r = await goi('suaCong', { doi }); S.nb = {}; bao('Đã lưu' + (r.them ? ', thêm ' + r.them + ' công' : '') + (r.go ? ', gỡ ' + r.go + ' công' : '')); const s = $('.scroll'), a = s ? s.scrollLeft : 0, y = scrollY; await ve(); if ($('.scroll')) $('.scroll').scrollLeft = a; scrollTo(0, y); chuong(); },
   boNhap: () => { S.nhap = {}; dlg.close(); }, luuCong: v => lam(async () => { const doi = Object.entries(S.nhap).map(([k, co]) => { const [eventId, date] = k.split('@'); return { eventId, date, co }; }), nut = dlg.querySelector('[data-a=luuCong]'); if (nut) nut.disabled = true; try { const r = await goi('suaCong', { stt: +v, doi }); S.nhap = {}; S.doi = 1; bao('Đã lưu' + (r.them ? ', thêm ' + r.them + ' công' : '') + (r.go ? ', gỡ ' + r.go + ' công' : '')); await taiX(); dlg.close(); } catch (e) { if (nut) nut.disabled = false; throw e; } }),
   tinNguoi: v => lam(async () => { S.tk = await goi('xemTongKet', { week: S.x.week.sheet }); A.xemTin(v); }), phatNguoi: v => lam(async () => { const r = S.x.rows.find(y => y.stt === +v); await goi('tickPhat', { week: S.x.week.sheet, stts: [+v], daPhat: !r.daPhat }); S.doi = 1; await taiX(); dlg.close(); }),
-  thuChi: async () => { const r = await hoi('Nhập thu chi', h`<div class="loc"><label><input type="radio" name="loai" value="THU" checked>Thu</label><label><input type="radio" name="loai" value="CHI">Chi</label></div><label class="kimto"><input name="kim" inputmode="decimal" required autofocus autocomplete="off" placeholder="0" aria-label="Số kim">kim</label>${nhomQ(S.x, 'Vào nhóm nào?')}`, 'Thêm'); if (r) { await goi('themKim', { week: S.x.week.sheet, loai: r.loai, soKim: r.kim, quy: r.quy }); bao('Đã thêm khoản ' + (r.loai === 'THU' ? 'thu ' : 'chi ') + l2(soNhap(r.kim)) + ' kim'); ve(); chuong(); } },
-  suaKimHang: async v => {
-    const k = (S.x.kim || []).find(y => y.Kim_ID === v); if (!k) return;
-    const ten = k.Loai === 'THU' ? 'thu' : 'chi';
-    const r = await hoi('Sửa khoản ' + ten, h`<label class="kimto"><input name="kim" inputmode="decimal" required autofocus autocomplete="off" value="${so(k.So_Kim)}" aria-label="Số kim">kim</label>${nhomQ(S.x, 'Vào nhóm nào?', k.Quy, k.Loai === 'THU')}`, 'Lưu');
-    if (!r) return;
-    await goi('suaKim', { id: v, soKim: r.kim, quy: r.quy });
-    bao('Đã lưu khoản ' + ten); ve(); chuong();
-  },
+  tcThem: v => tcForm(v), tcSua: v => tcForm('', (S.x.kim || []).find(k => k.Kim_ID === v)), tcLy: v => { $('#tcLy').value = v; tcVe(); }, tcLuu: tcLuuDo,
   moc: async () => { const m = S.ct.mocs.concat([['', '']]), r = await hoi('Mốc thưởng công', h`<p class="sub fs15">Chỉ lấy mốc cao nhất đạt được. Để trống cả hai ô để bỏ một mốc.</p>${m.map((v, i) => h`<div style="display:grid;grid-template-columns:auto 1fr auto 1fr;gap:10px;align-items:center"><span>Đủ</span><input name="a${i}" value="${String(v[0]).replace('.', ',')}" inputmode="decimal" aria-label="Mốc công"><span>thưởng</span><input name="b${i}" value="${String(v[1]).replace('.', ',')}" inputmode="decimal" aria-label="Công thưởng"></div>`)}`); if (r) { await goi('luuMoc', { mocs: m.map((_, i) => [r['a' + i].trim(), r['b' + i].trim()]).filter(v => v[0] || v[1]) }); bao('Đã lưu mốc thưởng'); ve(); } },
   danTen: async () => {
     const e = dangChon(); if (!e) return;
