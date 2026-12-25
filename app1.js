@@ -47,7 +47,7 @@ function khung(t, phu, than, full, hd) {
   const nav = z => muc.map(m => h`<a href="#${m[0]}" class="${on === m[0] ? 'on' : ''}" ${on === m[0] ? new Raw('aria-current="page"') : ''}>${ic(m[0], z, on === m[0] ? 2.3 : 1.8)}${m[1]}${m[0] === 'cham' && d > 0 && h`<i>${d}</i>`}</a>`);
   app.innerHTML = out(h`<div class="app p-${t} ${full ? 'rong' : ''}"><nav class="side" aria-label="Menu"><b>Điểm Danh Jx1</b>${nav(22)}</nav>
   <header class="top"><span class="gsb"><select class="gs" id="gs" aria-label="Chọn bang">${S.bang.map(b => h`<option value="${b.id}" ${b.id === S.g ? 'selected' : ''}>${b.ten}</option>`)}</select>${ic('xuong', 18, 2.2)}</span>
-  <span><a class="tron" href="#huongdan" aria-label="Hướng dẫn sử dụng" id="nhd">?</a><a class="tron" href="#viec" aria-label="Việc cần làm, ${n} việc" id="nch">${ic('chuong', 22)}${n > 0 && h`<i>${n}</i>`}</a></span></header>
+  <span><button class="tron" type="button" data-a="troGiup" aria-label="Trợ giúp" id="nhd">?</button><a class="tron" href="#viec" aria-label="Việc cần làm, ${n} việc" id="nch">${ic('chuong', 22)}${n > 0 && h`<i>${n}</i>`}</a></span></header>
   <main><div class="tt">${con && h`<a href="#${CHA[t] || (co('CHAM_CONG') ? 'cham' : 'luong')}" aria-label="Quay lại">${ic('trai', 26, 2.3)}</a>`}<div><h1>${MH[t][0]}</h1><p id="phu">${phu}</p></div></div>${than}</main>${hd && h`<div class="hd">${hd}</div>`}<nav class="nav" aria-label="Menu chính">${nav(24)}</nav></div>`);
   document.title = (n ? '(' + n + ') ' : '') + 'Điểm Danh Jx1';
 }
@@ -59,7 +59,7 @@ function lamMoi() {
 async function ve() {
   if (!S.me) return veLogin();
   const t = trang(), l = ++luot, cho = !app.querySelector('.app') || S.t !== t ? setTimeout(() => { if (l === luot) khung(t, 'Đang tải...', XUONG); }, app.querySelector('.app') ? 90 : 0) : 0; S.t = t; // có sẵn dữ liệu thì đổi trang ngay, không nháy
-  try { const v = await MH[t][2](); clearTimeout(cho); if (l !== luot || !S.me) return; khung(t, v[0], v[1], v[2], v[4]); if (v[3]) v[3](); if (t === 'cham' && !S.x.daChot) chiDan(); }
+  try { const v = await MH[t][2](); clearTimeout(cho); if (l !== luot || !S.me) return; khung(t, v[0], v[1], v[2], v[4]); if (v[3]) v[3](); hdTuDong(t); }
   catch (e) { clearTimeout(cho); if (l === luot && S.me) khung(t, 'Chưa tải được', h`<div class="alert"><p>${e.message}</p><button class="btn" data-a="lai">Tải lại</button></div>`); }
 }
 async function chuong() {
@@ -136,7 +136,7 @@ function vePersonal() {
   const nk = ngayTuanHD(hd, thu(homNay()));
   let streak = 0; for (const g of nk) { if (g.st === 'full') streak++; else if (g.st === 'none' && !streak) continue; else break; }
   const nd = nhomTheoLoai(hd), greet = loiChao(x.ingame), sonMon = nho.doc('vl_pcach') !== 'mac-dinh';
-  if (sonMon) { app.innerHTML = out(veSonMon(x, { td, tt, streak, nd, greet, homNay: thu(homNay()) })); return; }
+  if (sonMon) { app.innerHTML = out(veSonMon(x, { td, tt, streak, nd, greet, homNay: thu(homNay()) })); hdCaNhan(); return; }
   app.innerHTML = out(h`<div class="ph">
   <div class="hero">${streak >= 2 ? h`<div class="streakbadge">🔥 ${streak} ngày liền</div>` : ''}<div class="hero-top"><div class="avatar" style="background:rgba(255,255,255,.22);color:inherit">${tat}</div><div class="who"><strong>${x.ingame}</strong><span>${x.bang} · STT ${x.stt}${x.roiBang ? ' · đã rời bang' : ''}</span></div><button type="button" class="pcach-gear" data-a="moPCach" aria-label="Đổi phong cách giao diện">${ic('caidat', 18, 2.2)}</button></div>${dongMa()}<p class="hero-greet">${greet}</p></div>
   <div class="card"><div class="weekbar"><button type="button" data-a="tuanCaNhan" data-v="-1" aria-label="Tuần trước">${ic('trai', 18, 2.2)}</button><strong>Tuần ${ngan(x.week.start)} đến ${ngan(x.week.end)}</strong><button type="button" data-a="tuanCaNhan" data-v="1" aria-label="Tuần sau">${ic('phai', 18, 2.2)}</button></div>
@@ -153,7 +153,7 @@ function vePersonal() {
   ${x.formula && x.formula.kieu === 'THEO_LOAI' ? luongChiTietCaNhanHtml(x) : x.formula && x.formula.kieu === 'TONG' ? luongChiTietTongHtml(x) : ''}
   </div>
   <button class="btn chu wide" type="button" data-a="doiVaiTro">Không phải bạn? Đổi mã khác</button>
-  </div>`);
+  </div>`); hdCaNhan();
 }
 
 async function vao(lau) {
