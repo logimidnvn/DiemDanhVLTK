@@ -11,6 +11,7 @@
 'use strict';
 const logic = require('./logic_thuan');
 const dbio = require('./db');
+const nho = require('./nho_dem');
 
 const ZALO_API = 'https://bot-api.zaloplatforms.com/bot';
 
@@ -85,8 +86,10 @@ async function xuLyTin(up) {
       const r2 = (await dbio.layRoster(g2)).find(x => String(x.Zalo_User_ID) === uid);
       if (r2) { cu = r2; guildCu = g2; break; }
     }
-    if (cu) await dbio.suaThanhVien(guildCu, cu.STT, { Zalo_User_ID: '', Zalo_Chat_ID: '', Activated_At: '' });
-    await dbio.suaThanhVien(g, r.STT, { Zalo_User_ID: uid, Zalo_Chat_ID: cid, Activated_At: new Date().toISOString() });
+    await nho.ghi(Array.from(new Set([g].concat(guildCu || []))), ['khac'], async () => {
+      if (cu) await dbio.suaThanhVien(guildCu, cu.STT, { Zalo_User_ID: '', Zalo_Chat_ID: '', Activated_At: '' });
+      await dbio.suaThanhVien(g, r.STT, { Zalo_User_ID: uid, Zalo_Chat_ID: cid, Activated_At: new Date().toISOString() });
+    });
     const cfg = await dbio.cauHinh(g);
     ket = cu
       ? { st: 'DINH_DANH_LAI', tin: 'Đã cập nhật mã mới. Mã cũ đã bị gỡ và tài khoản đã được định danh lại bằng mã mới.\nSTT ' + r.STT + ' - ' + r.Ingame_Canonical + ' - ' + (r.Zalo_Name || '(chưa có tên Zalo)') }
