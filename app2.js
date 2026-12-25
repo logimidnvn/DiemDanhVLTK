@@ -43,25 +43,26 @@ function locLuong() {
   if (d) { d.hidden = !k && cv === 'all' && z === 'all'; d.textContent = n ? n + ' trên ' + L.length + ' người' : 'Không có ai khớp bộ lọc'; }
   if (kh && (k || cv !== 'all' || z !== 'all')) kh.open = [...kh.querySelectorAll('[data-n]')].some(e => !e.hidden);
 }
-const tabBarLuong = tab => seg([['luong', 'Lương'], ['thuchi', 'Thu Chi'], ['thuong', 'Thưởng riêng'], ['phatluong', 'Phát lương']], tab, 'luongTab', 'Chức năng');
+const tabBarLuong = tab => seg([['luong', 'Lương'], ['thuchi', 'Thu Chi'], ['daugia', 'Đấu giá'], ['thuong', 'Thưởng'], ['phatluong', 'Phát']], tab, 'luongTab', 'Chức năng');
 async function veLuong() {
   const tab = S.luongTab || 'luong';
   if (tab === 'thuong') { const r = await noidungThuong(); return [r[0], h`${tabBarLuong(tab)}${r[1]}`, r[2], r[3], r[4]]; }
   if (tab === 'phatluong') { const r = await noidungPhatLuong(); return [r[0], h`${tabBarLuong(tab)}${r[1]}`, r[2], r[3], r[4]]; }
   if (tab === 'thuchi') return veLuongThuChi();
+  if (tab === 'daugia') return veDauGia();
   return veLuongChinh();
 }
 async function veLuongThuChi() {
   const x = await taiX(); if (!x.coSheet) return ['Chưa có bảng công', h`${tabBarLuong('thuchi')}<p class="none">Tuần này chưa có bảng công.</p>`];
   const ql = co('TINH_LUONG'), on = ql && x.tinhLuong;
   if (!on) return ['Tuần ' + ngan(x.week.start) + ' đến ' + ngan(x.week.end) + '.', h`${tabBarLuong('thuchi')}<p class="none mt12">Bang này đang tắt tính lương. Tài khoản chủ bật trong Cài đặt, Cách tính lương.</p>`];
-  const K = l => (x.kim || []).filter(k => k.Loai === l), kho = K('THU').concat(K('CHI'), K('RIENG'));
+  const K = l => (x.kim || []).filter(k => k.Loai === l), tatCa = K('THU').concat(K('CHI'), K('RIENG')), tuDG = tatCa.filter(k => k.Nguon), kho = tatCa.filter(k => !k.Nguon);
   const T = x.tong;
   return ['Tuần ' + ngan(x.week.start) + ' đến ' + ngan(x.week.end) + '.', h`${tabBarLuong('thuchi')}
   <section class="box mt14">
   <div class="paygrid">${pg('Thu', T.thu, '', 'ok', 'kim')}${pg('Chi', T.chi, '', 'bad', 'kim')}${pg('Thưởng', T.tongThuong, '', 'ok', 'kim')}${pg('Còn lại', T.conLai, '', '', 'kim')}</div>
   ${!x.daChot && h`<button class="btn main wide" data-a="thuChi">+ Nhập thu chi</button>`}
-  ${kho.length ? h`<div style="margin-top:${x.daChot ? '0' : '12px'}">${kho.map(k => h`<div class="row2" id="kh-${k.Kim_ID}"><div class="row2-top" ${!x.daChot ? new Raw(`data-a="kebabKim" data-v="${k.Kim_ID}"`) : ''}><span><strong>${{ THU: 'Thu', CHI: 'Chi', RIENG: 'Thưởng STT ' + k.STT }[k.Loai]}</strong><span class="sub">${[k.Quy === 'CHUNG' ? 'Quỹ thưởng riêng' : 'Nhóm ' + tenL(k.Quy), k.Ghi_Chu].filter(Boolean).join(' · ')}</span></span><span class="right"><b class="amt ${k.Loai === 'CHI' ? 'amchi' : 'thu'}">${k.Loai === 'CHI' ? '-' : '+'}${so(k.So_Kim)} kim</b>${!x.daChot && h`<span class="kebab">⋮</span>`}</span></div>${!x.daChot && h`<div class="row2-actions">${(k.Loai === 'THU' || k.Loai === 'CHI') && h`<button class="minibtn" data-a="suaKimHang" data-v="${k.Kim_ID}">Sửa</button>`}<button class="minibtn del" data-a="boKim" data-v="${k.Kim_ID}">Xoá</button></div>`}</div>`)}</div>` : h`<p class="none mt12">Chưa có khoản thu, chi, thưởng nào.</p>`}
+  ${tatCa.length ? h`<div style="margin-top:${x.daChot ? '0' : '12px'}">${dgThuChi(tuDG)}${kho.map(k => h`<div class="row2" id="kh-${k.Kim_ID}"><div class="row2-top" ${!x.daChot ? new Raw(`data-a="kebabKim" data-v="${k.Kim_ID}"`) : ''}><span><strong>${{ THU: 'Thu', CHI: 'Chi', RIENG: 'Thưởng STT ' + k.STT }[k.Loai]}</strong><span class="sub">${[k.Quy === 'CHUNG' ? 'Quỹ thưởng riêng' : 'Nhóm ' + tenL(k.Quy), k.Ghi_Chu].filter(Boolean).join(' · ')}</span></span><span class="right"><b class="amt ${k.Loai === 'CHI' ? 'amchi' : 'thu'}">${k.Loai === 'CHI' ? '-' : '+'}${so(k.So_Kim)} kim</b>${!x.daChot && h`<span class="kebab">⋮</span>`}</span></div>${!x.daChot && h`<div class="row2-actions">${(k.Loai === 'THU' || k.Loai === 'CHI') && h`<button class="minibtn" data-a="suaKimHang" data-v="${k.Kim_ID}">Sửa</button>`}<button class="minibtn del" data-a="boKim" data-v="${k.Kim_ID}">Xoá</button></div>`}</div>`)}</div>` : h`<p class="none mt12">Chưa có khoản thu, chi, thưởng nào.</p>`}
   </section>`, false];
 }
 async function veLuongChinh() {
@@ -78,7 +79,7 @@ async function veLuongChinh() {
   const bangRong = () => h`<div class="scroll"><table><thead><tr>${dauTinh}${ngayRow}</tr><tr>${dau}</tr></thead>
   <tbody>${x.rows.map(r => h`<tr data-n="${r.ten}" data-v="${r.stt}" data-z="${r.zalo || ''}" data-cong="${(+r.goc || +r.tongKim) ? 1 : 0}" data-zalo="${r.zaloLinked ? 1 : 0}"><td>${r.stt}</td><th scope="row">${r.ten}</th><td>${so(r.goc)}</td>${ql && h`<td>${so(r.heSo)}</td>${x.loai.map((l, i) => h`<td>${so((r.theoLoai || [])[i])}</td>`)}<td>${so(r.thuong)}</td><td class="hot">${so(r.tong)}</td>${on && h`<td>${so(r.luong)}</td><td>${so(r.kimRieng)}</td><td class="hot">${so(r.tongKim)}</td>`}`}${r.cham.map((c, i) => { const nk = r.stt + '|' + x.cot[i], goc = +c > 0, co = nk in S.nb ? S.nb[nk] : goc; return h`<td class="c ${lop(x.evLoai[i])} ${co ? 'd' : 'xam'} ${co !== goc ? 'moi' : ''}">${sua ? h`<button data-a="o" data-v="${x.cot[i]}" data-s="${r.stt}" data-c="${goc ? 1 : ''}" aria-pressed="${co ? 'true' : 'false'}" aria-label="${r.ten}, ${E(x.cot[i].split('@')[0]).Ten_Hoat_Dong} ${ngan(x.cot[i].split('@')[1])}: ${goc ? 'có công' : 'chưa có'}">${co ? (goc ? c : 1) : h`<span class="k">—</span>`}</button>` : goc ? c : h`<span class="k">—</span>`}</td>`; })}</tr>`)}</tbody></table></div>`;
   return [x.daChot ? 'Tuần đã chốt.' : 'Tuần đang mở, số còn thay đổi.', h`${tuan(x)}${tabBar}
-  <section class="box mt14">${on ? h`<div class="paygrid">${h`<div class="pg-cell pg-main"><span class="pg-label">Lương phát<button type="button" class="ibtn" data-a="infoTip" data-v="lp|${T.canPhat}|${T.conLai}|${T.tongThuong}" aria-label="Vì sao lệch">i</button></span><b class="pg-val">${so(T.canPhat)}</b><span class="pg-unit">kim</span></div>`}${pgI('Tổng công', tongCongBang, 'cong')}${pgI('Thu', T.thu, 'THU', 'ok', 'kim')}${pgI('Thưởng', T.tongThuong, 'RIENG', 'ok', 'kim')}${pgI('Chi', T.chi, 'CHI', 'bad', 'kim')}${h`<div class="pg-cell" data-a="luongTab" data-v="thuchi"><span class="pg-label">Còn lại<button type="button" class="ibtn" data-a="infoTip" data-v="cl|${T.thu}|${T.chi}" aria-label="Vì sao">i</button></span><b class="pg-val">${so(T.conLai)}</b><span class="pg-unit">kim</span></div>`}</div>
+  <section class="box mt14">${on ? h`<div class="paygrid">${h`<div class="pg-cell pg-main"><span class="pg-label">Lương phát<button type="button" class="ibtn" data-a="infoTip" data-v="lp|${T.canPhat}|${T.conLai}|${T.tongThuong}" aria-label="Vì sao lệch">i</button></span><b class="pg-val">${so(T.canPhat)}</b><span class="pg-unit">kim</span></div>`}${pgI('Tổng công', tongCongBang, 'cong')}${pgI('Thu', T.thu, 'THU', 'ok', 'kim')}${pgI('Thưởng', T.tongThuong, 'RIENG', 'ok', 'kim')}${pgI('Chi', T.chi, 'CHI', 'bad', 'kim')}${h`<div class="pg-cell" data-a="luongTab" data-v="thuchi"><span class="pg-label">Còn lại<button type="button" class="ibtn" data-a="infoTip" data-v="cl|${T.thu}|${T.chi}|${T.thuongTru || 0}" aria-label="Vì sao">i</button></span><b class="pg-val">${so(T.conLai)}</b><span class="pg-unit">kim</span></div>`}</div>
   ${chi ? h`<div class="gia mt12">${x.loai.map((l, i) => l !== 'BOSS' && h`<span class="${lop(l)}">${tenL(l)}<b>${so(x.gia[i])}</b></span>`)}</div>` : h`<div class="price-row"><span class="lbl">Kim 1 công<button type="button" class="ibtn" data-a="infoTip" data-v="k1c|${T.conLai}|${tongCongBang}|${T.donGia}" aria-label="Vì sao">i</button></span><b>${so(lamTronCong(T.donGia))} kim</b></div>`}` : h`<h2 class="cp-h2">Tổng công</h2><p class="to">${so(daCo.reduce((a, r) => a + +r.goc, 0))} <small>công</small></p><p class="sub mt6">${daCo.length} người có công.</p>`}</section>
   ${x.trong.length > 0 && !x.daChot && h`<div class="alert"><p><b class="bad">Chưa có công nào:</b> ${x.trong.slice(0, 4).join(', ')}${x.trong.length > 4 && ' và ' + (x.trong.length - 4) + ' hoạt động khác'}.</p></div>`}
   ${(() => {
@@ -119,8 +120,9 @@ async function veLuongChinh() {
     <div class="list-body ${S.dsGon ? 'dong' : ''}" id="dsBody">${than}</div>`;
   })()}
   ${kl === 'bang' && sua && h`<p class="sub">Bấm vào ô để thêm hoặc gỡ công, rồi bấm Lưu ở dưới. Ô xám là chưa có công. Mọi lần sửa đều có lưu người sửa.</p>`}
+  ${on && !x.daChot && h`<button class="btn wide" type="button" data-a="raSoat">Rà soát trước khi chốt</button>`}
   <div class="ds">${ql && di('tongket', 'Bảng tổng kết và tin Zalo', 'Xem tin của từng người')}${ql && nutRieng(x)}</div>`, kl === 'bang', locLuong,
-  soNB() ? thanhNB() : (S.hdL = ql && (x.daChot ? on && h`<button class="btn main big" data-a="luongTab" data-v="phatluong">Tick người đã nhận lương</button>` : x.review.length ? h`<a class="btn red big" href="#duyet">Duyệt ${x.review.length} tên trước khi chốt</a>` : (() => { const mo = Date.now() >= gioSo(cong(x.week.start, 5), '23:00') || S.me.ten === 'Long'; return h`<button class="btn main big" data-a="chot" ${mo ? '' : new Raw('disabled aria-disabled="true"')}>${x.tinhLuong ? 'Chốt lương tuần này' : 'Chốt công tuần này'}</button>${!mo && h`<p class="sub" style="text-align:center;margin-top:8px">Mở khoá từ 23:00 thứ 7, để tránh bấm nhầm chốt sớm</p>`}`; })()))];
+  soNB() ? thanhNB() : (S.hdL = ql && (x.daChot ? on && h`<button class="btn main big" data-a="luongTab" data-v="phatluong">Tick người đã nhận lương</button>` : x.review.length ? h`<a class="btn red big" href="#duyet">Duyệt ${x.review.length} tên trước khi chốt</a>` : (() => { const mo = Date.now() >= gioSo(cong(x.week.start, 5), '23:00') || S.me.ten === 'Long'; return h`<button class="btn main big" data-a="chot" ${mo ? '' : new Raw('disabled aria-disabled="true"')}>${x.tinhLuong ? 'Chốt lương tuần này' : 'Chốt công tuần này'}</button>${!mo && h`<p class="sub" style="text-align:center">Mở khoá từ 23:00 thứ 7, để tránh bấm nhầm chốt sớm</p>`}`; })()))];
 }
 function veNguoi(stt) {
   const x = S.x, r = x.rows.find(v => v.stt === +stt), E = id => x.events.find(e => e.Event_ID === id) || { Gio: '', Ten_Hoat_Dong: id }, ql = co('TINH_LUONG'), on = ql && x.tinhLuong, sua = co('CHAM_CONG') && !x.daChot, ng = [];
@@ -148,29 +150,29 @@ async function veXoaCong() {
 async function veThuong() { return noidungThuong(); }
 async function noidungThuong() {
   const x = await taiX(); if (x.daChot) return ['Tuần ' + ngan(x.week.start) + ' đến ' + ngan(x.week.end) + '.', h`<p class="none">Tuần này đã chốt.</p>`]; if (!x.tinhLuong) return ['Tuần ' + ngan(x.week.start) + ' đến ' + ngan(x.week.end) + '.', h`<p class="none">Bang này đang tắt tính lương. Tài khoản chủ bật trong Cài đặt, Cách tính lương.</p>`];
-  S.tv = await goi('dsThanhVien', { week: x.week.sheet }); const dan = S.kieu === 'dan'; S.ma = Math.random().toString(36).slice(2, 12);
-  return ['Tuần ' + ngan(x.week.start) + ' đến ' + ngan(x.week.end) + '.', h`${seg([['', 'Chia đều'], ['dan', 'Riêng']], S.kieu || '', 'kieu', 'Cách thưởng')}
+  S.tv = await goi('dsThanhVien', { week: x.week.sheet }); const dan = S.kieu === 'dan'; S.ma = Math.random().toString(36).slice(2, 12); const tuGiai = await giaiThuong();
+  return ['Tuần ' + ngan(x.week.start) + ' đến ' + ngan(x.week.end) + '.', h`${tuGiai}${tuGiai ? h`<h2 class="nhom-dg">Thưởng khác</h2>` : ''}${seg([['', 'Chia đều'], ['dan', 'Riêng']], S.kieu || '', 'kieu', 'Cách thưởng')}
   <form id="ft" style="display:flex;flex-direction:column;gap:14px">${dan ? h`${o('tongR', 'Tổng kim thưởng (tự cộng)', '0', 'disabled class="tr-auto"')}${o('ly', 'Ghi chú', '', 'maxlength="100"')}` : h`<div class="g2">${o('kim', 'Tổng kim thưởng', '', 'inputmode="decimal" required')}${o('ly', 'Ghi chú', '', 'maxlength="100"')}</div>`}
   ${dan ? nhomQ(x, 'Lấy từ nhóm nào?') : h`${nhomChiaDeu(x)}<p class="sub" id="autoBox" hidden></p>`}
   <label class="timo">${svgTim}<input id="timTh" placeholder="Nhập tên ingame/zalo/stt" aria-label="Tìm người" autocomplete="off"><button type="button" class="xoa" data-a="xoaTimTh" aria-label="Xoá tìm kiếm">✕</button></label>
   <div class="ds" id="dsTh">${S.tv.list.filter(t => !t.roiBang && t.ingame).map(t => dan
-    ? h`<div class="row" data-n="${t.ingame}" data-z="${t.zalo || ''}" data-stt="${t.stt}"><span><strong>${t.stt}. ${t.ingame}</strong>${t.zalo && h`<span class="sub">Zalo: ${t.zalo}</span>`}</span><input type="number" class="krin" inputmode="decimal" placeholder="0"></div>`
+    ? h`<div class="row" data-n="${t.ingame}" data-z="${t.zalo || ''}" data-stt="${t.stt}"><span><strong>${t.stt}. ${t.ingame}</strong>${t.zalo && h`<span class="sub">Zalo: ${t.zalo}</span>`}</span><input class="krin" inputmode="decimal" autocomplete="off" placeholder="0" aria-label="Số kim của ${t.ingame}"></div>`
     : h`<label class="row" data-n="${t.ingame}" data-z="${t.zalo || ''}" data-stt="${t.stt}"><span><strong>${t.stt}. ${t.ingame}</strong><span class="sub">${t.zalo ? 'Zalo: ' + t.zalo + ' · ' : ''}${so(t.cong)} công</span></span><input type="checkbox" name="stt" value="${t.stt}"></label>`)}</div>
   </form>`, false, () => {
-    const f = $('#ft'), tinhRieng = () => { const vs = [...f.querySelectorAll('.krin')].map(i => Number(String(i.value).replace(',', '.')) || 0), n = vs.filter(v => v > 0).length, tong = vs.reduce((a, b) => a + b, 0); const tr = $('#tongR'); if (tr) tr.value = so(tong); $('#tt').textContent = n ? n + ' người có kim' : 'Chưa nhập kim'; $('#tk').textContent = n ? so(tong) + ' kim' : ''; },
+    const f = $('#ft'), tinhRieng = () => { const vs = [...f.querySelectorAll('.krin')].map(i => soNhap(i.value)), n = vs.filter(v => v > 0).length, tong = vs.reduce((a, b) => a + b, 0); const tr = $('#tongR'); if (tr) tr.value = so(tong); $('#tt').textContent = n ? n + ' người có kim' : 'Chưa nhập kim'; $('#tk').textContent = n ? so(tong) + ' kim' : ''; },
     apChiaDeu = () => { if (dan) return; const sel = f.querySelector('[name=quy]:checked'), box = $('#autoBox'); if (sel.value === 'CHUNG') return box.hidden = true; const bo = demThamGia(x, sel.value); f.querySelectorAll('[name=stt]').forEach(cb => { cb.checked = bo.has(+cb.value); cb.closest('.row').classList.toggle('tudong', cb.checked); }), box.hidden = false, box.textContent = 'Tự chọn ' + bo.size + ' người tham gia ' + sel.dataset.ten; },
-    t = () => { if (dan) return tinhRieng(); const n = f.querySelectorAll('[name=stt]:checked').length, k = Number(String(f.kim.value).replace(',', '.')) || 0; $('#tt').textContent = n ? n + ' người được chọn' : 'Chưa chọn ai'; $('#tk').textContent = n && k ? so(k / n) + ' kim/người' : ''; }; f.oninput = t; t();
+    t = () => { if (dan) return tinhRieng(); const n = f.querySelectorAll('[name=stt]:checked').length, k = soNhap(f.kim.value); $('#tt').textContent = n ? n + ' người được chọn' : 'Chưa chọn ai'; $('#tk').textContent = n && k ? so(k / n) + ' kim/người' : ''; }; f.oninput = t; t();
     f.querySelectorAll('[name=quy]').forEach(r => r.onchange = () => { apChiaDeu(); t(); });
     const timTh = $('#timTh'); if (timTh) timTh.oninput = () => locThuong(timTh.value);
     f.onsubmit = async e => {
       e.preventDefault(); const d = new FormData(f), bs = { week: x.week.sheet, ghiChu: d.get('ly'), quy: d.get('quy') || 'CHUNG', maLenh: S.ma };
       let q;
       if (dan) {
-        const tx = [...f.querySelectorAll('.krin')].map(i => { const v = Number(String(i.value).replace(',', '.')) || 0; return v > 0 ? i.closest('.row').dataset.stt + ': ' + v : ''; }).filter(Boolean).join('\n');
+        const tx = [...f.querySelectorAll('.krin')].map(i => { const v = soNhap(i.value); return v > 0 ? i.closest('.row').dataset.stt + ': ' + v : ''; }).filter(Boolean).join('\n');
         if (!tx) return bao('Chưa nhập kim');
         q = { ...bs, soKim: '', stts: [], text: tx };
       } else {
-        const n = f.querySelectorAll('[name=stt]:checked').length, k = Number(String(d.get('kim')).replace(',', '.')) || 0;
+        const n = f.querySelectorAll('[name=stt]:checked').length, k = soNhap(d.get('kim'));
         if (!n) return bao('Chưa chọn ai');
         q = { ...bs, soKim: String(k / n), stts: d.getAll('stt').map(Number), text: '' };
       }
@@ -265,7 +267,7 @@ async function veViec() {
 async function lam(f) { if (ban) return; ban = true; try { await f(); } catch (e) { bao(e.message); } finally { ban = false; } }
 async function chot(them) {
   const r = await goi('chotLuong', { week: S.x.week.sheet, ...them });
-  if (r.ok) { bao(r.already ? 'Tuần này đã chốt từ trước' : ART || !r.coLuong ? 'Đã chốt tuần này' : r.guiNgay ? 'Đã chốt. Phiếu lương đang được gửi.' : 'Đã chốt. Phiếu lương gửi lúc ' + r.guiLuc + '.'); chuong(); return ve(); }
+  if (r.ok) { bao(r.already ? 'Tuần này đã chốt từ trước' : ART || !r.coLuong ? 'Đã chốt tuần này' : r.guiNgay ? 'Đã chốt. Phiếu lương đang được gửi.' : r.guiLuc ? 'Đã chốt. Phiếu lương gửi lúc ' + r.guiLuc + '.' : 'Đã chốt lương tuần này'); chuong(); return ve(); }
   if (r.code === 'CHUA_CHAM_DU') { if (await hoi('Còn hoạt động chưa có công', h`<p>${r.list.join(', ')}</p><p>Nếu các hoạt động này không diễn ra thì chốt được.</p>`, 'Vẫn chốt', 'red')) return chot({ xacNhanTrong: true }); return; }
   await hoi('Chưa chốt được', h`<p class="wspl">${r.message}</p>`, '');
 }
@@ -296,7 +298,7 @@ let tm;
 
 
 let dang = 0; const bz = document.createElement('div'); bz.className = 'busy';
-const DOC = ['toi', 'nhacViec', 'xem', 'xemThang', 'dsThanhVien', 'xemTongKet', 'xemCachTinh', 'xemKhaoSat', 'dsBang', 'dsUser', 'xemKetNoi', 'xemMau', 'dsLichGui', 'xemLichTuan'], CHI_DOC = ['kiemTen', 'xemThuMau', 'doiChieu', 'thuMake', 'demCongLich'];
+const DOC = ['toi', 'nhacViec', 'xem', 'xemThang', 'dsThanhVien', 'xemTongKet', 'xemCachTinh', 'xemKhaoSat', 'dsBang', 'dsUser', 'xemKetNoi', 'xemMau', 'dsLichGui', 'xemLichTuan', 'xemDauGia'], CHI_DOC = ['raSoat', 'kiemTen', 'xemThuMau', 'doiChieu', 'thuMake', 'demCongLich'];
 const NHO = ['toi', 'nhacViec', 'xem', 'dsThanhVien'], TUOI = 20000; let dem = new Map(), hangDoc = [], doi = 0;
 const khoDem = () => { try { return localStorage.getItem('vl_key') ? localStorage : sessionStorage; } catch { return null; } };
 
