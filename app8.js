@@ -245,6 +245,7 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('change', e => { const v = e.target.dataset && e.target.dataset.gc; if (v == null || !DGC) return; if (e.target.checked) DGC.chon.add(+v); else DGC.chon.delete(+v); const y = $('#cl').scrollTop; gcVe(); $('#cl').scrollTop = y; });
 const DG_A = {
+  lai2: () => moLinkXem(),
   tcLoc: v => { S.tcLoc = v; return veGhim(); }, tcNhay: v => { S.tcLoc = v; return veGhim(true); }, plNhay: v => { S.plLoc = v; return veGhim(true); }, timMo: timMoDo,
   dgXem: v => { DG.xem = v; DG.no = false; return ve(); }, dgLoc: v => { DG.loc = v === DG.loc ? '' : v; return ve(); }, dgNo: () => { DG.xem = 'ban'; DG.no = !DG.no; return ve(); }, dgThem: () => dgForm(), dgSua: v => dgForm(dgCua(v), 'sua'), dgBan: v => dgForm(dgCua(v), 'ban'), dgXoa: dgXoaDo,
   dgNhan: async v => { const k = dgCua(v); if (!await hoi('Đã nhận ' + so(k.kim) + ' kim?', h`<p>${k.ai} trả tiền ${k.vp}. Lương không đổi, chỉ ghi nhận đã thu.</p>`, 'Đã nhận')) return; await goi('nhanKim', { id: v, nhan: true }); await dgXong('Đã nhận ' + so(k.kim) + ' kim từ ' + k.ai); },
@@ -252,3 +253,18 @@ const DG_A = {
   dgGiai: v => giaiForm(v, DG.d.giai, ve), giaiSua: v => giaiForm(v, lvDs.giai, async () => { await ve(); await lvDanhSach(); }), giaiXoa: v => giaiXoaDo(v), giaiLuu: giaiLuuDo, gcMo: gcForm, gcKieu: v => { DGC.kieu = v; gcVe(); }, gcLuu: gcLuuDo, gcGo: async v => { if (!await hoi('Gỡ lần chia này?', h`<p>Kim quay lại mục chờ chia.</p>`, 'Gỡ', 'red')) return; await goi('goChiaGiai', { week: S.x.week.sheet, lenh: v }); await dgXong('Đã gỡ, kim quay lại chờ chia'); },
   raSoat: () => raSoatMo(false), rsLai: () => raSoatMo(false), rsToi: rsToiDo, rsChot: async (v, d, b) => { b.disabled = true; await dgDong(); await chot({ xacNhanTrong: true }); }
 };
+
+/* ----- link riêng trong phiếu Zalo: #xem=<mã>.<ngày chủ nhật ddmmyy>. Chỉ xem, không lưu mã vào máy, không đụng tới tài khoản quản trị đang đăng nhập ----- */
+const linkXem = () => location.hash.match(/^#xem=(\d{1,4}_[a-z0-9]{1,24}_[a-z0-9]{1,24}_\d{3})(?:\.(\d\d)(\d\d)(\d\d))?$/i);
+const veAppChinh = () => { history.replaceState(null, '', location.pathname); location.reload(); };
+async function moLinkXem() {
+  const m = linkXem(); if (!m) return veAppChinh();
+  S.xemLink = m[0]; if (dlg.open) dlg.close();
+  const cn = d => { const t = Date.parse(d + 'T00:00Z'); return t + (7 - (new Date(t).getUTCDay() || 7)) * 864e5; };
+  const doi = m[2] ? Math.round((cn('20' + m[4] + '-' + m[3] + '-' + m[2]) - cn(homNay())) / 6048e5) || 0 : 0;
+  app.innerHTML = out(h`<div class="login"><p class="sub">Đang mở phiếu...</p></div>`);
+  let r, loi = ''; try { r = await gui({ action: 'xemMa', ma: m[1].toLowerCase(), doi }); if (!r.ok) loi = 'Link này không còn dùng được, có thể mã đã được cấp lại. Liên hệ thư ký bang.'; } catch (e) { loi = e.message; }
+  if (S.xemLink !== m[0]) return; // vừa bấm link khác
+  if (loi) { app.innerHTML = out(h`<div class="login"><div class="sheet gate"><h1>Chưa mở được</h1><p class="sub">${loi}</p><button class="btn main big" type="button" data-a="lai2">Thử lại</button><button class="btn chu" type="button" data-a="doiVaiTro">Về trang chính</button></div></div>`); return; }
+  S.ca = r; S.maRieng = m[1].toLowerCase(); S.caDoi = doi; scrollTo(0, 0); vePersonal();
+}

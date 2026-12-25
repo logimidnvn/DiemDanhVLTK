@@ -11,7 +11,7 @@ async function mauCua(guildId) {
   const m = {};
   Object.keys(logic.MAU_GOC).forEach(k => {
     const cua = rows.filter(r => r.Kind === k), mac = cua.find(r => logic.bat(r.Mac_Dinh)) || cua[0];
-    m[k] = mac ? String(mac.Noi_Dung || '') : String(cf['Mau_' + k] || '');
+    m[k] = logic.mauMoi(k, mac ? String(mac.Noi_Dung || '') : String(cf['Mau_' + k] || ''));
   });
   return m;
 }
@@ -29,8 +29,8 @@ async function dsMauTin(guildId) {
   const [rows, cf] = await Promise.all([dbio.layMauTin(guildId), dbio.cauHinh(guildId)]);
   const ra = Object.keys(logic.MAU_GOC).map(k => {
     const cua = rows.filter(r => r.Kind === k).sort((a, b) => a.Ten < b.Ten ? -1 : 1);
-    if (cua.length) return cua.map(r => ({ id: r.ID, kind: k, ten: r.Ten, noiDung: r.Noi_Dung, macDinh: logic.bat(r.Mac_Dinh), muc: logic.MUC[k] }));
-    const old = String(cf['Mau_' + k] || '');
+    if (cua.length) return cua.map(r => ({ id: r.ID, kind: k, ten: r.Ten, noiDung: logic.mauMoi(k, r.Noi_Dung), macDinh: logic.bat(r.Mac_Dinh), muc: logic.MUC[k] }));
+    const old = logic.mauMoi(k, String(cf['Mau_' + k] || ''));
     return [{ id: '', kind: k, ten: logic.TEN_TIN[k] || 'Nối Zalo', noiDung: old || logic.MAU_GOC[k], macDinh: true, muc: logic.MUC[k] }];
   }).flat();
   return { ok: true, list: ra, bang: cf.GUILD_NAME };

@@ -2,7 +2,8 @@ const { setGlobalOptions } = require("firebase-functions/v2");
 const { onRequest: onRequestGoc } = require("firebase-functions/v2/https");
 const { onSchedule } = require("firebase-functions/v2/scheduler");
 // Dat vung chay cung khu vuc voi Firestore (asia-southeast1) de giam do tre, thay vi mac dinh us-central1
-setGlobalOptions({ region: "asia-southeast1" });
+// maxInstances: chan tran de su co hay bi goi don dap khong lam tang tien; 10 may x 80 luot cung luc la du cho 2 bang
+setGlobalOptions({ region: "asia-southeast1", maxInstances: 10 });
 const { initializeApp } = require("firebase-admin/app");
 const { getFirestore } = require("firebase-admin/firestore");
 const { chamBangTay, xoaCongHD, suaCong, duyet, congTen } = require("./cham_cong");
@@ -17,6 +18,8 @@ const zalo = require("./zalo");
 const dbio = require("./db");
 const logic = require("./logic_thuan");
 const thongbao = require("./thongbao");
+const nho = require("./nho_dem");
+const lichGui = require("./lichgui");
 
 initializeApp();
 const db = getFirestore();
@@ -25,11 +28,18 @@ const db = getFirestore();
  * opts (tuy chon): { secrets: [...] } - ten cac Secret Manager secret can duoc bom vao process.env.<TEN> luc chay (vd ZALO_BOT_TOKEN, RELAY_SECRET).
  * Tao bang: firebase functions:secrets:set TEN (nhap gia tri khi duoc hoi, KHONG dua vao file/commit). */
 function onRequest(handler, opts) {
-  return onRequestGoc(opts || {}, (req, res) => {
+  const { tuLo, ...cai } = opts || {};
+  return onRequestGoc(cai, (req, res) => {
     res.set("Access-Control-Allow-Origin", "*");
     res.set("Access-Control-Allow-Methods", "GET,POST,OPTIONS");
     res.set("Access-Control-Allow-Headers", "Content-Type");
     if (req.method === "OPTIONS") { res.status(204).send(""); return; }
+    // Cac cong cu (ngoai 'api'): co the ghi du lieu nen bao bo nho dem doc lai truoc khi tra loi
+    const g = req.method === "POST" && req.body && typeof req.body === "object" && req.body.guild;
+    if (!tuLo && typeof g === "string" && g) {
+      const tra = res.json.bind(res);
+      res.json = o => nho.tang(g).catch(e => console.error("[nho_dem]", e && e.message)).then(() => tra(o));
+    }
     return handler(req, res);
   });
 }
@@ -125,7 +135,7 @@ exports.api = onRequest(async (req, res) => {
   } catch (e) {
     res.status(400).json({ ok: false, error: e.message });
   }
-}, { secrets: ["ZALO_BOT_TOKEN"] });
+}, { secrets: ["ZALO_BOT_TOKEN"], memory: "512MiB", timeoutSeconds: 300, tuLo: true });
 
 exports.hello = onRequest(async (req, res) => {
   try {
@@ -462,29 +472,19 @@ exports.zaloRelay = onRequest(async (req, res) => {
 }, { secrets: ["ZALO_BOT_TOKEN", "RELAY_SECRET"] });
 
 // Gui tin Zalo tu dong theo lich da cai (guilds/{g}/lich_gui): chay moi 15 phut, kiem tra cac lich dang bat
-// khop dung thu + khung gio hien tai (gio Viet Nam), gui 1 lan/tuan cho moi lich (danh dau Last_Sent_Week de
+// khop dung thu + khung gio hien tai (gio Viet Nam), gui 1 lan/ngay cho moi lich (danh dau Last_Sent_Day de
 // tranh gui trung neu ham chay lai trong cung khung gio). Khong chan tien trinh neu 1 bang/1 lich bi loi.
-exports.guiTinTheoLich = onSchedule({ schedule: "every 15 minutes", timeZone: "Asia/Ho_Chi_Minh", secrets: ["ZALO_BOT_TOKEN"] }, async () => {
-  const now = new Date();
-  const vn = new Date(now.getTime() + 7 * 3600 * 1000); // quy doi gio UTC -> gio VN (UTC+7), dung cac ham getUTC* ben duoi
-  const thu = vn.getUTCDay() === 0 ? 8 : vn.getUTCDay() + 1; // 2..8, cung quy uoc voi logic.thuCua
-  const hh = vn.getUTCHours(), mm = vn.getUTCMinutes();
-  const homNay = vn.toISOString().slice(0, 10);
-  const week = logic.tuanCua(homNay, "END").sheet;
-
-  const guilds = await dbio.dsBangActive();
-  for (const g of guilds) {
+exports.guiTinTheoLich = onSchedule({ schedule: "every 15 minutes", timeZone: "Asia/Ho_Chi_Minh", timeoutSeconds: 540, secrets: ["ZALO_BOT_TOKEN"] }, async () => {
+  const vn = new Date(Date.now() + 7 * 3600 * 1000); // quy doi gio UTC -> gio VN (UTC+7)
+  for (const g of await dbio.dsBangActive()) {
     try {
-      const snap = await dbio.db().collection("guilds").doc(g).collection("lich_gui")
-        .where("Active", "==", true).where("Thu", "==", thu).get();
+      const snap = await dbio.db().collection("guilds").doc(g).collection("lich_gui").where("Active", "==", true).get();
       for (const d of snap.docs) {
-        const l = d.data();
-        if (l.Last_Sent_Week === week) continue;
-        const [gh, gm] = String(l.Gio || "00:00").split(":").map(Number);
-        if (gh !== hh || Math.abs(mm - (gm || 0)) > 7) continue; // trong khoang +-7 phut quanh gio da cai
-        await d.ref.set({ Last_Sent_Week: week }, { merge: true }); // danh dau truoc de tranh goi 2 lan neu gui cham
+        const l = d.data(), t = lichGui.toiGio(l, vn);
+        if (!t) continue;
+        await d.ref.set({ Last_Sent_Day: t.ngay, Last_Sent_Week: t.week }, { merge: true }); // danh dau truoc de tranh goi 2 lan neu gui cham
         try {
-          await thongbao.guiNgay({ guild: g, kind: l.Loai, week }, "he_thong");
+          await nho.ghi([g], ["khac"], () => thongbao.guiNgay({ guild: g, kind: l.Loai, week: t.week }, "he_thong"));
         } catch (e) {
           console.error("[guiTinTheoLich] loi gui", g, l.Loai, e && e.message);
         }

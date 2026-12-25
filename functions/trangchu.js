@@ -10,13 +10,13 @@ const { hienTuan } = require('./lich_tuan');
 /** Xem du lieu 1 tuan (ca cot/rows cham cong lan so lieu luong) de ve man hinh Cham cong + Luong. q: { guild, date } */
 async function xem(guildId, date) {
   const week = logic.tuanCua(date, 'END');
-  const [lich, daChot, chamRows, chot, roster] = await Promise.all([
+  const [lich, chamRows, chot, roster] = await Promise.all([
     dbio.layLichHoatDong(guildId),
-    payroll.daKhoaTuan(guildId, week.sheet),
     dbio.layChamCongTuan(guildId, week.sheet),
     dbio.layTuanChot(guildId, week.sheet),
     dbio.layRoster(guildId)
   ]);
+  const daChot = !!(chot && chot.Status === 'LOCKED');
 
   // Lich cua dung tuan nay; khung da bo van hien neu tuan nay co nguoi cham, de cong khong bien mat khoi bang
   const coCham = new Set(chamRows.map(r => r.Event_ID)), events = lich.filter(e => hienTuan(e, week.start) || coCham.has(e.Event_ID));
@@ -61,7 +61,7 @@ async function xem(guildId, date) {
   const review = chamRows.filter(r => r.Status === 'NEED_REVIEW')
     .map(r => ({ Log_ID: r._id, Event_ID: r.Event_ID, Date: r.Date, Raw_Text: r.Raw_Text, Reason: r.Reason, Suggest_STT: r.Suggest_STT }));
 
-  const trong = daChot ? [] : await payroll.cotTrong(guildId, week.sheet);
+  const trong = daChot ? [] : await payroll.cotTrong(guildId, week.sheet, chamRows);
 
   return {
     ok: true, daChot, week, events, cot, evLoai,
@@ -93,8 +93,8 @@ async function xemThang(guildId, thang) {
   const tuan = [];
   for (const ngayCN of chuNhat) {
     const w = logic.tuanCua(ngayCN, 'END');
-    const daChot = await payroll.daKhoaTuan(guildId, w.sheet);
-    const pl = daChot ? (await dbio.layTuanChot(guildId, w.sheet)).payroll : await xemLuongTuan(guildId, w.sheet);
+    const chot = await dbio.layTuanChot(guildId, w.sheet), daChot = !!(chot && chot.Status === 'LOCKED');
+    const pl = daChot ? chot.payroll : await xemLuongTuan(guildId, w.sheet);
     const list = (pl && pl.rows) || [];
     const cong = pl ? pl.sumCong || 0 : 0, kim = pl ? (pl.tong || {}).canPhat || 0 : 0;
     tongCong += cong; tongKim += kim;

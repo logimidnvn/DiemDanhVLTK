@@ -2,12 +2,13 @@
 // Schema: guilds/{guildId}/thanh_vien/{stt}, /lich_hoat_dong/{eventId}, /cham_cong/{logId}
 'use strict';
 const { getFirestore, FieldValue } = require('firebase-admin/firestore');
+const nho = require('./nho_dem');
 
 function db() { return getFirestore(); }
 
 /** Doc toan bo roster cua 1 bang, tra ve dang giong doc(ss,'Roster_Mapping') cu */
 async function layRoster(guildId) {
-  const snap = await db().collection('guilds').doc(guildId).collection('thanh_vien').get();
+  const snap = await nho.doc(guildId, 'khac', 'thanh_vien', () => db().collection('guilds').doc(guildId).collection('thanh_vien').get());
   return snap.docs.map(d => Object.assign({ STT: Number(d.id) }, d.data()));
 }
 
@@ -15,6 +16,16 @@ async function layRoster(guildId) {
 async function layHoatDong(guildId, eventId) {
   const d = await db().collection('guilds').doc(guildId).collection('lich_hoat_dong').doc(eventId).get();
   return d.exists ? Object.assign({ Event_ID: eventId }, d.data()) : null;
+}
+
+/** Thay toan bo cong cua 1 buoi bang danh sach moi trong DUNG 1 lan ghi: mat mang giua chung thi giu nguyen cong cu, khong bao gio mat ca hai */
+async function thayChamCong(guildId, eventId, date, rows, by) {
+  const col = db().collection('guilds').doc(guildId).collection('cham_cong');
+  const snap = await col.where('Event_ID', '==', eventId).where('Date', '==', date).where('Status', 'in', ['OK', 'NEED_REVIEW']).get();
+  const batch = db().batch(), luc = new Date().toISOString();
+  snap.docs.forEach(d => batch.update(d.ref, { Status: d.data().Status === 'OK' ? 'VOID' : 'REJECTED', Reviewed_By: by, Reviewed_At: luc }));
+  rows.forEach(r => batch.set(col.doc(), r));
+  if (snap.size || rows.length) await batch.commit();
 }
 
 /** Vo hieu cac dong cham_cong cu cung Event_ID + Date, status OK/NEED_REVIEW -> VOID/REJECTED */
@@ -120,7 +131,7 @@ async function doiSttTrongCollection(guildId, ten, sttCu, sttMoi) {
 
 /** Toan bo lich hoat dong cua 1 bang (giong layRoster nhung doc lich_hoat_dong) */
 async function layLichHoatDong(guildId) {
-  const snap = await db().collection('guilds').doc(guildId).collection('lich_hoat_dong').get();
+  const snap = await nho.doc(guildId, 'khac', 'lich_hoat_dong', () => db().collection('guilds').doc(guildId).collection('lich_hoat_dong').get());
   return snap.docs.map(d => Object.assign({ Event_ID: d.id }, d.data()));
 }
 /** Dem so dong cham_cong Status=OK khop Event_ID+Date */
@@ -137,8 +148,8 @@ async function demChoDuyet(guildId, week) {
 }
 /** Toan bo dong cham_cong con hieu luc (OK + NEED_REVIEW) cua 1 tuan, kem id doc (dung cho man hinh Xem/Duyet) */
 async function layChamCongTuan(guildId, week) {
-  const snap = await db().collection('guilds').doc(guildId).collection('cham_cong')
-    .where('Week_Sheet', '==', week).where('Status', 'in', ['OK', 'NEED_REVIEW']).get();
+  const snap = await nho.doc(guildId, 'cham', 'cham_cong ' + week, () => db().collection('guilds').doc(guildId).collection('cham_cong')
+    .where('Week_Sheet', '==', week).where('Status', 'in', ['OK', 'NEED_REVIEW']).get());
   return snap.docs.map(d => Object.assign({ _id: d.id }, d.data()));
 }
 /** Doc / ghi trang thai chot cua 1 tuan: guilds/{g}/tuan_chot/{week} */
@@ -168,4 +179,4 @@ async function coChuNaoChua() {
   return !snap.empty;
 }
 
-module.exports = { db, layRoster, layHoatDong, voHieuChamCongCu, ghiChamCong, FieldValue, moiBang, dsBangActive, ghiBang, suaBang, chepCauHinhVaLich, layUser, ghiUser, layTatCaUser, cauHinh, datCauHinh, ghiThanhVien, suaThanhVien, xoaThanhVien, xoaCaCollection, doiSttTrongCollection, layLichHoatDong, demChamCongOK, demChoDuyet, layChamCongTuan, layTuanChot, ghiTuanChot, layMauTin, ghiMauTin, xoaMauTinDoc, coChuNaoChua };
+module.exports = { db, layRoster, layHoatDong, voHieuChamCongCu, thayChamCong, ghiChamCong, FieldValue, moiBang, dsBangActive, ghiBang, suaBang, chepCauHinhVaLich, layUser, ghiUser, layTatCaUser, cauHinh, datCauHinh, ghiThanhVien, suaThanhVien, xoaThanhVien, xoaCaCollection, doiSttTrongCollection, layLichHoatDong, demChamCongOK, demChoDuyet, layChamCongTuan, layTuanChot, ghiTuanChot, layMauTin, ghiMauTin, xoaMauTinDoc, coChuNaoChua };

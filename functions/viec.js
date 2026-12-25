@@ -6,6 +6,8 @@
 const logic = require('./logic_thuan');
 const dbio = require('./db');
 const auth = require('./auth');
+const nho = require('./nho_dem');
+const { layKimTuan } = require('./luong');
 const { dauTuanNay, hienTuan } = require('./lich_tuan');
 const { choChia } = require('./dau_gia');
 
@@ -18,23 +20,23 @@ const khoang = w => 'tuần ' + logic.ngayNgan(w.start) + ' đến ' + logic.nga
 async function viecCuaBang(b, cap) {
   const cham = cap.indexOf('CHAM_CONG') >= 0, luong = cap.indexOf('TINH_LUONG') >= 0, g = b.id, ds = [];
   if (!cham && !luong) return ds;
-  const col = ten => dbio.db().collection('guilds').doc(g).collection(ten), doc = async q => (await q.get()).docs.map(d => Object.assign({ _id: d.id }, d.data()));
+  const col = ten => dbio.db().collection('guilds').doc(g).collection(ten), doc = async (nhom, khoa, q) => (await nho.doc(g, nhom, khoa, () => q.get())).docs.map(d => Object.assign({ _id: d.id }, d.data()));
   const them = (gap, loai, noiDung, phu, nut, toi, o) => ds.push(Object.assign({ guild: g, bang: b.ten || g, gap, loai, noiDung, phu, nut, toi, soLuong: 1 }, o || {}));
   const nay = dauTuanNay(), W = [0, -7, -14].map(n => logic.tuanCua(logic.congNgay(nay, n), 'END')); // tuan nay, tuan truoc, tuan truoc nua
   const [lich, cfg, chot, coCham] = await Promise.all([dbio.layLichHoatDong(g), dbio.cauHinh(g), Promise.all(W.map(w => dbio.layTuanChot(g, w.sheet))),
-    col('cham_cong').where('Week_Sheet', '==', W[1].sheet).where('Status', 'in', ['OK', 'NEED_REVIEW']).limit(1).get().then(s => !s.empty)]);
+    doc('cham', 'co cham ' + W[1].sheet, col('cham_cong').where('Week_Sheet', '==', W[1].sheet).where('Status', 'in', ['OK', 'NEED_REVIEW']).limit(1)).then(l => l.length > 0)]);
   const khoa = chot.map(t => !!(t && t.Status === 'LOCKED')), ten = {}; lich.forEach(e => { ten[e.Event_ID] = e.Ten_Hoat_Dong; });
 
   if (cham) for (const i of [1, 0]) {
     if (khoa[i]) continue;
-    const w = W[i], cho = await doc(col('cham_cong').where('Week_Sheet', '==', w.sheet).where('Status', '==', 'NEED_REVIEW'));
+    const w = W[i], cho = await doc('cham', 'cho duyet ' + w.sheet, col('cham_cong').where('Week_Sheet', '==', w.sheet).where('Status', '==', 'NEED_REVIEW'));
     if (cho.length) {
       const buoi = {}; cho.forEach(r => { buoi[r.Date + '|' + r.Event_ID] = (ten[r.Event_ID] || 'Hoạt động') + ', ' + ngay(r.Date); }); const k = Object.keys(buoi).sort();
       them(true, 'DUYET_TEN', cho.length + ' tên chờ duyệt', ke(k.map(x => buoi[x]), 2), 'Duyệt', 'Duyet', { week: w.sheet, soLuong: cho.length, ngay: k[0].split('|')[0], ev: k[0].split('|')[1] });
     }
     if (i === 1 && !coCham) continue; // tuan truoc bang chua dung app
     const qua = lich.filter(e => logic.bat(e.Active) && hienTuan(e, w.start)).map(e => ({ e, d: logic.congNgay(w.start, Number(e.Thu) - 2) })).filter(x => logic.giay(x.d, x.e.Gio) + CHO_ANH <= Date.now());
-    const trong = (await Promise.all(qua.map(async x => (await col('cham_cong').where('Event_ID', '==', x.e.Event_ID).where('Date', '==', x.d).where('Status', 'in', ['OK', 'NEED_REVIEW']).limit(1).get()).empty ? x : null))).filter(Boolean)
+    const trong = (await Promise.all(qua.map(async x => (await doc('cham', 'buoi ' + x.e.Event_ID + ' ' + x.d, col('cham_cong').where('Event_ID', '==', x.e.Event_ID).where('Date', '==', x.d).where('Status', 'in', ['OK', 'NEED_REVIEW']).limit(1))).length ? null : x))).filter(Boolean)
       .sort((x, y) => (x.d + x.e.Gio < y.d + y.e.Gio ? -1 : 1));
     if (trong.length) them(true, 'CHUA_CHAM', trong.length + ' buổi chưa chấm công', ke(trong.map(x => x.e.Ten_Hoat_Dong + ' ' + x.e.Gio + ' ' + ngay(x.d)), 2), 'Chấm', 'ChamCong', { week: w.sheet, soLuong: trong.length, ngay: trong[0].d, ev: trong[0].e.Event_ID });
   }
@@ -50,20 +52,20 @@ async function viecCuaBang(b, cap) {
     });
     if (on) {
       for (const n of [1, 0]) if (!khoa[n]) {
-        const kim = (await doc(col('kim').where('Week_Sheet', '==', W[n].sheet))).filter(k => k.Active !== false);
+        const kim = (await layKimTuan(g, W[n].sheet)).filter(k => k.Active !== false);
         choChia(kim).filter(c => c.cho > 0).forEach(c => them(true, 'CHUA_CHIA', c.ten + ' còn ' + so(c.cho) + ' kim chưa chia', 'Chia trước khi chốt ' + khoang(W[n]), 'Chia', 'Luong', Object.assign({ tab: 'thuong' }, tuan(n))));
       }
-      const no = (await doc(col('kim').where('Da_Nhan', '==', false))).filter(k => k.Active !== false && k.Nguon === 'DAU_GIA'), theo = {};
+      const no = (await doc('kim', 'chua nhan', col('kim').where('Da_Nhan', '==', false))).filter(k => k.Active !== false && k.Nguon === 'DAU_GIA'), theo = {};
       no.forEach(k => { (theo[k.Week_Sheet] = theo[k.Week_Sheet] || []).push(k); });
       Object.keys(theo).sort((a, b) => logic.tuanTuTen(a, 'END').start < logic.tuanTuTen(b, 'END').start ? -1 : 1).forEach(s => {
         const L = theo[s], ai = Array.from(new Set(L.map(k => k.Nguoi_Mua || '?')));
         them(false, 'CHUA_NHAN', 'Còn ' + so(L.reduce((a, k) => a + Number(k.Tong_Goc), 0)) + ' kim đấu giá chưa nhận', ke(ai, 2) + ', ' + khoang(logic.tuanTuTen(s, 'END')), 'Xem', 'Luong', { tab: 'daugia', week: s, soLuong: L.length });
       });
-      const han = new Date(Date.now() - TON_LAU * 864e5).toISOString(), ton = (await doc(col('hang_ton').where('Active', '==', true))).filter(k => String(k.Created_At || '9') < han), gia = ton.reduce((a, k) => a + (Number(k.Gia) || 0), 0);
+      const han = new Date(Date.now() - TON_LAU * 864e5).toISOString(), ton = (await doc('kim', 'hang_ton', col('hang_ton').where('Active', '==', true))).filter(k => String(k.Created_At || '9') < han), gia = ton.reduce((a, k) => a + (Number(k.Gia) || 0), 0);
       if (ton.length) them(false, 'TON_LAU', ton.length + ' món tồn hơn 2 tuần', gia ? 'Dự kiến ' + so(gia) + ' kim' : ke(ton.map(k => k.Vat_Pham), 2), 'Xem', 'Luong', { tab: 'daugia', week: W[0].sheet, soLuong: ton.length });
     }
     for (const n of [1, 0]) {
-      const loi = (await doc(col('tin_log').where('Week_Sheet', '==', W[n].sheet).where('Ok', '==', false))).filter(x => (con[Number(x.STT)] || {}).Zalo_Chat_ID);
+      const loi = (await doc('khac', 'tin loi ' + W[n].sheet, col('tin_log').where('Week_Sheet', '==', W[n].sheet).where('Ok', '==', false))).filter(x => (con[Number(x.STT)] || {}).Zalo_Chat_ID);
       if (loi.length) them(false, 'TIN_LOI', loi.length + ' tin Zalo gửi lỗi', khoang(W[n]).replace(/^t/, 'T'), 'Gửi lại', 'Luong', Object.assign({ tab: 'luong', soLuong: loi.length }, tuan(n)));
     }
     const mem = Object.values(con), chua = mem.filter(r => !r.Zalo_Chat_ID).length;

@@ -41,14 +41,11 @@ async function xemCaNhan(q) {
   const data = (daChot && chot.payroll) ? chot.payroll : await xemLuongTuan(guildId, week.sheet);
   const row = data.rows.find(x => x.stt === stt) || null;
 
-  const [events, chamSnap] = await Promise.all([
-    dbio.db().collection('guilds').doc(guildId).collection('lich_hoat_dong').get()
-      .then(s => s.docs.map(d => Object.assign({ _id: d.id }, d.data()))),
-    dbio.db().collection('guilds').doc(guildId).collection('cham_cong').where('Week_Sheet', '==', week.sheet).get()
-  ]);
-  const chamCuaToi = chamSnap.docs.map(d => d.data()).filter(c => Number(c.STT) === stt);
+  const [lich, cham] = await Promise.all([dbio.layLichHoatDong(guildId), dbio.layChamCongTuan(guildId, week.sheet)]);
+  const events = lich.map(e => Object.assign({ _id: e.Event_ID }, e));
+  const chamCuaToi = cham.filter(c => Number(c.STT) === stt);
   // Lich cua dung tuan dang xem; khung da bo/tat giua chung ma tuan do da co nguoi cham thi van la 1 buoi da dien ra
-  const coCham = new Set(chamSnap.docs.map(d => d.data()).filter(c => c.Status === 'OK').map(c => c.Event_ID));
+  const coCham = new Set(cham.filter(c => c.Status === 'OK').map(c => c.Event_ID));
   const hoatDong = events.filter(e => chayTuan(e, week.start) || ((e.An || e.Tat_Tu) && coCham.has(e._id))).map(e => {
     const c = chamCuaToi.find(x => x.Event_ID === e._id && x.Status === 'OK');
     return { ten: e.Ten_Hoat_Dong, thu: Number(e.Thu), gio: e.Gio, co: !!c, loai: e.Loai_Cong || '' };
