@@ -199,7 +199,7 @@ function lgLoc(on, theoBuoi, cv, z, demCv, demZ, tong) {
   ${!theoBuoi && h`<div class="ch-dg" role="group" aria-label="Lọc danh sách">${n('all', 'all', 'Tất cả', tong, tat)}${n('cv', 'co', 'Đã chấm', demCv('co'), cv === 'co')}${n('cv', 'khong', 'Chưa công', demCv('khong'), cv === 'khong')}${n('z', 'co', 'Đã nối Zalo', demZ('co'), z === 'co')}${n('z', 'chua', 'Chưa nối Zalo', demZ('chua'), z === 'chua')}</div>`}</div>
   <p class="sub" id="demL" role="status" hidden></p></div>`;
 }
-function lgSau() { locLuong(); if (S.moRaSoat) { S.moRaSoat = 0; if (co('TINH_LUONG') && !S.x.daChot) raSoatMo(true).catch(e => bao(e.message)); } }
+function lgSau() { locLuong(); cbTai(); if (S.moRaSoat) { S.moRaSoat = 0; if (co('TINH_LUONG') && !S.x.daChot) raSoatMo(true).catch(e => bao(e.message)); } }
 function timMoDo() { const g = $('.hang-l'); S.timMo = !g.classList.contains('mo'); g.classList.toggle('mo', S.timMo); if (S.timMo) return $('#timL').focus({ preventScroll: true }); S.timL = ''; $('#timL').value = ''; locLuong(); }
 
 /* ----- chấm công: số người, số công (công = tổng hệ số người có mặt) ----- */
@@ -227,16 +227,6 @@ async function viecMo(v) {
   if (w.tab) S.luongTab = w.tab; den({ Duyet: 'cham', ChamCong: 'cham', Luong: 'luong', ThanhVien: 'tv' }[w.toi] || 'cham');
 }
 
-/* ----- rà soát trước khi chốt ----- */
-const RS_MUC = { chan: 'Phải xong', do: 'Cần xử lý', vang: 'Nên xem lại', xanh: 'Bình thường' };
-async function raSoatMo(chot) {
-  const r = await goi('raSoat', { week: S.x.week.sheet }), T = r.tong, can = r.ds.filter(x => x.muc === 'chan' || x.muc === 'do').length, chan = r.ds.some(x => x.muc === 'chan'), xem = r.ds.filter(x => x.muc === 'vang').length; dlg.classList.remove('giua');
-  tam(chot ? 'Chốt ' + (r.on ? 'lương' : 'công') + ' tuần này' : 'Rà soát lương', can ? can + ' việc cần xử lý' + (xem ? ', ' + xem + ' việc nên xem lại' : '') : xem ? xem + ' việc nên xem lại' : 'Số liệu khớp, không có gì bất thường', h`${T ? h`<div class="rs-so"><div><span>Thu</span><b class="ok">${l2(T.thu)}</b></div><div><span>Chi</span><b class="bad">${l2(T.chi)}</b></div><div><span>Còn lại</span><b>${l2(T.conLai)}</b></div><div><span>Thưởng</span><b class="ok">${l2(T.thuong)}</b></div><div><span>Nên phát</span><b>${l2(T.nenPhat)}</b></div><div class="${Math.abs(T.lech) > T.nguoi * .5 + 1 ? 'do' : ''}"><span>Lương phát</span><b>${l2(T.canPhat)}</b></div></div>` : ''}
-  ${r.ds.map(x => h`<div class="rs ${x.muc}"><span class="rs-m">${RS_MUC[x.muc]}</span><strong>${x.tieu}</strong><p>${x.noi}</p><p class="rs-h">${x.muc === 'xanh' ? '' : 'Cách xử lý: '}${x.huong}</p>${x.nut ? h`<button type="button" class="btn sm nhat" data-a="rsToi" data-v="${x.toi}">${x.nut}</button>` : ''}</div>`)}
-  <div class="luu"><button class="btn" type="button" data-a="dong">${chot ? 'Để sau' : 'Đóng'}</button><button class="btn ${chot ? can ? 'red' : 'main' : 'main'}" type="button" data-a="${chot ? 'rsChot' : 'rsLai'}" ${chot && chan ? new Raw('disabled') : ''}>${!chot ? 'Kiểm tra lại' : chan ? 'Chưa chốt được' : can ? 'Vẫn chốt' : r.on ? 'Chốt lương' : 'Chốt công'}</button></div>${chot ? h`<p class="sub">Sau khi chốt không sửa được công, thu chi, thưởng và lương của tuần này nữa.</p>` : ''}`); dlg.scrollTop = 0;
-}
-async function rsToiDo(v) { await dgDong(); if (['thuchi', 'daugia', 'thuong', 'luong'].includes(v)) { S.luongTab = v; if (S.t === 'luong') { scrollTo(0, 0); return ve(); } return den('luong'); } den(v); }
-
 document.addEventListener('input', e => {
   const t = e.target;
   if (t.id === 'tcKim' || t.id === 'tcLy') tcVe(); else if (t.id === 'gn') { const L = t.value.split('\n').filter(x => x.trim()); DGF.ds = L.length > 1 ? L.map(dgDoc) : null; if (L.length === 1) { const r = dgDoc(L[0]); DGF.knb = !!r.knb; DGF.stt = r.stt; dlg.querySelectorAll('[name=n]').forEach(i => { i.checked = i.value === (r.n || DG.loc); }); $('#dvp').value = r.knb ? '' : r.vp; $('#dsl').value = r.sl; $('#dai').value = r.ai; $('#dkim').value = r.kim ? so(r.kim) : ''; } dgVe(); }
@@ -250,8 +240,7 @@ const DG_A = {
   dgXem: v => { DG.xem = v; DG.no = false; return ve(); }, dgLoc: v => { DG.loc = v === DG.loc ? '' : v; return ve(); }, dgNo: () => { DG.xem = 'ban'; DG.no = !DG.no; return ve(); }, dgThem: () => dgForm(), dgSua: v => dgForm(dgCua(v), 'sua'), dgBan: v => dgForm(dgCua(v), 'ban'), dgXoa: dgXoaDo,
   dgNhan: async v => { const k = dgCua(v); if (!await hoi('Đã nhận ' + so(k.kim) + ' kim?', h`<p>${k.ai} trả tiền ${k.vp}. Lương không đổi, chỉ ghi nhận đã thu.</p>`, 'Đã nhận')) return; await goi('nhanKim', { id: v, nhan: true }); await dgXong('Đã nhận ' + so(k.kim) + ' kim từ ' + k.ai); },
   dgKieu: v => { DGF.knb = !!v; dgVe(); }, dgDung: v => { $('#dkim').value = so(+v); dgVe(); }, dgLuu: dgLuuDo, dgMoNguoi, dgDongNguoi: () => $('#ngd').close(), dgChon: (v, d) => { $('#dai').value = v; DGF.stt = +d.s || 0; $('#ngd').close(); dgVe(); },
-  dgGiai: v => giaiForm(v, DG.d.giai, ve), giaiSua: v => giaiForm(v, lvDs.giai, async () => { await ve(); await lvDanhSach(); }), giaiXoa: v => giaiXoaDo(v), giaiLuu: giaiLuuDo, gcMo: gcForm, gcKieu: v => { DGC.kieu = v; gcVe(); }, gcLuu: gcLuuDo, gcGo: async v => { if (!await hoi('Gỡ lần chia này?', h`<p>Kim quay lại mục chờ chia.</p>`, 'Gỡ', 'red')) return; await goi('goChiaGiai', { week: S.x.week.sheet, lenh: v }); await dgXong('Đã gỡ, kim quay lại chờ chia'); },
-  raSoat: () => raSoatMo(false), rsLai: () => raSoatMo(false), rsToi: rsToiDo, rsChot: async (v, d, b) => { b.disabled = true; await dgDong(); await chot({ xacNhanTrong: true }); }
+  dgGiai: v => giaiForm(v, DG.d.giai, ve), giaiSua: v => giaiForm(v, lvDs.giai, async () => { await ve(); await lvDanhSach(); }), giaiXoa: v => giaiXoaDo(v), giaiLuu: giaiLuuDo, gcMo: gcForm, gcKieu: v => { DGC.kieu = v; gcVe(); }, gcLuu: gcLuuDo, gcGo: async v => { if (!await hoi('Gỡ lần chia này?', h`<p>Kim quay lại mục chờ chia.</p>`, 'Gỡ', 'red')) return; await goi('goChiaGiai', { week: S.x.week.sheet, lenh: v }); await dgXong('Đã gỡ, kim quay lại chờ chia'); }
 };
 
 /* ----- link riêng trong phiếu Zalo: #xem=<mã>.<ngày chủ nhật ddmmyy>. Chỉ xem, không lưu mã vào máy, không đụng tới tài khoản quản trị đang đăng nhập ----- */
