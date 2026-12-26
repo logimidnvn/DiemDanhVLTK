@@ -8,6 +8,7 @@ const logic = require('./logic_thuan');
 const dbio = require('./db');
 const payroll = require('./payroll');
 const nho = require('./nho_dem');
+const { ghiTuan } = require('./khoa_tuan');
 const { dauTuanNay } = require('./lich_tuan');
 const { MA_LOAI_MAC_DINH, layKimTuan } = require('./luong');
 
@@ -21,9 +22,10 @@ const hangTon = async g => (await nho.doc(g, 'kim', 'hang_ton', () => col(g, 'ha
 const chay = k => k.Active !== false;
 const tron = v => logic.tron(v, 2);
 const chu = (v, n) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n);
+const KHOA = 'Tuần đã chốt lương, không sửa được đấu giá';
 async function choMo(g, week) {
   if (!/^\d{6}_/.test(String(week || ''))) throw new Error('Thiếu tuần');
-  if (await payroll.daKhoaTuan(g, week)) throw new Error('Tuần đã chốt lương, không sửa được đấu giá');
+  if (await payroll.daKhoaTuan(g, week)) throw new Error(KHOA);
 }
 
 /** Quy nhan phan bang cua danh giai: nhom PLD; bang khong co ma PLD thi lay nhom ten PLD, roi nhom nhan thuong cong, roi nhom dau */
@@ -45,6 +47,14 @@ function choChia(kimTuan) {
     if (la) r.tong += Number(k.Tong_Goc) - Number(k.So_Kim); else r.da += Number(k.So_Kim);
   });
   return Object.keys(o).map(m => Object.assign(o[m], { tong: tron(o[m].tong), da: tron(o[m].da), cho: tron(o[m].tong - o[m].da) })).filter(r => r.tong || r.da);
+}
+
+/** Kim de phat luong: can phat, dang co trong tay, nguoi mua chua tra, phan bang phai bu. kim: moi khoan cua tuan */
+function tienPhat(kim, canPhat) {
+  const on = kim.filter(chay), tong = (ds, f) => ds.reduce((a, k) => a + (Number(k[f]) || 0), 0), thu = on.filter(k => k.Loai === 'THU'), dg = thu.filter(k => k.Nguon === 'DAU_GIA'), no = dg.filter(k => k.Da_Nhan === false);
+  const cho = tron(tong(no, 'Tong_Goc')), giu = choChia(on).reduce((a, c) => a + Math.max(0, c.cho), 0);
+  const co = Math.max(0, tron(tong(thu.filter(k => k.Nguon !== 'DAU_GIA'), 'So_Kim') + tong(dg, 'Tong_Goc') - tong(on.filter(k => k.Loai === 'CHI'), 'So_Kim') - giu - cho));
+  return { can: tron(canPhat), co, cho, bu: Math.max(0, tron(canPhat - co - cho)), no: no.map(k => ({ id: k._id || k.Kim_ID, ai: k.Nguoi_Mua || '?', vp: k.Vat_Pham, kim: Number(k.Tong_Goc) })).sort((a, b) => b.kim - a.kim) };
 }
 
 /** q: { guild, week } */
@@ -86,15 +96,15 @@ const banTonKho = (m, by, them) => Object.assign({ Nguon_Ma: m.n, Nguon_Ten: m.t
  * q: { guild, week, maLenh, ds: [{ id?, n, vp, sl, ai, stt, kim, nhan, knb }] } */
 async function luuDauGia(q, by) {
   const ds = Array.isArray(q.ds) ? q.ds : []; if (!ds.length || ds.length > 100) throw new Error(ds.length ? 'Tối đa 100 dòng mỗi lần' : 'Chưa có món nào');
-  const ng = await nguon(q.guild), mon = ds.map((v, i) => kiemMon(v, ds.length > 1 ? i : -1, ng)), cKim = col(q.guild, 'kim'), cTon = col(q.guild, 'hang_ton'), batch = dbio.db().batch();
-  if (mon.some(m => m.ai || m.knb)) await choMo(q.guild, q.week);
+  const ng = await nguon(q.guild), mon = ds.map((v, i) => kiemMon(v, ds.length > 1 ? i : -1, ng)), cKim = col(q.guild, 'kim'), cTon = col(q.guild, 'hang_ton'), ghi = [], batch = { set: (...a) => ghi.push(a) }, tuan = [];
+  if (mon.some(m => m.ai || m.knb)) { await choMo(q.guild, q.week); tuan.push(q.week); }
   const lenh = chu(q.maLenh, 40);
   if (lenh) for (const c of [cKim, cTon]) if (!(await c.where('Ma_Lenh', '==', lenh).limit(1).get()).empty) return { ok: true, daCo: true }; // bam 2 lan / gui lai do mat mang
   let ton = 0;
   if (ds.length === 1 && ds[0].id) {
     const id = String(ds[0].id), a = await cKim.doc(id).get(), b = a.exists ? null : await cTon.doc(id).get(), cu = a.exists ? a.data() : b && b.exists ? b.data() : null, m = mon[0];
     if (!cu || !chay(cu) || (a.exists && cu.Nguon !== 'DAU_GIA')) throw new Error('Món này vừa được người khác sửa hoặc xoá');
-    if (a.exists) { await choMo(q.guild, cu.Week_Sheet); if (cu.Nguon_Ma === m.n && cu.Ty_Le != null) m.tl = Number(cu.Ty_Le); } // giu ty le luc nhap
+    if (a.exists) { await choMo(q.guild, cu.Week_Sheet); tuan.push(cu.Week_Sheet); if (cu.Nguon_Ma === m.n && cu.Ty_Le != null) m.tl = Number(cu.Ty_Le); } // giu ty le luc nhap
     const ban = m.ai || m.knb, goc = { Created_At: cu.Created_At }; if (!ban) ton = 1;
     if (a.exists && ban) batch.set(cKim.doc(id), banKim(m, cu.Week_Sheet, by, goc), { merge: true });
     else if (!a.exists && !ban) batch.set(cTon.doc(id), banTonKho(m, by, goc), { merge: true });
@@ -104,15 +114,18 @@ async function luuDauGia(q, by) {
     const them = { Ma_Lenh: lenh, Created_At: new Date(Date.now() - i).toISOString() }; // dong tren cung hien truoc
     if (m.ai || m.knb) batch.set(cKim.doc(), banKim(m, q.week, by, them)); else { ton++; batch.set(cTon.doc(), banTonKho(m, by, them)); }
   });
-  await batch.commit();
-  return { ok: true, so: mon.length, ton };
+  return ghiTuan(q.guild, tuan, KHOA, async t => {
+    if (lenh) for (const c of [cKim, cTon]) if (!(await t.get(c.where('Ma_Lenh', '==', lenh).limit(1))).empty) return { ok: true, daCo: true }; // 2 lan bam cham nhau
+    ghi.forEach(a => t.set(...a));
+    return { ok: true, so: mon.length, ton };
+  });
 }
 
 /** Ban hang ton, duoc ban 1 phan. q: { guild, week, id, sl, kim, ai, stt, nhan } */
 async function banTon(q, by) {
   await choMo(q.guild, q.week);
   const ref = col(q.guild, 'hang_ton').doc(String(q.id)), ng = await nguon(q.guild), moiRef = col(q.guild, 'kim').doc();
-  return dbio.db().runTransaction(async t => {
+  return ghiTuan(q.guild, q.week, KHOA, async t => {
     const s = await t.get(ref), cu = s.exists ? s.data() : null; if (!cu || !chay(cu)) throw new Error('Món này không còn trong hàng tồn');
     const m = kiemMon({ n: cu.Nguon_Ma, vp: cu.Vat_Pham, sl: q.sl, ai: q.ai, stt: q.stt, kim: q.kim, nhan: q.nhan }, -1, Object.assign({}, ng, { loai: ng.loai.concat({ ma: cu.Nguon_Ma, ten: cu.Nguon_Ten }) }));
     if (!m.ai) throw new Error('Chọn người mua');
@@ -134,7 +147,7 @@ async function nhanKim(q) {
 /** Bo 1 mon (chi danh dau, khong xoa dong). q: { guild, id } */
 async function xoaDauGia(q) {
   const a = col(q.guild, 'kim').doc(String(q.id)), s = await a.get();
-  if (s.exists) { if (s.data().Nguon !== 'DAU_GIA') throw new Error('Không phải khoản đấu giá'); await choMo(q.guild, s.data().Week_Sheet); await a.set({ Active: false }, { merge: true }); return { ok: true }; }
+  if (s.exists) { if (s.data().Nguon !== 'DAU_GIA') throw new Error('Không phải khoản đấu giá'); await ghiTuan(q.guild, s.data().Week_Sheet, KHOA, async t => t.set(a, { Active: false }, { merge: true })); return { ok: true }; }
   const b = col(q.guild, 'hang_ton').doc(String(q.id)); if (!(await b.get()).exists) throw new Error('Không tìm thấy món này');
   await b.set({ Active: false }, { merge: true });
   return { ok: true };
@@ -174,18 +187,22 @@ async function chiaGiai(q, by) {
   const tong = tron(ds.reduce((a, x) => a + x.kim, 0)); if (tong > c.cho + 0.001) throw new Error('Vượt số kim chờ chia (' + c.cho + ')');
   // Chia deu bi le 0,01: phan le don vao nguoi dau de tong dung bang so cho chia
   const le = tron(c.cho - tong); if (le > 0 && le <= ds.length * 0.01 + 1e-9) ds[0].kim = tron(ds[0].kim + le);
-  const quy = (kim.find(k => k.Nguon === 'DAU_GIA' && k.Nguon_Ma === q.ma) || {}).Quy || 'CHUNG', luc = new Date().toISOString(), batch = dbio.db().batch(), cc = col(q.guild, 'kim');
-  ds.forEach(x => batch.set(cc.doc(), { Week_Sheet: q.week, Loai: 'RIENG', Quy: quy, STT: x.stt, So_Kim: x.kim, Nguon: 'GIAI', Nguon_Ma: q.ma, Nguon_Ten: c.ten, Ghi_Chu: c.ten, Ma_Lenh: lenh, Active: true, By: by || '', Created_At: luc }));
-  await batch.commit();
-  return { ok: true, so: ds.length };
+  const quy = (kim.find(k => k.Nguon === 'DAU_GIA' && k.Nguon_Ma === q.ma) || {}).Quy || 'CHUNG', luc = new Date().toISOString(), cc = col(q.guild, 'kim');
+  return ghiTuan(q.guild, q.week, KHOA, async t => {
+    const nay = (await t.get(cc.where('Week_Sheet', '==', q.week))).docs.map(d => d.data()).filter(chay); // doc lai trong giao dich: 2 nguoi chia cung luc khong chia lo
+    if (nay.some(k => k.Ma_Lenh === lenh)) return { ok: true, daCo: true };
+    if (tron(ds.reduce((a, x) => a + x.kim, 0)) > ((choChia(nay).find(x => x.ma === q.ma) || {}).cho || 0) + 0.001) throw new Error('Vừa có người chia giải này, mở lại để xem');
+    ds.forEach(x => t.set(cc.doc(), { Week_Sheet: q.week, Loai: 'RIENG', Quy: quy, STT: x.stt, So_Kim: x.kim, Nguon: 'GIAI', Nguon_Ma: q.ma, Nguon_Ten: c.ten, Ghi_Chu: c.ten, Ma_Lenh: lenh, Active: true, By: by || '', Created_At: luc }));
+    return { ok: true, so: ds.length };
+  });
 }
 /** Go 1 lan chia, kim quay lai cho chia. q: { guild, week, lenh } */
 async function goChiaGiai(q) {
   await choMo(q.guild, q.week);
   const s = await col(q.guild, 'kim').where('Ma_Lenh', '==', String(q.lenh)).get(), ds = s.docs.filter(d => d.data().Nguon === 'GIAI' && d.data().Week_Sheet === q.week);
   if (!ds.length) throw new Error('Không tìm thấy lần chia này');
-  const batch = dbio.db().batch(); ds.forEach(d => batch.set(d.ref, { Active: false }, { merge: true })); await batch.commit();
+  await ghiTuan(q.guild, q.week, KHOA, async t => ds.forEach(d => t.set(d.ref, { Active: false }, { merge: true })));
   return { ok: true };
 }
 
-module.exports = { xemDauGia, luuDauGia, banTon, nhanKim, xoaDauGia, luuGiai, xoaGiai, chiaGiai, goChiaGiai, choChia };
+module.exports = { xemDauGia, luuDauGia, banTon, nhanKim, xoaDauGia, luuGiai, xoaGiai, chiaGiai, goChiaGiai, choChia, tienPhat };
