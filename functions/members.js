@@ -260,4 +260,12 @@ async function capMa(q) {
   return { ok: true, stt: out[0].stt, ma: out[0].code };
 }
 
-module.exports = { sinhMa, dsThanhVien, themTV, napDanhSach, xoaDanhSach, suaTV, dsVaiTro, themVaiTro, suaVaiTro, xoaVaiTro, capMa };
+/** Go lien ket Zalo cua 1 nguoi (khi co nguoi nhan nham ma). Giu nguyen ma, cong va luong. */
+async function goNoi(q) {
+  const stt = Number(q.stt), r = (await dbio.layRoster(q.guild)).find(x => x.STT === stt);
+  if (!r) throw new Error('Không tìm thấy STT ' + q.stt);
+  await dbio.suaThanhVien(q.guild, stt, { Zalo_User_ID: '', Zalo_Chat_ID: '', Activated_At: '' });
+  return { ok: true, stt };
+}
+
+module.exports = { goNoi, sinhMa, dsThanhVien, themTV, napDanhSach, xoaDanhSach, suaTV, dsVaiTro, themVaiTro, suaVaiTro, xoaVaiTro, capMa };
