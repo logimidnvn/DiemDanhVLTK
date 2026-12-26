@@ -27,7 +27,7 @@ async function veBangCT() {
   const dan = (t, a, b, v, xau) => h`<a class="row" href="#${t}"><span><strong>${a}</strong><span class="sub">${b}</span></span>${v && h`<em class="cdv ${xau ? 'bad' : ''}">${v}</em>`}${ic('phai', 22, 2.2)}</a>`;
   return [x.soNguoi + ' người', h`${muc('Chấm công', ql && dan('lich', 'Lịch hoạt động', x.hoatDong.join(', ') || 'Chưa có hoạt động'), ad && chon('thuTu'))}
   ${muc('Lương', ql && chon('cach'), chu() && dan('tinh', 'Cách tính lương', 'Hệ số, thưởng riêng, mốc thưởng', x.coLuong ? 'Đang bật' : 'Đang tắt'), ql && chon('nguoiXem'), ad && dan('canhbao', 'Cảnh báo chốt lương', 'Giờ nhắc, người nhận tin Zalo'))}
-  ${muc('Thành viên mới', co('CHAM_CONG') && dan('formmoi', 'Form người mới', 'Link gửi người chơi, duyệt, nội dung form', x.cho ? x.cho + ' chờ duyệt' : x.formMo ? 'Đang nhận' : 'Đang tắt', x.cho))}
+  ${muc('Thành viên', co('CHAM_CONG') && dan('formmoi', 'Form người mới', 'Link gửi người chơi, duyệt, nội dung form', x.cho ? x.cho + ' chờ duyệt' : x.formMo ? 'Đang nhận' : 'Đang tắt', x.cho), ad && dan('itdicd', 'Cảnh báo ít hoạt động', 'Ngưỡng nhắc và đề xuất cho rời', x.itDi ? 'Đang bật' : 'Đang tắt'))}
   ${muc('Bang này', chu() && h`<button type="button" class="row cdr" data-a="suaBang" data-v="${S.g}"><span><strong>Tên bang, ẩn bang</strong></span>${ic('phai', 22, 2.2)}</button>`, chu() && h`<button type="button" class="row cdr" data-a="xoaBangHang" data-v="${S.g}" data-ten="${tenBang()}"><span><strong class="bad">Xoá bang</strong></span></button>`)}`];
 }
 async function cdChonDo(k) {
@@ -38,7 +38,7 @@ async function cdChonDo(k) {
 /* ----- Form người mới: trang của bang ----- */
 const fmLinkBang = () => location.href.split(/[?#]/)[0] + '#moi=' + S.g, fmCho = () => S.viec.filter(v => v.guild === S.g && v.loai === 'DON_MOI').reduce((a, v) => a + v.soLuong, 0);
 const fmLoiMoi = () => 'FORM NGƯỜI MỚI\nBANG ' + tenBangMoi().toUpperCase() + '\n\nAnh em mới vào bang bấm link, điền thông tin, app tự cấp STT:\n' + fmLinkBang() + '\n\nMỗi người chỉ điền 1 lần. Ai đã có trong danh sách thì không cần điền.';
-const fmTheTV = () => { if (!co('CHAM_CONG')) return ''; const n = fmCho(); return h`<section class="box fmt"><div><h2>Form người mới</h2><p class="sub">Gửi link cho người mới tự điền</p></div><div class="g2"><button type="button" class="btn sm nhat" data-a="chep" data-v="${fmLinkBang()}">${ic('chep', 17, 2)}Chép link</button><a class="btn sm ${n ? 'main' : ''}" href="#duyetmoi">Duyệt${n ? ' (' + n + ')' : ' người mới'}</a></div></section>`; };
+const fmTheTV = () => { if (!co('CHAM_CONG')) return ''; const n = fmCho(); return h`<section class="box fmt"><div><h2>Form người mới</h2><p class="sub">Gửi link cho người mới tự điền</p></div><div class="g2"><button type="button" class="btn sm nhat" data-a="chep" data-v="${fmLinkBang()}">${ic('chep', 17, 2)}Chép link</button><a class="btn sm ${n ? 'main' : ''}" href="#duyetmoi">Duyệt${n ? ' (' + n + ')' : ' người mới'}</a></div></section><div class="ds">${di('itdi', 'Ít hoạt động', idSo() ? h`<b class="bad">${idSo()} người cần xem</b>` : 'Ai vắng nhiều tuần liền')}</div>`; };
 async function veFormMoi() {
   const f = await goi('xemForm', {}), d = await goi('xemDonMoi', {}), n = d.list.length, bb = f.cau.filter(c => c.bat).length;
   return [tenBang(), h`<div class="ds"><div class="row"><span><strong>Nhận người mới</strong><span class="sub">${f.mo ? 'Đang nhận' : 'Đang tắt, người chơi không điền được'}, còn ${d.soTrong} số trống</span></span>${co('ADMIN_BANG') && sw('fmMo', f.mo, 'Nhận người mới')}</div></div>
@@ -104,6 +104,31 @@ document.addEventListener('pointerdown', e => { const t = e.target.closest && e.
 document.addEventListener('pointermove', e => { if (!fmKeo) return; const { d } = fmKeo, y = e.clientY, tr = d.previousElementSibling, sa = d.nextElementSibling, giua = x => { const r = x.getBoundingClientRect(); return r.top + r.height / 2; }; if (tr && y < giua(tr)) fmDoiCho(d, false); else if (sa && y > giua(sa)) fmDoiCho(d, true); });
 ['pointerup', 'pointercancel'].forEach(n => document.addEventListener(n, () => { if (!fmKeo) return; const { d, L } = fmKeo; fmKeo = null; d.classList.remove('keo'); fmKeoXong(L); }));
 document.addEventListener('keydown', e => { const t = e.target.closest && e.target.closest('[data-tay]'); if (!t || !['ArrowUp', 'ArrowDown'].includes(e.key)) return; e.preventDefault(); const d = t.closest('[data-i]'); if (fmDoiCho(d, e.key === 'ArrowDown')) { t.focus(); fmKeoXong(d.parentNode); } });
+
+/* ----- thành viên ít hoạt động ----- */
+const idSo = () => S.viec.filter(v => v.guild === S.g && v.loai === 'IT_DI').reduce((a, v) => a + v.soLuong, 0);
+async function veItDi() {
+  const r = S.itd = await goi('xemItDi', {}), c = r.cai, cd = co('ADMIN_BANG') && h`<a class="btn wide" href="#itdicd">Đặt ngưỡng cảnh báo</a>`;
+  if (!c.bat) return [tenBang(), h`<p class="none">Cảnh báo đang tắt ở bang này.</p>${cd}`];
+  if (r.soTuan < c.nhac) return [tenBang(), h`<div class="box"><p>Cần ít nhất ${c.nhac} tuần đã chốt mới báo được. Bang đang có ${r.soTuan} tuần.</p><p class="sub mt6">Mỗi tuần chốt xong app tự tính, bạn không phải làm gì thêm.</p></div>${cd}`];
+  const lau = r.list.filter(x => x.n >= c.roi), moi = r.list.filter(x => x.n < c.roi);
+  const the = x => h`<button type="button" class="card idt" data-a="idMo" data-v="${x.stt}"><span class="idd"><span><strong>${x.stt}. ${x.ingame}</strong><span class="sub">${x.zalo}${x.nhacLuc && h`${x.zalo && ', '}đã nhắc ${fmLuc(x.nhacLuc)}`}</span></span><em class="cdv">Xử lý</em></span><span class="idw">${x.tuan.map(t => t.nghi ? h`<i class="n">Nghỉ<small>${ngan(t.d)}</small></i>` : h`<i class="${t.it ? 'x' : 'd'}">${t.co}/${t.buoi}<small>${ngan(t.d)}</small></i>`)}</span></button>`;
+  const nhom = (L, ten, phu, bad, nut) => L.length > 0 && h`<section class="idn"><div class="idh"><h2 class="${bad ? 'bad' : ''}">${ten} (${L.length})</h2><span class="sub">${phu}</span></div>${L.map(the)}${nut}</section>`;
+  return ['Đi dưới ' + c.nguong + '% số buổi. Số trong ô: buổi đã đi / tổng buổi, ngày là đầu tuần.', h`${nhom(lau, 'Từ ' + c.roi + ' tuần liền', 'Cân nhắc cho rời', 1)}${nhom(moi, (c.roi - 1 > c.nhac ? c.nhac + ' đến ' + (c.roi - 1) : c.nhac) + ' tuần liền', 'Nên nhắc trước', 0, h`<button type="button" class="btn main big" data-a="idNhacNhom">Nhắc cả nhóm này qua Bot</button>`)}${!r.list.length && h`<p class="none">Không có ai vắng nhiều tuần liền.</p>`}${cd}`];
+}
+const idCua = v => S.itd.list.find(x => x.stt === +v);
+function idMoDo(v) {
+  const x = idCua(v), nut = (a, t, s, c) => h`<button type="button" class="row cdr" data-a="${a}" data-v="${v}"><span><strong class="${c || ''}">${t}</strong><span class="sub">${s}</span></span>${ic('phai', 20, 2.2)}</button>`; dlg.classList.remove('giua');
+  tam(x.stt + '. ' + x.ingame, x.n + ' tuần liền đi ' + x.dem[0] + '/' + x.dem[1] + ' buổi.' + (x.cuoi ? ' Lần cuối: ' + x.cuoi.ten + ' ' + ngan(x.cuoi.ngay) + '.' : ''), h`<div class="ds">${x.noi ? nut('idNhac', 'Nhắc qua Bot', x.nhacLuc ? 'Đã nhắc ' + fmLuc(x.nhacLuc) : 'Đã nối Zalo, Bot nhắn riêng') : nut('idChep', 'Chép lời nhắc', 'Chưa nối Zalo, bạn dán vào tin nhắn riêng')}${nut('idNghi', 'Có xin nghỉ', 'Không cảnh báo tới ngày bạn chọn')}${co('ADMIN_BANG') && nut('idRoi', 'Cho rời bang', 'Công và lương cũ vẫn giữ', 'bad')}</div>`);
+}
+async function idGui(stts) {
+  const r = await goi('nhacItDi', { stts }); bao(r.gui ? 'Bot đã nhắc ' + r.gui + ' người' + (r.chuaNoi ? ', ' + r.chuaNoi + ' người chưa nối Zalo' : '') + (r.loi ? ', ' + r.loi + ' tin lỗi' : '') : r.vuaNhac ? 'Vừa nhắc trong 24 giờ, để mai nhắc lại nhé' : 'Chưa gửi được tin nào'); await ve(); chuong();
+}
+async function veItDiCD() {
+  const c = (await goi('xemItDi', {})).cai, o3 = (k, t, ds, dv) => h`<div class="row cdm"><strong>${t}</strong>${seg(ds.map(n => [String(n), n + dv]), String(c[k]), 'idDat_' + k, t)}</div>`;
+  return [tenBang(), h`<div class="ds"><div class="row"><span><strong>Bật cảnh báo</strong><span class="sub">Hiện ở nút chuông sau khi chốt tuần</span></span>${sw('idBat', c.bat, 'Bật cảnh báo')}</div>${c.bat && h`${o3('nguong', 'Tính là ít khi đi dưới', [20, 30, 50], '%')}${o3('nhac', 'Nhắc từ', [1, 2, 3], ' tuần')}${o3('roi', 'Đề xuất cho rời từ', [3, 4, 5], ' tuần')}`}</div><p class="sub">Chỉ tính tuần đã chốt. Không tính người vào bang chưa đủ 2 tuần, người đang xin nghỉ và tuần bang không chấm công. App chỉ đề xuất, không tự cho ai rời.</p>`];
+}
+const idLuu = async p => { await goi('luuItDi', p); bao('Đã lưu'); await ve(); chuong(); };
 
 /* ----- hướng dẫn kích hoạt Bot, dùng chung cho phiếu lương và form người mới ----- */
 function kichHoatTip(bang, ma) {
@@ -191,6 +216,11 @@ document.addEventListener('change', async e => { if (!e.target.dataset || e.targ
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset && e.target.dataset.fq) { e.preventDefault(); const L = [...document.querySelectorAll('.fm [data-fq]')], n = L[L.indexOf(e.target) + 1]; if (n) n.focus(); else e.target.blur(); } });
 
 Object.assign(CB_A, {
+  idMo: idMoDo, idNhac: async v => { await dgDong(); await idGui([+v]); }, idChep: async v => { const t = idCua(v).tin; await dgDong(); await chep(t); },
+  idNghi: async v => { const x = idCua(v); await dgDong(); const r = await hoi(x.ingame + ' xin nghỉ', h`${o('den', 'Nghỉ tới hết ngày', cong(homNay(), 7), `type="date" required min="${homNay()}" max="${cong(homNay(), 180)}"`)}<p class="sub">Hết ngày này app đếm lại từ đầu.</p>`); if (!r) return; await goi('xinNghi', { stt: +v, den: r.den }); bao('Đã ghi ' + x.ingame + ' nghỉ tới ' + ngan(r.den)); await ve(); chuong(); },
+  idRoi: async v => { const x = idCua(v); await dgDong(); if (!await hoi('Cho ' + x.ingame + ' rời bang?', h`<p>${x.n} tuần liền đi ${x.dem[0]}/${x.dem[1]} buổi.</p><p class="sub">Công và lương cũ vẫn giữ. STT ${x.stt} mở lại sau khi chốt lương tuần này. Sau này cho vào lại được.</p>`, 'Cho rời bang', 'red')) return; await goi('suaTV', { stt: +v, roiBang: true }); bao('Đã cho ' + x.ingame + ' rời bang'); await ve(); chuong(); },
+  idNhacNhom: async () => { const L = S.itd.list.filter(x => x.n < S.itd.cai.roi), n = L.filter(x => x.noi).length; if (!n) return hoi('Chưa nhắc được', h`<p>Cả ${L.length} người trong nhóm chưa nối Zalo. Bấm vào từng người để chép lời nhắc.</p>`, ''); if (await hoi('Nhắc ' + n + ' người qua Bot?', h`<p class="wspl">${L.find(x => x.noi).tin}</p>${L.length > n && h`<p class="sub">${L.length - n} người chưa nối Zalo sẽ không nhận được.</p>`}`, 'Gửi')) await idGui(L.map(x => x.stt)); },
+  idBat: (v, d, b) => idLuu({ bat: b.getAttribute('aria-checked') !== 'true' }), idDat_nguong: v => idLuu({ nguong: +v }), idDat_nhac: v => idLuu({ nhac: +v }), idDat_roi: v => idLuu({ roi: +v }),
   cdChon: cdChonDo, moBangCT: v => { if (S.g !== v) { S.g = v; nho.ghi('vl_g', v, true); S.x = null; S.tvN = null; S.nb = {}; S.wtv = ''; } den('bangct'); },
   fmMo: async (v, d, b) => { await goi('luuForm', { mo: b.getAttribute('aria-checked') !== 'true' }); bao('Đã lưu'); await ve(); }, fmChepMoi: () => chep(fmLoiMoi()),
   dmLoc: v => { S.dmXong = v ? S.g : ''; return ve(); }, dmDuyet: async (v, d, b) => { b.disabled = true; try { await dmDuyetDo(v); } finally { b.disabled = false; } }, dmTuChoi: dmTuChoiDo,
