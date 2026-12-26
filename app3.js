@@ -145,9 +145,8 @@ const A = {
   pcach: v => { nho.ghi('vl_pcach', v, true); try { $('#info').hidePopover(); } catch { /* bỏ qua */ } vePersonal(); },
   xoaLichCong: () => xoaLichCongDo(),
   chonVaiTro: v => { if (v === 'player') { nho.ghi('vl_vt', 'player', true); veTimMa(); } else { nho.xoa('vl_vt'); nho.xoa('vl_ma'); veLogin(); } },
-  doiVaiTro: () => { if (S.xemLink) return veAppChinh(); nho.xoa('vl_vt'); nho.xoa('vl_ma'); S.ca = null; S.caDoi = 0; veBanLaAi(); },
+  doiVaiTro: () => { if (S.xemLink) return veAppChinh(); nho.xoa('vl_vt'); nho.xoa('vl_ma'); S.ca = null; S.caDoi = 0; linkBang() ? veTimMa() : veBanLaAi(); },
   veTimMa: () => veTimMa(), veNhapMa: () => veNhapMa(),
-  dungMaTimDuoc: v => vaoCaNhan(v, true),
   tuanCaNhan: v => doiTuanCaNhan(+v),
   ctToggle: () => { const b = $('#ctBox'), c = $('#ctCar'); if (!b) return; b.hidden = !b.hidden; if (c) c.style.transform = b.hidden ? '' : 'rotate(180deg)'; },
   hdInfo: v => hdInfoPopup(v),
@@ -350,11 +349,12 @@ document.addEventListener('input', e => { if (e.target.id === 'tim') { S.tim = e
 document.addEventListener('paste', e => { if (S.t === 'cham' && $('#tep') && e.clipboardData && e.clipboardData.files.length) { e.preventDefault(); nhanTep(e.clipboardData.files); } });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('.chi')) A.chiDong(); });
 dlg.addEventListener('click', e => { if (e.target === dlg && dlg.querySelector('.tam') && !dlg.querySelector('.luu')) dlg.close(); });
-addEventListener('hashchange', () => { hdDon(); if (linkXem() || S.xemLink) return moLinkXem(); if (S.me) { if (dlg.open) dlg.close(); if (soNB()) { bao('Đã bỏ ' + soNB() + ' thay đổi công chưa lưu'); S.nb = {}; } swOpen = null; scrollTo(0, 0); ve(); } }); addEventListener('resize', () => { if ($('.chi')) chiDan(+$('.chi .main').dataset.v - 1); }); setInterval(() => { if (!document.hidden) chuong(); }, 300000); document.addEventListener('visibilitychange', () => { if (!document.hidden && S.me) chuong(); });
+addEventListener('hashchange', () => { hdDon(); if (linkBang()) return location.reload(); if (linkXem() || S.xemLink) return moLinkXem(); if (S.me) { if (dlg.open) dlg.close(); if (soNB()) { bao('Đã bỏ ' + soNB() + ' thay đổi công chưa lưu'); S.nb = {}; } swOpen = null; scrollTo(0, 0); ve(); } }); addEventListener('resize', () => { if ($('.chi')) chiDan(+$('.chi .main').dataset.v - 1); }); setInterval(() => { if (!document.hidden) chuong(); }, 300000); document.addEventListener('visibilitychange', () => { if (!document.hidden && S.me) chuong(); });
 S.url = API_URL || nho.doc('vl_url'); S.user = nho.doc('vl_user'); S.key = nho.doc('vl_key');
 if (linkXem()) moLinkXem();
+else if (linkBang()) { const ma = nho.doc('vl_vt') === 'player' && nho.doc('vl_ma'); ma ? vaoCaNhan(ma) : veTimMa(); }
 else if (S.url && S.user && S.key) vao();
-else if (nho.doc('vl_vt') === 'player') { const ma = nho.doc('vl_ma'); ma ? vaoCaNhan(ma) : veNhapMa(); }
+else if (nho.doc('vl_vt') === 'player') { const ma = nho.doc('vl_ma'); ma ? vaoCaNhan(ma) : veTimMa(); }
 else veBanLaAi();
 
 /* Phông chữ tải sau để không chặn màn hình đầu tiên */

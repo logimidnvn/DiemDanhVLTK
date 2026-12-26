@@ -101,28 +101,6 @@ async function vaoCaNhan(ma, luu) {
   S.ca = r; S.maRieng = ma; S.caDoi = 0; if (luu) { nho.ghi('vl_vt', 'player', true); nho.ghi('vl_ma', ma, true); }
   vePersonal();
 }
-async function veTimMa(loi) {
-  document.title = 'Điểm Danh Jx1';
-  if (!S.dsBangCK) { try { S.dsBangCK = (await gui({ action: 'dsBangCongKhai' })).list || []; } catch { S.dsBangCK = []; } }
-  app.innerHTML = out(h`<div class="login"><div class="sheet gate" style="text-align:left;align-items:stretch"><h1 class="tac">Tìm mã của bạn</h1><p class="sub tac">Trả lời câu hỏi để được cấp mã</p>
-  <form id="ftm" style="width:100%;display:flex;flex-direction:column;gap:16px">${o('stt', 'STT của bạn trong Bang là số mấy?', '', 'required type="number" min="1"')}${o('ingame', 'Tên ingame của bạn là gì?', '', 'required')}
-  <label class="f">Bạn ở Bang nào?<select name="bang" required><option value="">— Chọn Bang —</option>${S.dsBangCK.map(b => h`<option value="${b.id}">${b.ten}</option>`)}</select></label>${loi && h`<p class="bad" role="alert">${loi}</p>`}<button class="btn main big">Tìm mã</button></form>
-  <button class="btn chu" type="button" data-a="doiVaiTro">Không phải bạn? Chọn lại vai trò</button>
-  <button class="btn chu" type="button" data-a="veNhapMa">Đã có mã? Truy cập ngay</button></div></div>`);
-  $('#ftm').onsubmit = async e => {
-    e.preventDefault(); const f = Object.fromEntries(new FormData(e.target)), guild = f.bang, stt = Number(f.stt), ingame = (f.ingame || '').trim();
-    if (!guild) return veTimMa('Chọn Bang của bạn.');
-    let r; try { r = await gui({ action: 'timMaTuDong', guild, stt, ingame }); } catch (e2) { return veTimMa(e2.message); }
-    if (!r.ok) return veTimMa('Không khớp STT/tên/Bang, kiểm tra lại hoặc hỏi thư ký bang.');
-    veKetQuaTimMa(r);
-  };
-}
-function veKetQuaTimMa(r) {
-  document.title = 'Điểm Danh Jx1';
-  app.innerHTML = out(h`<div class="login"><div class="sheet gate" style="align-items:stretch"><h1 class="tac">Kết quả</h1>
-  <div class="card" style="align-items:center;text-align:center"><span class="sub">Mã của bạn là:</span><strong style="font-family:ui-monospace,monospace;font-size:15px;word-break:break-all">${r.ma}</strong><span class="sub">Lưu lại ngay để lần sau truy cập</span></div>
-  <button class="btn main big" type="button" data-a="dungMaTimDuoc" data-v="${r.ma}">Xem Ngay</button><button class="btn chu" type="button" data-a="doiVaiTro">Không phải bạn? Chọn lại vai trò</button></div></div>`);
-}
 async function doiTuanCaNhan(d) {
   const doi = S.caDoi + d; let r; try { r = await gui({ action: 'xemMa', ma: S.maRieng, doi }); } catch (e) { return bao(e.message); }
   if (!r.ok) return bao('Không tải được');
@@ -138,7 +116,7 @@ function vePersonal() {
   const nd = nhomTheoLoai(hd), greet = loiChao(x.ingame), sonMon = nho.doc('vl_pcach') !== 'mac-dinh';
   if (sonMon) { app.innerHTML = out(veSonMon(x, { td, tt, streak, nd, greet, homNay: thu(homNay()) })); hdCaNhan(); return; }
   app.innerHTML = out(h`<div class="ph">
-  <div class="hero">${streak >= 2 ? h`<div class="streakbadge">🔥 ${streak} ngày liền</div>` : ''}<div class="hero-top"><div class="avatar" style="background:rgba(255,255,255,.22);color:inherit">${tat}</div><div class="who"><strong>${x.ingame}</strong><span>${x.bang} · STT ${x.stt}${x.roiBang ? ' · đã rời bang' : ''}</span></div><button type="button" class="pcach-gear" data-a="moPCach" aria-label="Đổi phong cách giao diện">${ic('caidat', 18, 2.2)}</button></div>${dongMa()}<p class="hero-greet">${greet}</p></div>
+  <div class="hero">${streak >= 2 ? h`<div class="streakbadge">🔥 ${streak} ngày liền</div>` : ''}<div class="hero-top"><div class="avatar" style="background:rgba(255,255,255,.22);color:inherit">${tat}</div><div class="who"><strong>${x.ingame}</strong><span>${x.bang} · STT ${x.stt}${x.roiBang ? ' · đã rời bang' : ''}</span></div><button type="button" class="pcach-gear" data-a="moPCach" aria-label="Đổi phong cách giao diện">${ic('caidat', 18, 2.2)}</button></div>${dongMa()}<p class="hero-greet">${greet}</p></div>${theZalo(x)}
   <div class="card"><div class="weekbar"><button type="button" data-a="tuanCaNhan" data-v="-1" aria-label="Tuần trước">${ic('trai', 18, 2.2)}</button><strong>Tuần ${ngan(x.week.start)} đến ${ngan(x.week.end)}</strong><button type="button" data-a="tuanCaNhan" data-v="1" aria-label="Tuần sau">${ic('phai', 18, 2.2)}</button></div>
   <div class="ring-row"><div class="ring" style="background:conic-gradient(var(--ok) 0deg ${deg0}deg, var(--l) ${deg0}deg 360deg)"><b>${td}/${tt}</b><span>tổng công</span></div><div class="ring-info"><span class="lbl">Tiến độ điểm danh tuần này</span><div class="weekpills">${nk.map(g => h`<div class="wp ${g.st} ${g.today ? 'today' : ''}" title="${tThu(g.t)}"></div>`)}</div></div></div>
   </div>
@@ -320,7 +298,7 @@ async function veBotZalo() {
   if (kinds.indexOf(S.bz.kind) < 0) S.bz.kind = kinds[0];
   const soGui = chon ? Object.keys(S.bz.chon).length : noi.length;
   return [`${d.tong.ketNoi}/${d.tong.thanhVien} đã nối Zalo`,
-  h`<section class="box dcg10"><h2 style="font-size:15px;margin:0">Gửi ngay</h2>
+  h`${theMoi(all.length, noi.length)}<section class="box dcg10"><h2 style="font-size:15px;margin:0">Gửi ngay</h2>
   <label class="f">Nội dung gửi<select id="bzKind">${kinds.map(ki => h`<option value="${ki}" ${ki === S.bz.kind ? 'selected' : ''}>${TEN_TIN[ki]}</option>`)}</select></label>
   <div class="g2"><button class="seg ${chon ? '' : 'on'}" aria-pressed="${chon ? 'false' : 'true'}" data-a="bzMode" data-v="all">Tất cả đã nối (${noi.length})</button><button class="seg ${chon ? 'on' : ''}" aria-pressed="${chon ? 'true' : 'false'}" data-a="bzMode" data-v="chon">Chọn người</button></div>
   <button class="btn main big" data-a="guiNgay" ${soGui ? '' : 'disabled'}>Gửi ngay cho ${soGui} người</button>
@@ -331,7 +309,7 @@ async function veBotZalo() {
   <button class="btn wide" data-a="themLichGui">+ Thêm lịch gửi</button>
   <div style="display:flex;justify-content:space-between;align-items:center;margin-top:16px"><h2 style="font-size:15px;margin:0">Danh sách thành viên</h2><button class="btn sm chu" data-a="bzGon">${S.bz.gon ? 'Mở rộng' : 'Thu gọn'}</button></div>
   ${!S.bz.gon && h`<input id="timBZ" type="search" placeholder="Tìm STT, ingame, Zalo" aria-label="Tìm thành viên" value="${S.timBZ || ''}">
-  ${loc.length ? h`<div class="ds">${loc.map(t => h`<div class="row"><div><strong>${t.stt}. ${t.ingame || '(trống)'}</strong><span class="sub">${t.zalo || ''}</span>${!t.daKetNoiZalo && h`<span class="sub bad">Chưa nối Zalo</span>`}</div>${chon && t.daKetNoiZalo ? h`<label class="ck"><input type="checkbox" data-c="bzChon" value="${t.stt}" ${S.bz.chon[t.stt] ? 'checked' : ''} aria-label="Chọn ${t.ingame || 'STT ' + t.stt}"></label>` : !t.daKetNoiZalo ? h`<button class="btn sm nhat" data-a="chep" data-v="${t.ma}">Chép mã</button>` : ''}</div>`)}</div>` : h`<p class="none">Không có ai.</p>`}`}`, false, null];
+  ${loc.length ? h`<div class="ds">${loc.map(t => h`<div class="row"><div><strong>${t.stt}. ${t.ingame || '(trống)'}</strong><span class="sub">${t.zalo || ''}</span>${!t.daKetNoiZalo && h`<span class="sub bad">Chưa nối Zalo</span>`}</div>${chon && t.daKetNoiZalo ? h`<label class="ck"><input type="checkbox" data-c="bzChon" value="${t.stt}" ${S.bz.chon[t.stt] ? 'checked' : ''} aria-label="Chọn ${t.ingame || 'STT ' + t.stt}"></label>` : !t.daKetNoiZalo ? h`<button class="btn sm nhat" data-a="chep" data-v="${t.ma}">Chép mã</button>` : co('ADMIN_BANG') && h`<button class="btn sm" data-a="goNoi" data-v="${t.stt}">Gỡ nối</button>`}</div>`)}</div>` : h`<p class="none">Không có ai.</p>`}`}`, false, null];
 }
 async function veLichGui() {
   const id = location.hash.split('?')[1], ds = (await goi('dsLichGui', {})).list, sua = ds.find(l => l.id === id);
