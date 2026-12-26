@@ -108,3 +108,4 @@ body:has(.smon) #info .pcach-opt b{font-weight:600}
 .kh-buoc{margin:12px 0 16px;padding-left:22px;font-size:15px;line-height:30px}
 .kh-lai{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:46px;margin-top:4px;border:0;background:none;color:var(--p);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
 .kh-tien{height:8px;border-radius:4px;background:var(--l);overflow:hidden}.kh-tien i{display:block;height:100%;background:var(--ok)}
+#info .kh-ma+.kh-nut{margin-top:14px}
