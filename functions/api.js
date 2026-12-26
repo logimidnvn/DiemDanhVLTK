@@ -199,11 +199,10 @@ async function thucThi(q) {
     if (q.action === 'timMaTuDong') return await players.timMaTuDong(q);
     if (q.action === 'timNguoi') return await nho.trong(() => players.timNguoi(q));
 
-    // Form nguoi moi (#moi=<bang>): nguoi dien khong co tai khoan. giuStt/guiForm tu bao bo nho dem khi ghi.
+    // Form nguoi moi (#moi=<bang>): nguoi dien khong co tai khoan. guiForm tu bao bo nho dem khi ghi.
     if (q.action === 'moForm') return await nho.trong(() => formMoi.moForm(q));
     if (q.action === 'xemDon') return await formMoi.xemDon(q);
     if (q.action === 'kiemTenMoi') return await nho.trong(() => formMoi.kiemTenMoi(q));
-    if (q.action === 'giuStt') return await formMoi.giuStt(q);
     if (q.action === 'guiForm') return await formMoi.guiForm(q);
 
     const u = await auth.xacThuc({ user: q.user, key: q.key });
