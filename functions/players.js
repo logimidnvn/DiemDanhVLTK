@@ -51,7 +51,8 @@ async function xemCaNhan(q) {
     return { ten: e.Ten_Hoat_Dong, thu: Number(e.Thu), gio: e.Gio, co: !!c, loai: e.Loai_Cong || '' };
   }).sort((a, b) => a.thu - b.thu || (a.gio || '').localeCompare(b.gio || ''));
 
-  const mode = cfg.Hien_Thi_CT_Nguoi_Choi || 'TONG';
+  // Chua chot: may chu khong dua so kim nao ra ngoai, nguoi choi chi thay cong tam tinh
+  const mode = daChot ? cfg.Hien_Thi_CT_Nguoi_Choi || 'TONG' : 'TAT';
   let formula = null;
   if (row && mode !== 'TAT') {
     if (data.theoLoai) {
@@ -73,15 +74,15 @@ async function xemCaNhan(q) {
       formula = { kieu: 'TONG', congGoc: row.goc, heSo: row.heSo, quyDoi: row.quyDoi, thuong: row.thuong, tong: row.tong, donGia: data.tong.donGia, luong: row.luong };
     }
   }
-  const giaChips = data.theoLoai ? data.dsLoai.map((l, i) => ({ ma: l.ma, ten: l.ten, gia: Number(data.gia[i]) || 0, tongCong: Number((data.congLoai || [])[i]) || 0, quy: logic.tron((Number((data.quy || [])[i]) || 0) - (Number((data.buNhom || [])[i]) || 0), 2) })) : [];
+  const giaChips = data.theoLoai && daChot ? data.dsLoai.map((l, i) => ({ ma: l.ma, ten: l.ten, gia: Number(data.gia[i]) || 0, tongCong: Number((data.congLoai || [])[i]) || 0, quy: logic.tron((Number((data.quy || [])[i]) || 0) - (Number((data.buNhom || [])[i]) || 0), 2) })) : [];
 
   return {
     ok: true, daChot, stt, ingame: r.Ingame_Canonical, zalo: r.Zalo_Name, bang: tenBang, roiBang: r.Status === 'LEFT',
     week: { start: week.start, end: week.end, sheet: week.sheet },
-    luong: row ? row.luong : 0, tongKim: row ? row.tongKim : 0, kimRieng: row ? row.kimRieng : 0, congGoc: row ? row.goc : 0,
+    luong: row && daChot ? row.luong : 0, tongKim: row && daChot ? row.tongKim : 0, kimRieng: row && daChot ? row.kimRieng : 0, congGoc: row ? row.goc : 0,
     heSo: row ? row.heSo : (r.He_So !== '' && r.He_So != null ? Number(r.He_So) : null),
-    mode, formula, giaChips, tongBang: { thu: data.tong.thu, chi: data.tong.chi, thuong: data.tong.tongThuong, conLai: data.tong.conLai },
-    hoatDong, dsLoai: data.dsLoai || [], kim: (data.kim || []).map(({ Nguoi_Mua, Mua_STT, Da_Nhan, By, ...k }) => k), // nguoi choi thay mon va gia, khong thay ai mua
+    mode, formula, giaChips, tongBang: daChot ? { thu: data.tong.thu, chi: data.tong.chi, thuong: data.tong.tongThuong, conLai: data.tong.conLai } : null,
+    hoatDong, dsLoai: data.dsLoai || [], kim: (daChot ? data.kim || [] : []).map(({ Nguoi_Mua, Mua_STT, Da_Nhan, By, ...k }) => k), // nguoi choi thay mon va gia, khong thay ai mua
     loai: data.loai || []
   };
 }
