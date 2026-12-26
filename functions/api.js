@@ -196,8 +196,21 @@ function docBody(req) {
   }
 }
 
+// Chong do mat khau: sai 10 lan trong 10 phut (theo tai khoan + dia chi mang) thi phai doi. Nho trong RAM, khong ton luot doc ghi.
+const SAI_TOI_DA = 10, SAI_CHO = 10 * 60e3, saiMK = new Map();
+const khoaSai = (q, ip) => String(q.user || '').toLowerCase().slice(0, 40) + '|' + (ip || '');
+function dangKhoa(k) { const x = saiMK.get(k); if (!x) return false; if (Date.now() - x.luc > SAI_CHO) { saiMK.delete(k); return false; } return x.n >= SAI_TOI_DA; }
+function ghiSai(k) { const x = saiMK.get(k); if (x) x.n++; else { if (saiMK.size >= 2000) saiMK.delete(saiMK.keys().next().value); saiMK.set(k, { n: 1, luc: Date.now() }); } }
+/** Dang nhap 1 lan cho ca goi: nhieu lenh cung goi chi doc tai khoan 1 lan */
+async function dangNhap(q, ip) {
+  const k = khoaSai(q, ip); if (!q.user || !q.key) return null;
+  if (dangKhoa(k)) throw new Error('Nhập sai mật khẩu nhiều lần, đợi 10 phút rồi thử lại');
+  const u = await auth.xacThuc({ user: q.user, key: q.key }); if (u) saiMK.delete(k); else ghiSai(k);
+  return u;
+}
+
 /** Chay 1 lenh don: xac thuc -> kiem tra quyen (neu co khai bao) -> goi ham tuong ung. Tra ve object JSON, khong bao gio throw. */
-async function thucThi(q) {
+async function thucThi(q, ip, chung) {
   try {
     // 'xemMa': man hinh nguoi choi tu nhap Ma kich hoat rieng, khong co tai khoan quan tri (user/key) nen
     // khong qua auth.xacThuc nhu cac lenh khac - ham players.xemCaNhan tu xac thuc bang chinh ma do.
@@ -214,7 +227,7 @@ async function thucThi(q) {
     if (q.action === 'kiemTenMoi') return await nho.trong(() => formMoi.kiemTenMoi(q));
     if (q.action === 'guiForm') return await formMoi.guiForm(q);
 
-    const u = await auth.xacThuc({ user: q.user, key: q.key });
+    const u = await (chung ? (chung.u = chung.u || dangNhap(q, ip)) : dangNhap(q, ip));
     if (!u) return { ok: false, code: 'SAI_DANG_NHAP' };
 
     const dinhNghia = HANH_DONG[q.action];
@@ -235,15 +248,18 @@ async function thucThi(q) {
   }
 }
 
+const NHIEU_TOI_DA = 20;
 /** Dung cho exports.api trong index.js: xu ly 1 request HTTP, bao gom ca batch {action:'nhieu', ds:[...]} */
 async function xuLy(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ ok: false, error: 'Chỉ nhận POST' });
-  const body = docBody(req) || {};
+  const body = docBody(req) || {}, ip = String((req.headers && req.headers['x-forwarded-for']) || req.ip || '').split(',').pop().trim();
   if (body.action === 'nhieu') {
-    const list = await Promise.all((body.ds || []).map(q => thucThi(Object.assign({}, q, { user: body.user, key: body.key }))));
+    const ds = Array.isArray(body.ds) ? body.ds : [], chung = {};
+    if (ds.length > NHIEU_TOI_DA) return res.json({ ok: false, code: 'LOI', message: 'Quá nhiều lệnh cùng lúc' }); // 1 lan goi khong the keo theo hang nghin luot doc
+    const list = await Promise.all(ds.map(q => thucThi(Object.assign({}, q, { user: body.user, key: body.key }), ip, chung)));
     return res.json({ ok: true, list });
   }
-  res.json(await thucThi(body));
+  res.json(await thucThi(body, ip));
 }
 
 module.exports = { HANH_DONG, thucThi, xuLy };
