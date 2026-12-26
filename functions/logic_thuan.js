@@ -267,6 +267,7 @@ function taoMa(stt, ingame, zalo, guildId, used, rnd) {
 }
 const RE_MA = /^\d{1,4}_[a-z0-9]{1,24}_[a-z0-9]{1,24}_\d{3}$/;
 
+const { loi } = require('./loi_giang_ho');
 const TEN_TIN = { CONG4: 'Tin công Thứ 4', CONG7: 'Tin công Chủ nhật', LUONG: 'Phiếu lương' };
 function ngayNgan(d) { return d.slice(8) + '/' + d.slice(5, 7); }
 function heSoHopLe(v) { const n = Number(String(v).replace(',', '.')); if (!(n > 0 && n <= 20)) throw new Error('Hệ số phải lớn hơn 0 và không quá 20'); return n; }
@@ -282,9 +283,9 @@ function gioNgan(g) { return g.replace(':00', 'h').replace(':', 'h'); }
 const DAU_TIN = '{Tên ingame} - STT {STT}\nBang {Bang}\n\n';
 const DAU_LINK = '{Tên ingame} - Bang {Bang} - STT {STT}\n\n';
 const MAU_GOC = {
-  CONG4: 'Kiểm tra Chấm Công, tuần {Từ ngày đến ngày}\n\n' + DAU_LINK + 'Tổng công: {Công có hệ số}\nXem chi tiết: {Link riêng}',
-  CONG7: 'Kiểm tra Chấm Công, tuần {Từ ngày đến ngày}\n\n' + DAU_LINK + 'Tổng công: {Công có hệ số}\nXem chi tiết: {Link riêng}',
-  LUONG: 'PHIẾU LƯƠNG TUẦN {Từ ngày đến ngày}\n\n' + DAU_LINK + 'Tổng nhận: {Tổng nhận} {Đơn vị}\nXem chi tiết: {Link riêng}',
+  CONG4: '⚔️ THIỆP BÁO CÔNG\nTuần {Từ ngày đến ngày}\n\n{Lời giang hồ}\n\nĐại hiệp có tổng công 3 ngày đầu tuần là {Công 3 ngày}\nXem chi tiết tại: {Link riêng}\n\nNếu có thắc mắc nhắn Thư ký nha',
+  CONG7: '⚔️ THIỆP BÁO CÔNG\nTuần {Từ ngày đến ngày}\n\n{Lời giang hồ}\n\nĐại hiệp có tổng công cả tuần là {Công cả tuần}\nXem chi tiết tại: {Link riêng}\n\nNếu có thắc mắc nhắn Thư ký trước khi chốt lương nha',
+  LUONG: '⚔️ THIỆP BAN THƯỞNG\nTuần {Từ ngày đến ngày}\n\n{Lời giang hồ}\n\nĐại hiệp {Tên ingame} có tổng kim là: {Tổng nhận} {Đơn vị}\nXem chi tiết tại: {Link riêng}',
   NOI: 'CHÀO ANH EM BANG {Bang},\nTừ tuần này công và lương\ngửi qua Zalo Bot của bang.\n\nCÁCH NỐI (làm 1 lần)\n1. Mở Zalo, tìm Bot của bang\n2. Gửi đúng mã của mình,\nví dụ: 1_longkiem_zalo_bang_482\n3. Bot trả lời là xong\n\nMã của ai người đó dùng.\nChưa có mã thì nhắn thư ký.'
 };
 // Mẫu gốc đời trước (tin dài). Bang nào đang lưu y nguyên mẫu này thì tự chuyển sang mẫu gốc mới; mẫu đã tự sửa thì giữ nguyên.
@@ -293,12 +294,17 @@ const MAU_CU = {
   CONG4: 'CHỐT CÔNG THỨ 2, 3, 4\n' + DAU_TIN + 'TỔNG: {Công T2-T4} CÔNG\n\n{Chi tiết T2-T4}\n\nThiếu công thì nhắn admin.',
   LUONG: 'PHIẾU LƯƠNG TUẦN {Tuần}\n' + DAU_TIN + 'TỔNG NHẬN: {Tổng nhận} KIM\n- Lương: {Lương}\n- Thưởng kim: {Thưởng kim}\n\nCÔNG: {Số công}, hệ số {Hệ số}\n{Câu thưởng công}\n\nCÁCH TÍNH\n{Cách tính}'
 };
-const mauMoi = (k, t) => MAU_CU[k] && String(t || '').replace(/\r/g, '').trim() === MAU_CU[k] ? MAU_GOC[k] : t;
+const MAU_CU2 = {
+  CONG4: 'Kiểm tra Chấm Công, tuần {Từ ngày đến ngày}\n\n' + DAU_LINK + 'Tổng công: {Công có hệ số}\nXem chi tiết: {Link riêng}',
+  CONG7: 'Kiểm tra Chấm Công, tuần {Từ ngày đến ngày}\n\n' + DAU_LINK + 'Tổng công: {Công có hệ số}\nXem chi tiết: {Link riêng}',
+  LUONG: 'PHIẾU LƯƠNG TUẦN {Từ ngày đến ngày}\n\n' + DAU_LINK + 'Tổng nhận: {Tổng nhận} {Đơn vị}\nXem chi tiết: {Link riêng}'
+};
+const mauMoi = (k, t) => MAU_CU[k] && [MAU_CU[k], MAU_CU2[k]].includes(String(t || '').replace(/\r/g, '').trim()) ? MAU_GOC[k] : t;
 const LINK_APP = 'https://logimidnvn.github.io/DiemDanhVLTK/';
 /** Link riêng của một người: mã để sau dấu # nên không nằm trong nhật ký máy chủ web; kèm tuần để mở đúng tuần của phiếu dù bấm muộn */
 const linkRieng = (ma, week) => LINK_APP + (RE_MA.test(String(ma || '')) ? '#xem=' + ma + '.' + week.sheet.slice(0, 6) : '');
 const MUC_CHUNG = ['Tên ingame', 'Tên Zalo', 'STT', 'Mã định danh', 'Bang', 'Tuần', 'Số công', 'Công từng loại', 'Thưởng công', 'Câu thưởng công', 'Hệ số', 'Tổng công', 'Giờ gửi lương', 'Từ ngày đến ngày', 'Công có hệ số', 'Đơn vị', 'Link riêng'];
-const MUC = { CONG4: MUC_CHUNG.concat('Công T2-T4', 'Chi tiết T2-T4'), CONG7: MUC_CHUNG.concat('Công T2-T4'), LUONG: MUC_CHUNG.concat('Tổng nhận', 'Lương', 'Thưởng kim', 'Cách tính'), NOI: ['Bang'] };
+const MUC = { CONG4: MUC_CHUNG.concat('Lời giang hồ', 'Công 3 ngày', 'Công T2-T4', 'Chi tiết T2-T4'), CONG7: MUC_CHUNG.concat('Lời giang hồ', 'Công cả tuần', 'Công T2-T4'), LUONG: MUC_CHUNG.concat('Lời giang hồ', 'Công cả tuần', 'Tổng nhận', 'Lương', 'Thưởng kim', 'Cách tính'), NOI: ['Bang'] };
 /** Thay các mục {…} trong mẫu. Dòng chỉ có một mục mà mục đó trống thì bỏ cả dòng. */
 function dienMau(mau, v) {
   return String(mau).replace(/\r/g, '').split('\n').map(d => { const m = d.trim().match(/^\{([^{}]+)\}$/); if (m && m[1] in v && v[m[1]] === '') return null; return d.replace(/\{([^{}]+)\}/g, (a, k) => k in v ? v[k] : a); }).filter(d => d !== null).join('\n').replace(/\n{3,}/g, '\n\n').trim();
@@ -311,7 +317,9 @@ function soanTin(o) {
   const v = { 'Tên ingame': String(o.ten), 'Tên Zalo': String(o.zalo || ''), STT: String(o.r.stt), 'Mã định danh': String(o.ma || ''), Bang: String(o.bang), 'Tuần': tuan, 'Số công': so(o.r.goc), 'Công từng loại': coCong.map(l => '- ' + l.ten + ': ' + so(l.cong)).join('\n'), 'Thưởng công': so(o.bac),
     'Câu thưởng công': o.bac ? 'Thưởng thêm: ' + so(o.bac) + ' công' : '', 'Hệ số': so(hs), 'Tổng công': so(o.r.tong), 'Giờ gửi lương': gioNgan(o.gioLuong || GIO_GUI.LUONG), 'Từ ngày đến ngày': ngayNgan(o.week.start) + '-' + tuan, 'Đơn vị': String(dv || 'kim'), 'Link riêng': linkRieng(o.ma, o.week),
     'Công có hệ số': !hs || hs === 1 || !Number(o.r.goc) ? so(o.r.goc) : so(o.r.goc) + ' x hệ số ' + so(hs) + ' = ' + so(tron(o.r.goc * hs, 2)), 'Công T2-T4': so(c4), 'Chi tiết T2-T4': ngay.map(d => 'Thứ ' + thuCua(d.ngay) + ': ' + d.co.length + ' công' + (d.co.length ? '\n' + d.co.join(', ') : '')).join('\n\n') };
-  tin.CONG4 = dienMau(mau('CONG4'), v); tin.CONG7 = dienMau(mau('CONG7'), v);
+  const b = o.buoi || { x: Number(o.r.goc) || 0, y: 0, x4: c4, y4: 0 }, tren = (x, y) => so(x) + (y ? '/' + so(y) : ''), g = (kind, x, y) => loi({ kind, ten: o.ten, stt: o.r.stt, start: o.week.start, x, y, nghi: o.nghi, kim: o.r.tongKim });
+  v['Công 3 ngày'] = tren(b.x4, b.y4); v['Công cả tuần'] = tren(b.x, b.y);
+  tin.CONG4 = dienMau(mau('CONG4'), Object.assign({}, v, { 'Lời giang hồ': g('CONG4', b.x4, b.y4) })); tin.CONG7 = dienMau(mau('CONG7'), Object.assign({}, v, { 'Lời giang hồ': g('CONG7', b.x, b.y) }));
   if (!o.coLuong) return Object.assign(tin, { LUONG: '', c4: c4 });
   const p = [], nhan = !o.bac || hs === 1 || Math.abs(Number(o.r.thuong) - o.bac * hs) < 0.001; // đọc từ bảng đã chốt, không đọc công tắc hiện tại
   if (o.cach === 'THEO_LOAI') {
@@ -328,7 +336,7 @@ function soanTin(o) {
   } else {
     p.push('- Công: ' + (o.bac ? nhan && hs !== 1 ? '(' + so(o.r.goc) + ' + ' + so(o.bac) + ') x ' + so(hs) : so(o.r.goc) + ' x ' + so(hs) + ' + ' + so(o.bac) : so(o.r.goc) + ' x ' + so(hs)) + ' = ' + so(o.r.tong), '- 1 công = ' + so(tron(Number(o.donGia), 4)) + ' ' + dv, '- Lương: ' + so(o.r.tong) + ' x ' + so(tron(Number(o.donGia), 4)) + ' = ' + so2(o.r.luong));
   }
-  tin.LUONG = dienMau(mau('LUONG'), Object.assign(v, { 'Tổng nhận': so(o.r.tongKim), 'Lương': so2(o.r.luong), 'Thưởng kim': so(o.r.kimRieng), 'Câu thưởng công': o.bac ? 'Đủ mốc, thưởng ' + so(o.bac) + ' công' : '', 'Cách tính': p.join('\n') }));
+  tin.LUONG = dienMau(mau('LUONG'), Object.assign(v, { 'Lời giang hồ': g('LUONG', b.x, b.y), 'Tổng nhận': so(o.r.tongKim), 'Lương': so2(o.r.luong), 'Thưởng kim': so(o.r.kimRieng), 'Câu thưởng công': o.bac ? 'Đủ mốc, thưởng ' + so(o.bac) + ' công' : '', 'Cách tính': p.join('\n') }));
   return Object.assign(tin, { c4: c4 });
 }
 
