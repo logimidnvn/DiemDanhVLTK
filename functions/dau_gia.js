@@ -68,8 +68,8 @@ async function xemDauGia(q) {
   kim.filter(k => k.Nguon === 'GIAI').sort(moi).forEach(k => { const m = k.Nguon_Ma; if (!lan[m]) { lan[m] = k.Ma_Lenh; nhoChia[m] = []; } if (lan[m] === k.Ma_Lenh) nhoChia[m].push(Number(k.STT)); });
   return {
     ok: true, daChot, quyGiai: { ma: ng.quy, ten: ng.tenQuy }, giai: ng.giai.map(x => ({ ma: x.ma, ten: x.ten, tl: Number(x.tl), mau: x.mau || 0 })), gia, nho: nhoChia, cho: choChia(tuan),
-    khoan: tuan.filter(k => k.Nguon === 'DAU_GIA').sort(moi).map(k => ({ id: k._id, n: k.Nguon_Ma, ten: k.Nguon_Ten, vp: k.Vat_Pham, sl: Number(k.So_Luong) || 1, ai: k.Nguoi_Mua || '', stt: k.Mua_STT || null, kim: Number(k.Tong_Goc), bang: Number(k.So_Kim), tl: k.Ty_Le == null ? null : Number(k.Ty_Le), nhan: k.Da_Nhan !== false, knb: !!k.Knb })),
-    ton: ton.filter(chay).sort(moi).map(k => ({ id: k._id, n: k.Nguon_Ma, ten: k.Nguon_Ten, vp: k.Vat_Pham, sl: Number(k.So_Luong) || 1, kim: Number(k.Gia) || 0 })),
+    khoan: tuan.filter(k => k.Nguon === 'DAU_GIA').sort(moi).map(k => ({ id: k._id, n: k.Nguon_Ma, ten: k.Nguon_Ten, vp: k.Vat_Pham, sl: Number(k.So_Luong) || 1, ai: k.Nguoi_Mua || '', stt: k.Mua_STT || null, kim: Number(k.Tong_Goc), bang: Number(k.So_Kim), tl: k.Ty_Le == null ? null : Number(k.Ty_Le), nhan: k.Da_Nhan !== false, knb: !!k.Knb, gc: k.Ghi_Chu || '' })),
+    ton: ton.filter(chay).sort(moi).map(k => ({ id: k._id, n: k.Nguon_Ma, ten: k.Nguon_Ten, vp: k.Vat_Pham, sl: Number(k.So_Luong) || 1, kim: Number(k.Gia) || 0, gc: k.Ghi_Chu || '' })),
     chia: Object.values(tuan.filter(k => k.Nguon === 'GIAI').sort(moi).reduce((o, k) => { const r = o[k.Ma_Lenh] = o[k.Ma_Lenh] || { lenh: k.Ma_Lenh, ma: k.Nguon_Ma, ten: k.Nguon_Ten, ds: [] }; r.ds.push({ stt: Number(k.STT), kim: Number(k.So_Kim) }); return o; }, {}))
   };
 }
@@ -78,7 +78,7 @@ function kiemMon(v, i, ng) {
   const loi = t => { throw new Error((i >= 0 ? 'Dòng ' + (i + 1) + ': ' : '') + t); };
   const g = ng.tatCa.find(x => x.ma === v.n), l = g ? null : ng.loai.find(x => x.ma === v.n);
   if (!g && !l) loi('chọn hoạt động');
-  const m = { n: v.n, ten: (g || l).ten, tl: g ? Number(g.tl) : null, quy: g ? ng.quy : v.n, knb: !!v.knb, vp: v.knb ? 'Kim nguyên bảo' : chu(v.vp, 60), sl: v.knb ? 1 : Math.round(Number(v.sl) || 1), ai: v.knb ? '' : chu(v.ai, 60), stt: v.knb || !v.stt ? null : Number(v.stt), kim: tron(Number(v.kim) || 0), nhan: v.knb ? true : v.nhan !== false };
+  const m = { n: v.n, ten: (g || l).ten, tl: g ? Number(g.tl) : null, quy: g ? ng.quy : v.n, knb: !!v.knb, vp: v.knb ? 'Kim nguyên bảo' : chu(v.vp, 60), sl: v.knb ? 1 : Math.round(Number(v.sl) || 1), ai: v.knb ? '' : chu(v.ai, 60), stt: v.knb || !v.stt ? null : Number(v.stt), kim: tron(Number(v.kim) || 0), nhan: v.knb ? true : v.nhan !== false, gc: v.ghiChu == null ? null : chu(v.ghiChu, 100) }; // gc null = ban app cu khong gui ghi chu
   if (!m.vp) loi('thiếu tên vật phẩm');
   if (m.sl < 1 || m.sl > 1e6) loi('số lượng không hợp lệ');
   if (m.kim < 0 || m.kim > 1e7) loi('số kim không hợp lệ');
@@ -86,14 +86,14 @@ function kiemMon(v, i, ng) {
   return m;
 }
 function banKim(m, week, by, them) {
-  const o = { Week_Sheet: week, Loai: 'THU', Quy: m.quy, So_Kim: m.tl == null ? m.kim : tron(m.kim * m.tl / 100), Tong_Goc: m.kim, Nguon: 'DAU_GIA', Nguon_Ma: m.n, Nguon_Ten: m.ten, Vat_Pham: m.vp, So_Luong: m.sl, Nguoi_Mua: m.ai, Mua_STT: m.stt, Da_Nhan: m.nhan, Knb: m.knb, Ghi_Chu: '', Active: true, By: by || '', Created_At: new Date().toISOString() };
+  const o = { Week_Sheet: week, Loai: 'THU', Quy: m.quy, So_Kim: m.tl == null ? m.kim : tron(m.kim * m.tl / 100), Tong_Goc: m.kim, Nguon: 'DAU_GIA', Nguon_Ma: m.n, Nguon_Ten: m.ten, Vat_Pham: m.vp, So_Luong: m.sl, Nguoi_Mua: m.ai, Mua_STT: m.stt, Da_Nhan: m.nhan, Knb: m.knb, Ghi_Chu: m.gc || '', Active: true, By: by || '', Created_At: new Date().toISOString() };
   o.Ty_Le = m.tl;
   return Object.assign(o, them || {});
 }
-const banTonKho = (m, by, them) => Object.assign({ Nguon_Ma: m.n, Nguon_Ten: m.ten, Vat_Pham: m.vp, So_Luong: m.sl, Gia: m.kim || 0, Active: true, By: by || '', Created_At: new Date().toISOString() }, them || {});
+const banTonKho = (m, by, them) => Object.assign({ Nguon_Ma: m.n, Nguon_Ten: m.ten, Vat_Pham: m.vp, So_Luong: m.sl, Gia: m.kim || 0, Ghi_Chu: m.gc || '', Active: true, By: by || '', Created_At: new Date().toISOString() }, them || {});
 
 /** Them nhieu mon 1 luc, hoac sua 1 mon (ds co 1 phan tu mang id). Khong co nguoi mua va khong phai kim nguyen bao = hang ton.
- * q: { guild, week, maLenh, ds: [{ id?, n, vp, sl, ai, stt, kim, nhan, knb }] } */
+ * q: { guild, week, maLenh, ds: [{ id?, n, vp, sl, ai, stt, kim, nhan, knb, ghiChu }] } */
 async function luuDauGia(q, by) {
   const ds = Array.isArray(q.ds) ? q.ds : []; if (!ds.length || ds.length > 100) throw new Error(ds.length ? 'Tối đa 100 dòng mỗi lần' : 'Chưa có món nào');
   const ng = await nguon(q.guild), mon = ds.map((v, i) => kiemMon(v, ds.length > 1 ? i : -1, ng)), cKim = col(q.guild, 'kim'), cTon = col(q.guild, 'hang_ton'), ghi = [], batch = { set: (...a) => ghi.push(a) }, tuan = [];
@@ -105,6 +105,7 @@ async function luuDauGia(q, by) {
     const id = String(ds[0].id), a = await cKim.doc(id).get(), b = a.exists ? null : await cTon.doc(id).get(), cu = a.exists ? a.data() : b && b.exists ? b.data() : null, m = mon[0];
     if (!cu || !chay(cu) || (a.exists && cu.Nguon !== 'DAU_GIA')) throw new Error('Món này vừa được người khác sửa hoặc xoá');
     if (a.exists) { await choMo(q.guild, cu.Week_Sheet); tuan.push(cu.Week_Sheet); if (cu.Nguon_Ma === m.n && cu.Ty_Le != null) m.tl = Number(cu.Ty_Le); } // giu ty le luc nhap
+    if (m.gc == null) m.gc = cu.Ghi_Chu || '';
     const ban = m.ai || m.knb, goc = { Created_At: cu.Created_At }; if (!ban) ton = 1;
     if (a.exists && ban) batch.set(cKim.doc(id), banKim(m, cu.Week_Sheet, by, goc), { merge: true });
     else if (!a.exists && !ban) batch.set(cTon.doc(id), banTonKho(m, by, goc), { merge: true });
@@ -121,13 +122,13 @@ async function luuDauGia(q, by) {
   });
 }
 
-/** Ban hang ton, duoc ban 1 phan. q: { guild, week, id, sl, kim, ai, stt, nhan } */
+/** Ban hang ton, duoc ban 1 phan. q: { guild, week, id, sl, kim, ai, stt, nhan, ghiChu } */
 async function banTon(q, by) {
   await choMo(q.guild, q.week);
   const ref = col(q.guild, 'hang_ton').doc(String(q.id)), ng = await nguon(q.guild), moiRef = col(q.guild, 'kim').doc();
   return ghiTuan(q.guild, q.week, KHOA, async t => {
     const s = await t.get(ref), cu = s.exists ? s.data() : null; if (!cu || !chay(cu)) throw new Error('Món này không còn trong hàng tồn');
-    const m = kiemMon({ n: cu.Nguon_Ma, vp: cu.Vat_Pham, sl: q.sl, ai: q.ai, stt: q.stt, kim: q.kim, nhan: q.nhan }, -1, Object.assign({}, ng, { loai: ng.loai.concat({ ma: cu.Nguon_Ma, ten: cu.Nguon_Ten }) }));
+    const m = kiemMon({ n: cu.Nguon_Ma, vp: cu.Vat_Pham, sl: q.sl, ai: q.ai, stt: q.stt, kim: q.kim, nhan: q.nhan, ghiChu: q.ghiChu == null ? cu.Ghi_Chu || '' : q.ghiChu }, -1, Object.assign({}, ng, { loai: ng.loai.concat({ ma: cu.Nguon_Ma, ten: cu.Nguon_Ten }) }));
     if (!m.ai) throw new Error('Chọn người mua');
     const con = (Number(cu.So_Luong) || 1) - m.sl; if (con < 0) throw new Error('Chỉ còn tồn ' + cu.So_Luong);
     t.set(moiRef, banKim(m, q.week, by));
