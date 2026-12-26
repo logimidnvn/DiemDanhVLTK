@@ -38,9 +38,12 @@ async function xemCongThuc(q) {
 }
 
 /** Doi cong thuc chia luong (Cach_Chia). Khong doi cac tuan da chot (da dong bang trong tuan_chot). q: { guild, Cach_Chia } */
+/** Ghi luc doi cach tinh luong, de ra soat nhac neu doi giua tuan */
+const dauDoi = g => dbio.datCauHinh(g, 'Doi_Luong_Luc', new Date().toISOString());
 async function doiCongThuc(q) {
   const cc = String(q.Cach_Chia || '');
   if (CACH_CHIA_HOP_LE.indexOf(cc) < 0) throw new Error('Cách chia lương không hợp lệ: ' + cc);
+  if ((await dbio.cauHinh(q.guild)).Cach_Chia !== cc) await dauDoi(q.guild);
   await dbio.datCauHinh(q.guild, 'Cach_Chia', cc);
   return { ok: true };
 }
@@ -55,6 +58,7 @@ async function caiLuong(q) {
   KHOA_BAT_TAT.forEach(k => { if (q[k] !== undefined) patch[k] = !!q[k]; });
   if (!Object.keys(patch).length) throw new Error('Không có gì để sửa');
   for (const k of Object.keys(patch)) await dbio.datCauHinh(q.guild, k, patch[k]);
+  await dauDoi(q.guild);
   return { ok: true };
 }
 
@@ -84,6 +88,7 @@ async function luuMoc(q) {
   old.docs.forEach(d => batch.delete(d.ref));
   mocs.forEach(m => batch.set(col.doc(), { Nguong_Cong: m[0], Cong_Thuong: m[1], Active: true }));
   await batch.commit();
+  await dauDoi(q.guild);
   return { ok: true };
 }
 
