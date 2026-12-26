@@ -42,8 +42,9 @@ function tam(tieu, phu, than, khiDong) {
   dlg.innerHTML = out(h`<div class="tam"><header><div><h2 tabindex="-1" autofocus>${tieu}</h2><p class="sub" style="font-size:15px">${phu}</p></div><button class="tron" data-a="dong" aria-label="Đóng">${ic('dong', 22, 2.2)}</button></header>${than}</div>`);
   dlg.onclose = () => { dlg.onclose = null; dlg.innerHTML = ''; if (khiDong) khiDong(); }; if (!dlg.open) dlg.showModal();
 }
+const mucCha = t => { while (CHA[t]) t = CHA[t]; return t; };
 function khung(t, phu, than, full, hd) {
-  const muc = [['cham', 'Chấm công'], ['luong', 'Lương'], ['tv', 'Bang'], ['botzalo', 'Zalo Bot'], ['caidat', 'Cài đặt']].filter(m => co(MH[m[0]][1])), on = CHA[CHA[t]] || CHA[t] || t, n = soGap(), d = choDuyet(), con = t in CHA;
+  const muc = [['cham', 'Chấm công'], ['luong', 'Lương'], ['tv', 'Bang'], ['botzalo', 'Zalo Bot'], ['caidat', 'Cài đặt']].filter(m => co(MH[m[0]][1])), on = mucCha(t), n = soGap(), d = choDuyet(), con = t in CHA;
   const nav = z => muc.map(m => h`<a href="#${m[0]}" class="${on === m[0] ? 'on' : ''}" ${on === m[0] ? new Raw('aria-current="page"') : ''}>${ic(m[0], z, on === m[0] ? 2.3 : 1.8)}${m[1]}${m[0] === 'cham' && d > 0 && h`<i>${d}</i>`}</a>`);
   app.innerHTML = out(h`<div class="app p-${t} ${full ? 'rong' : ''}"><nav class="side" aria-label="Menu"><b>Điểm Danh Jx1</b>${nav(22)}</nav>
   <header class="top"><span class="gsb"><select class="gs" id="gs" aria-label="Chọn bang">${S.bang.map(b => h`<option value="${b.id}" ${b.id === S.g ? 'selected' : ''}>${b.ten}</option>`)}</select>${ic('xuong', 18, 2.2)}</span>
@@ -281,7 +282,7 @@ async function veTV() {
   const demLoc = v => T.list.filter(t => v === 'all' ? !t.roiBang : v === 'roi' ? t.roiBang : v === 'co' ? (!t.roiBang && t.daKetNoiZalo) : (!t.roiBang && !t.daKetNoiZalo)).length;
   const loc = T.list.filter(t => { const v = S.loc || 'all'; return v === 'all' ? !t.roiBang : v === 'roi' ? t.roiBang : v === 'co' ? (!t.roiBang && t.daKetNoiZalo) : (!t.roiBang && !t.daKetNoiZalo); });
   const chipTV = (v, ten) => h`<button class="lchip ${(S.loc || 'all') === v ? 'on' : ''}" aria-pressed="${(S.loc || 'all') === v ? 'true' : 'false'}" data-a="loc" data-v="${v}">${ten}<span class="n">${demLoc(v)}</span></button>`;
-  return [demTV(), h`${ql && h`<button class="btn main wide" data-a="themTVMoi">+ Thêm thành viên</button><a class="btn wide" href="#khaosat">Nhập danh sách từ file (PDF, Excel, ảnh)</a>`}
+  return [demTV(), h`${ql && h`<button class="btn main wide" data-a="themTVMoi">+ Thêm thành viên</button><a class="btn wide" href="#khaosat">Nhập danh sách từ file (PDF, Excel, ảnh)</a>`}${fmTheTV()}
   <div class="timo-wrap">
   <label class="timo"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.500 15.500l5 5"/></svg><input id="tim" type="search" placeholder="Tìm STT, ingame, Zalo" aria-label="Tìm thành viên" autocomplete="off" value="${S.tim}"><button type="button" class="xoa" data-a="xoaTimTV" aria-label="Xoá tìm kiếm">✕</button></label>
   <div class="chips" role="group" aria-label="Lọc thành viên">${chipTV('all', 'Tất cả')}${chipTV('roi', 'Đã rời')}${chipTV('co', 'Đã nối Zalo')}${chipTV('khong', 'Chưa nối Zalo')}</div>
