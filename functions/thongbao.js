@@ -41,6 +41,12 @@ async function chuanBiTin(guildId, week, stt) {
     return { ngay: c.Date, gio: e.Gio || '', ten: e.Ten_Hoat_Dong || '' };
   }).map(c => Object.assign(c, { co: true }));
 
+  // So buoi bang da cham (co it nhat 1 nguoi di) va so buoi nguoi nay di: dem tu dong cham cong da doc san, khong doc them
+  const t4 = logic.congNgay(w.start, 2), bang = new Set(), minh = new Set();
+  chamRows.forEach(c => { if (c.Status !== 'OK' || !(eventMap[c.Event_ID] || {}).Loai_Cong) return; const k = c.Date + '|' + c.Event_ID; bang.add(k); if (Number(c.STT) === Number(stt)) minh.add(k); });
+  const dau = S => Array.from(S).filter(k => k.slice(0, 10) <= t4).length, buoi = { x: minh.size, y: bang.size, x4: dau(minh), y4: dau(bang) };
+  const nghi = !!r.Nghi_Den && r.Nghi_Den >= w.start && (r.Nghi_Tu || '') <= w.end;
+
   const loai = (info.loai || []).map((ma, i) => ({
     ma, ten: ((info.dsLoai || []).find(d => d.ma === ma) || {}).ten || ma,
     cong: hang.heSo ? (hang.theoLoai || [])[i] / hang.heSo || 0 : 0
@@ -49,7 +55,7 @@ async function chuanBiTin(guildId, week, stt) {
   return {
     bang: await tenBang(guildId, cfg), dv: cfg.Don_Vi_Kim || 'kim', week: w, ten: r.Ingame_Canonical, zalo: r.Zalo_Name,
     ma: r.Activation_Code || '', r: hang, bac: hang.bac || 0, cach: info.theoLoai ? 'THEO_LOAI' : 'TONG', vao: info.vao,
-    loai, cham, coLuong: !!info.on, mau, gioLuong: cfg.Gio_Gui_Luong, donGia: (info.tong || {}).donGia || 0
+    loai, cham, buoi, nghi, coLuong: !!info.on, mau, gioLuong: cfg.Gio_Gui_Luong, donGia: (info.tong || {}).donGia || 0
   };
 }
 
