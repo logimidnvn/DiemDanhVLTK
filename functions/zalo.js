@@ -60,12 +60,18 @@ async function tangSoLanSai(uid) {
 const nguoiCua = g => dbio.db().collection('guilds').doc(g).collection('thanh_vien');
 /** Doc dung nguoi can tim (1 luot doc), khong tai ca danh sach bang */
 async function timCot(g, cot, v) { const s = await nguoiCua(g).where(cot, '==', v).get(); return s.docs.map(d => Object.assign({ STT: Number(d.id) }, d.data())).filter(r => r.Status !== 'LEFT'); }
+/** Tim theo ma kich hoat o moi bang. Chi muc cua Activation_Code chi mo cho collectionGroup (firestore.indexes.json), tim trong tung bang se bi Firestore tu choi */
+async function timMa(ma, bangs) {
+  const s = await dbio.db().collectionGroup('thanh_vien').where('Activation_Code', '==', ma).get();
+  for (const d of s.docs) { const b = bangs.find(x => x.id === d.ref.parent.parent.id), r = d.data(); if (b && r.Status !== 'LEFT') return { b, r: Object.assign({ STT: Number(d.id) }, r) }; }
+  return null;
+}
 const dsBang = async () => (await dbio.moiBang()).filter(b => b.active !== false && b.ten);
 const gon = ten => String(ten).replace(/\s*-\s*/g, ' ').trim();
 const dongTen = r => 'STT ' + r.STT + ' - ' + r.Ingame_Canonical + (r.Zalo_Name ? ' - ' + r.Zalo_Name : '');
 // Link khong kem tuan de mo ngay nao cung ra tuan hien tai
 const tinXong = r => 'Đại hiệp đã kích hoạt Bot thành công, từ nay Chấm công & Lương bạn hãy xem tại trang này mỗi ngày:\n' + logic.LINK_APP + '#xem=' + r.Activation_Code + '\n\nNếu có sai sót hãy liên hệ Thư ký để kiểm tra.';
-const tinMoi = bangs => { const t = bangs.filter(b => !/^test/i.test(b.ten)).map(b => gon(b.ten)); return 'Nhắn tên bang của bạn để kích hoạt' + (t.length ? ', ví dụ:\n' + t.join('\n') : '.'); };
+const tinMoi = bangs => { const t = bangs.filter(b => !/^test/i.test(b.ten)).map(b => gon(b.ten)); return 'Nhắn tên bang hoặc mã định danh của bạn để kích hoạt' + (t.length ? ', ví dụ:\n' + t.join('\n') : '.'); };
 
 /** Tach ten bang o dau tin: "Thích S3", "thich - s3 8", "S3 longkiem". Phan con lai la nguoi can tim. Ten goi tat phai chi dung 1 bang */
 function tachBang(text, bangs) {
@@ -135,6 +141,13 @@ async function tuNhan(text, uid, cid, ten) {
  * Gui ma kich hoat, hoac nhan ten bang roi lam theo Bot (tuNhan). Tra ve ma trang thai de log.
  */
 async function xuLyTin(up) {
+  try { return await xuLy1(up); } catch (e) { // loi may chu: bao nguoi choi thay vi im lang
+    console.error('[zalo] xu ly tin loi', e && (e.stack || e));
+    try { await guiTinZalo(String(up.message.chat.id), 'Bot đang bận, bạn nhắn lại sau ít phút. Vẫn không được thì nhắn Thư ký.'); } catch (e2) { /* khong gui duoc thi thoi */ }
+    return 'LOI';
+  }
+}
+async function xuLy1(up) {
   const m = up && up.message;
   if (!m || up.event_name !== 'message.text.received' || !m.from || m.from.is_bot || !m.chat) return 'BO_QUA';
   if (String(m.chat.chat_type || '').toUpperCase() === 'GROUP') return 'BO_QUA';
@@ -147,8 +160,7 @@ async function xuLyTin(up) {
   if (!khop) { const kq = await tuNhan(goc.slice(0, 200), uid, cid, String(m.from.display_name || '').trim()); if (kq.tin) await guiTinZalo(cid, kq.tin); return kq.st; }
 
   if (await soLanSai(uid) >= 5) return 'KHOA_TAM';
-  const bangs = await dsBang(); let ket = null;
-  for (const b of bangs) { const r = (await timCot(b.id, 'Activation_Code', khop))[0]; if (r) { ket = await noi(b, r, uid, cid, bangs); break; } }
+  const bangs = await dsBang(), thay = await timMa(khop, bangs); let ket = thay && await noi(thay.b, thay.r, uid, cid, bangs);
   if (!ket || ket.st === 'CO_CHU') {
     await tangSoLanSai(uid);
     ket = { st: 'MA_SAI', tin: (ket ? ket.tin : 'Mã này chưa đúng.\n\n' + tinMoi(bangs)) + (await soLanSai(uid) >= 5 ? '\n\nBạn đã gửi sai nhiều lần, thử lại sau 1 giờ.' : '') };
