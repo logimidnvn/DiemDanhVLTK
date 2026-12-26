@@ -11,6 +11,7 @@ const { layKimTuan } = require('./luong');
 const { dauTuanNay, hienTuan } = require('./lich_tuan');
 const { choChia } = require('./dau_gia');
 const { choDuyet } = require('./form_moi');
+const { demItDi } = require('./it_di');
 
 const TON_LAU = 14, CHO_ANH = 36e5; // hang ton tinh la lau sau 14 ngay; buoi cham cong cho 1 tieng sau gio dien ra
 const so = n => logic.so(logic.tron(n, 2));
@@ -42,7 +43,7 @@ async function viecCuaBang(b, cap) {
     if (trong.length) them(true, 'CHUA_CHAM', trong.length + ' buổi chưa chấm công', ke(trong.map(x => x.e.Ten_Hoat_Dong + ' ' + x.e.Gio + ' ' + ngay(x.d)), 2), 'Chấm', 'ChamCong', { week: w.sheet, soLuong: trong.length, ngay: trong[0].d, ev: trong[0].e.Event_ID });
   }
 
-  if (cham) { const don = await choDuyet(g); if (don.length) them(true, 'DON_MOI', don.length + ' người mới chờ duyệt', ke(don.map(d => d.STT + '. ' + d.Ingame), 2), 'Duyệt', 'DuyetMoi', { soLuong: don.length }); }
+  if (cham) { const don = await choDuyet(g); if (don.length) them(true, 'DON_MOI', don.length + ' người mới chờ duyệt', ke(don.map(d => d.STT + '. ' + d.Ingame), 2), 'Duyệt', 'DuyetMoi', { soLuong: don.length }); const it = await demItDi(g); if (it.n) them(false, 'IT_DI', it.n + ' người ít đi hoạt động', it.lau ? it.lau + ' người từ ' + it.roi + ' tuần liền' : 'Nên nhắc sớm', 'Xem', 'ItDi', { soLuong: it.n }); }
 
   if (luong) {
     const on = logic.bat(cfg.Tinh_Luong), tuan = n => ({ week: W[n].sheet });
