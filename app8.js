@@ -23,7 +23,7 @@ async function dgTai() {
 
 /* ----- tab Đấu giá ----- */
 async function veDauGia() {
-  const x = await taiX(), dau = tabBarLuong('daugia'); if (!co('TINH_LUONG')) return ['', h`${tuan(x)}${dau}<p class="none">Tài khoản này chưa có quyền tính lương nên không xem được đấu giá.</p>`]; if (!x.tinhLuong) return ['', h`${tuan(x)}${dau}<p class="none">Bang này đang tắt tính lương. Tài khoản chủ bật trong Cài đặt, Cách tính lương.</p>`];
+  const x = await taiX(), dau = tabBarLuong('daugia'); if (!co('TINH_LUONG')) return ['', h`${tuan(x)}${dau}<p class="none">Tài khoản này chưa có quyền tính lương nên không xem được đấu giá.</p>`]; if (!x.tinhLuong) return ['', h`${tuan(x)}${dau}<p class="none">Bang này đang tắt tính lương. Tài khoản chủ bật trong Cài đặt, Quản lý bang, Cách tính lương.</p>`];
   const d = await dgTai(), N = dgNguon(), ban = DG.xem === 'ban', sua = !d.daChot; if (DG.loc && !N.some(n => n.ma === DG.loc)) DG.loc = '';
   const no = d.khoan.filter(k => !k.nhan).reduce((a, k) => a + k.kim, 0); if (!no) DG.no = false;
   const L = (ban ? d.khoan : d.ton).filter(k => (!DG.loc || k.n === DG.loc) && (!ban || !DG.no || !k.nhan)), cho = d.cho.filter(c => c.cho > 0), lc = N.find(n => n.ma === DG.loc);
@@ -49,7 +49,7 @@ const tcGom = kim => Object.values(kim.reduce((o, k) => { const r = o[k.Nguon_Ma
 async function veLuongThuChi() {
   const x = await taiX(), dau = h`${tuan(x)}${tabBarLuong('thuchi')}`, phu = x.daChot ? 'Tuần đã chốt.' : 'Tuần đang mở, số còn thay đổi.';
   if (!x.coSheet) return ['Chưa có bảng công', h`${dau}<p class="none">Tuần này chưa có bảng công.</p>`];
-  if (!co('TINH_LUONG') || !x.tinhLuong) return [phu, h`${dau}<p class="none">Bang này đang tắt tính lương. Tài khoản chủ bật trong Cài đặt, Cách tính lương.</p>`];
+  if (!co('TINH_LUONG') || !x.tinhLuong) return [phu, h`${dau}<p class="none">Bang này đang tắt tính lương. Tài khoản chủ bật trong Cài đặt, Quản lý bang, Cách tính lương.</p>`];
   const T = x.tong, kim = x.kim || [], sua = !x.daChot, loc = (l, n) => kim.filter(k => k.Loai === l && (k.Nguon || '') === n), chi = loc('CHI', ''), dgia = loc('THU', 'DAU_GIA'), khac = loc('THU', ''), giai = loc('RIENG', 'GIAI'), rieng = loc('RIENG', '');
   const tong = L => L.reduce((a, k) => a + (+k.So_Kim || 0), 0), so2 = (n, am) => (am ? '−' : '+') + l2(n), nh = q => h`<span class="nh ${lop(q)}">${q === 'CHUNG' ? 'Thưởng riêng' : tenL(q)}</span>`;
   const tu = (ten, phu, t, toi) => h`<button type="button" class="tu-tc" data-a="luongTab" data-v="${toi}"><span class="lv-ten"><strong>${ten}</strong><span class="tom">${phu}</span></span><b class="so-tc">${so2(t)}</b>${ic('phai', 16, 2.4)}</button>`;
@@ -224,7 +224,7 @@ async function viecMo(v) {
   if (w.week) { const s = w.week; S.ngay = w.ngay || '20' + s.slice(4, 6) + '-' + s.slice(2, 4) + '-' + s.slice(0, 2); if (S.ngay > homNay()) S.ngay = homNay(); S.x = null; } if (w.ev) S.ev = w.ev;
   if (w.loai === 'CHUA_PHAT') { S.wpl = w.week; S.plTick = {}; S.plLoc = 'khong'; S.timPL = ''; } if (w.loai === 'CHUA_CHOT') S.moRaSoat = 1; if (w.loai === 'CHUA_NOI_ZALO') { S.loc = 'khong'; S.tim = ''; }
   if (w.loai === 'CHUA_NHAN' || w.loai === 'TON_LAU') DG = { loc: '', xem: w.loai === 'TON_LAU' ? 'ton' : 'ban', no: w.loai === 'CHUA_NHAN' };
-  if (w.tab) S.luongTab = w.tab; den({ Duyet: 'cham', ChamCong: 'cham', Luong: 'luong', ThanhVien: 'tv' }[w.toi] || 'cham');
+  if (w.loai === 'DON_MOI') S.dmXong = ''; if (w.tab) S.luongTab = w.tab; den({ Duyet: 'cham', ChamCong: 'cham', Luong: 'luong', ThanhVien: 'tv', DuyetMoi: 'duyetmoi' }[w.toi] || 'cham');
 }
 
 document.addEventListener('input', e => {
