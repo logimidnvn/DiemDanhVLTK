@@ -48,6 +48,8 @@ async function suaBang(id, patch) {
 async function chepCauHinhVaLich(guildNguon, guildDich) {
   const cfg = await db().collection('guilds').doc(guildNguon).collection('cau_hinh').doc('config').get();
   if (cfg.exists) await db().collection('guilds').doc(guildDich).collection('cau_hinh').doc('config').set(cfg.data(), { merge: true });
+  const form = await db().collection('guilds').doc(guildNguon).collection('cau_hinh').doc('form').get(); // noi dung form nguoi moi
+  if (form.exists) await db().collection('guilds').doc(guildDich).collection('cau_hinh').doc('form').set({ Cau: form.data().Cau || [] }, { merge: true });
   const lichSnap = await db().collection('guilds').doc(guildNguon).collection('lich_hoat_dong').get();
   if (!lichSnap.size) return;
   const batch = db().batch();
