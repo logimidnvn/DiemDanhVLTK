@@ -11,6 +11,7 @@ function soNhap(v) {
 const boDau = t => String(t == null ? '' : t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
 /** Nguồn thu: loại hoạt động của bang, rồi tới các hoạt động đánh giải (có tl = % bang nhận) */
 const dgNguon = () => S.x.dsLoai.filter(q => q.ma !== 'BOSS' && !q.an).map(q => ({ ma: q.ma, ten: q.ten, cl: lop(q.ma) })).concat(DG.d.giai.map(g => ({ ma: g.ma, ten: g.ten, tl: g.tl, cl: 'c-m' + (g.mau % 8) })));
+const dgGc = k => k.gc ? h`<span class="tl gc">${k.gc}</span>` : '';
 const dgLop = k => (dgNguon().find(n => n.ma === k.n) || { cl: 'c-KHAC' }).cl;
 const dgTim = t => { const k = boDau(t).trim(), c = k ? dgTV.filter(x => boDau(x.ingame) === k || boDau(x.zalo) === k) : []; return c.length === 1 ? c[0] : null; };
 const dgGoiY = (vp, sl) => { const g = DG.d.gia[khoa(vp)]; return g ? Math.round(g.don * (sl || 1)) : 0; }, dgGia = t => t.kim || dgGoiY(t.vp, t.sl);
@@ -29,8 +30,8 @@ async function veDauGia() {
   const L = (ban ? d.khoan : d.ton).filter(k => (!DG.loc || k.n === DG.loc) && (!ban || !DG.no || !k.nhan)), cho = d.cho.filter(c => c.cho > 0), lc = N.find(n => n.ma === DG.loc);
   const than = (k, phu, phai) => sua ? lvDong(h`${phu}${phai}`, k.vp, ['dgSua', k.id], ['dgXoa', k.id]) : h`<div class="vh"><div class="dg-tinh">${phu}${phai}</div></div>`;
   const ten = (k, phu) => h`<span class="lv-ten"><strong>${k.vp}${k.sl > 1 ? h` <i>×${so(k.sl)}</i>` : ''}</strong><span class="tom"><span class="nh ${dgLop(k)}">${k.ten}</span> ${phu}</span></span>`;
-  const dong = k => ban ? than(k, ten(k, h`${k.knb ? 'thu thẳng' : k.ai}${k.tl != null ? h`<span class="tl">Bang ${l2(k.bang)}, người chơi ${l2(k.kim - k.bang)}</span>` : ''}`), h`<span class="gia-dg"><b>${so(k.kim)}</b>${!k.nhan ? h`<button type="button" class="st-dg" data-a="dgNhan" data-v="${k.id}" aria-label="Chưa nhận kim, bấm khi đã nhận">Chưa nhận</button>` : ''}</span>`)
-    : than(k, ten(k, dgGia(k) ? (k.kim ? 'giá ' : 'gợi ý ') + so(dgGia(k)) + ' kim' : 'chưa có giá'), sua ? h`<button type="button" class="ban-dg" data-a="dgBan" data-v="${k.id}">Bán</button>` : '');
+  const dong = k => ban ? than(k, ten(k, h`${k.knb ? 'thu thẳng' : k.ai}${k.tl != null ? h`<span class="tl">Bang ${l2(k.bang)}, người chơi ${l2(k.kim - k.bang)}</span>` : ''}${dgGc(k)}`), h`<span class="gia-dg"><b>${so(k.kim)}</b>${!k.nhan ? h`<button type="button" class="st-dg" data-a="dgNhan" data-v="${k.id}" aria-label="Chưa nhận kim, bấm khi đã nhận">Chưa nhận</button>` : ''}</span>`)
+    : than(k, ten(k, dgGia(k) ? h`${(k.kim ? 'giá ' : 'gợi ý ') + so(dgGia(k)) + ' kim'}${dgGc(k)}` : h`chưa có giá${dgGc(k)}`), sua ? h`<button type="button" class="ban-dg" data-a="dgBan" data-v="${k.id}">Bán</button>` : '');
   return [d.daChot ? 'Tuần đã chốt.' : 'Tuần đang mở, số còn thay đổi.', h`${tuan(x)}${dau}
   <section class="the-dg"><div><span>Thu vào quỹ bang tuần này</span><strong>${l2(d.khoan.reduce((a, k) => a + k.bang, 0))} <small>kim</small></strong></div>${no ? h`<button type="button" class="no-dg" data-a="dgNo" aria-pressed="${DG.no ? 'true' : 'false'}">Chưa nhận<b>${so(no)} kim</b></button>` : ''}</section>
   ${cho.length ? h`<button type="button" class="cho-dg" data-a="luongTab" data-v="thuong"><span><strong>Người đánh giải chờ chia ${l2(cho.reduce((a, c) => a + c.cho, 0))} kim</strong><span class="sub">${cho.map(c => c.ten + ' ' + l2(c.cho)).join(', ')}. Chia ở tab Thưởng</span></span>${ic('phai', 17, 2.4)}</button>` : ''}
@@ -109,7 +110,7 @@ function dgForm(x, che) {
   <div id="dgo" class="o-f">${!ban ? h`<fieldset class="cn-dg"><legend>Hoạt động</legend><div>${N.map(k => h`<label class="${k.cl}"><input type="radio" name="n" value="${k.ma}" ${v.n === k.ma ? 'checked' : ''}>${k.ten}</label>`)}</div></fieldset>` : ''}
   ${ban ? h`<div class="hai-o deu"><label class="f">Số lượng bán<input id="dsl" inputmode="numeric" value="${v.sl}"></label><label class="f"><b class="gk">Giá (kim)</b><input id="dkim" inputmode="decimal" value="${v.kim ? so(v.kim) : ''}"></label></div>` : h`<div class="hai-o vpo"><label class="f">Vật phẩm<input id="dvp" list="lvp" autocomplete="off" maxlength="60" value="${v.knb ? '' : v.vp}"></label><label class="f">SL<input id="dsl" inputmode="numeric" value="${v.sl}"></label></div>`}
   <div class="${ban ? '' : 'hai-o'}" id="hmua"><div class="f vpo"><b class="nh-o">Người mua</b><input type="hidden" id="dai" value="${v.ai}"><button type="button" class="chon-dg" id="aib" data-a="dgMoNguoi"></button></div>${!ban ? h`<label class="f"><b class="gk">Giá (kim)</b><input id="dkim" inputmode="decimal" value="${v.kim ? so(v.kim) : ''}"></label>` : ''}</div>
-  <p class="sub" id="gy" hidden></p><label class="ck" id="ckt"><input type="checkbox" id="dnhan" ${v.nhan === false ? '' : 'checked'}><span>Đã nhận kim<span class="sub" style="display:block">Chưa nhận vẫn tính vào tuần đấu giá này</span></span></label></div>
+  <p class="sub" id="gy" hidden></p><label class="f">Ghi chú<input id="dgc" maxlength="100" autocomplete="off" placeholder="Không bắt buộc" value="${v.gc || ''}"></label><label class="ck" id="ckt"><input type="checkbox" id="dnhan" ${v.nhan === false ? '' : 'checked'}><span>Đã nhận kim<span class="sub" style="display:block">Chưa nhận vẫn tính vào tuần đấu giá này</span></span></label></div>
   <datalist id="lvp">${Object.values(DG.d.gia).map(g => h`<option value="${g.ten}"></option>`)}</datalist><p class="bad" id="dloi" role="alert" hidden></p><div class="luu"><button class="btn" type="button" data-a="dong">Huỷ</button><button class="btn main" type="button" data-a="dgLuu" id="dluu">Lưu</button></div>`); dgVe();
 }
 const dgV = q => { const e = $(q); return e ? e.value.trim() : ''; }, dgLoi = t => { const p = $('#dloi'); if (!p) return bao(t); p.textContent = t; p.hidden = false; p.scrollIntoView({ block: 'nearest' }); };
@@ -128,7 +129,7 @@ async function dgLuuDo(v, d, nut) {
   const F = DGF, week = S.x.week.sheet; let ds, tin;
   if (F.ds) { if (F.ds.some(r => !r.n || !r.vp || ((r.ai || r.knb) && !r.kim))) return dgLoi('Còn dòng thiếu thông tin, sửa ở ô phía trên'); ds = F.ds; }
   else {
-    const ban = F.che === 'ban', r = { n: ban ? F.x.n : (dlg.querySelector('[name=n]:checked') || {}).value, vp: ban ? F.x.vp : dgV('#dvp'), sl: soNhap(dgV('#dsl')) || 1, ai: F.knb ? '' : dgV('#dai'), stt: F.stt, kim: soNhap(dgV('#dkim')), nhan: $('#dnhan').checked, knb: F.knb };
+    const ban = F.che === 'ban', r = { n: ban ? F.x.n : (dlg.querySelector('[name=n]:checked') || {}).value, vp: ban ? F.x.vp : dgV('#dvp'), sl: soNhap(dgV('#dsl')) || 1, ai: F.knb ? '' : dgV('#dai'), stt: F.stt, kim: soNhap(dgV('#dkim')), nhan: $('#dnhan').checked, knb: F.knb, ghiChu: dgV('#dgc') };
     if (!r.n) return dgLoi('Chọn hoạt động'); if (!F.knb && !r.vp) return dgLoi('Nhập tên vật phẩm'); if (ban && !r.ai) return dgLoi('Chọn người mua'); if ((r.ai || F.knb) && !(r.kim > 0)) return dgLoi(F.knb ? 'Nhập số kim' : 'Nhập giá bán');
     if (ban) { if (r.sl > F.x.sl) return dgLoi('Chỉ còn tồn ' + so(F.x.sl)); if (await dgGuiNut(nut, async () => { const k = await goi('banTon', { week, id: F.x.id, ...r }); tin = k.con ? 'Đã bán ' + so(r.sl) + ', còn tồn ' + so(k.con) : 'Đã bán ' + F.x.vp; })) await dgXong(tin); return; }
     if (F.x) r.id = F.x.id; ds = [r];
