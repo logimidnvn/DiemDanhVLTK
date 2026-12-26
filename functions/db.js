@@ -112,6 +112,7 @@ async function doiSTT(guildId, a, b, hoanDoi, thanhVien) {
   (await G.collection('tuan_chot').get()).docs.forEach(d => { // so da chot di theo nguoi, so kim giu nguyen
     const x = d.data(), P = x.payroll, p = {}, co = o => o && (o[a] !== undefined || (hoanDoi && o[b] !== undefined));
     if (co(x.Da_Phat_STT)) p.Da_Phat_STT = khoa(x.Da_Phat_STT);
+    if (co(x.Di)) p.Di = khoa(x.Di); // so buoi di (it_di.js)
     if (P && ((P.rows || []).some(r => moi(r.stt) != null) || (P.kim || []).some(k => moi(k.STT) != null || moi(k.Mua_STT) != null) || co(P.heSoStt))) p.payroll = Object.assign({}, P, {
       rows: (P.rows || []).map(r => (moi(r.stt) == null ? r : Object.assign({}, r, { stt: moi(r.stt) }))).sort((m, n) => m.stt - n.stt),
       kim: (P.kim || []).map(k => Object.assign({}, k, moi(k.STT) == null ? {} : { STT: moi(k.STT) }, moi(k.Mua_STT) == null ? {} : { Mua_STT: moi(k.Mua_STT) }))
