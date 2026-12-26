@@ -248,7 +248,7 @@ let tm;
 
 
 let dang = 0; const bz = document.createElement('div'); bz.className = 'busy';
-const DOC = ['toi', 'nhacViec', 'xem', 'xemThang', 'dsThanhVien', 'xemTongKet', 'xemCachTinh', 'xemKhaoSat', 'dsBang', 'dsUser', 'xemKetNoi', 'xemMau', 'dsLichGui', 'xemLichTuan', 'xemDauGia', 'xemCanhBao'], CHI_DOC = ['raSoat', 'xemViecChot', 'boQuaRaSoat', 'guiThuCanhBao', 'kiemTen', 'xemThuMau', 'doiChieu', 'thuMake', 'demCongLich', 'dsBangTT', 'xemBangCT', 'xemForm', 'xemDonMoi'];
+const DOC = ['toi', 'nhacViec', 'xem', 'xemThang', 'dsThanhVien', 'xemTongKet', 'xemCachTinh', 'xemKhaoSat', 'dsBang', 'dsUser', 'xemKetNoi', 'xemMau', 'dsLichGui', 'xemLichTuan', 'xemDauGia', 'xemCanhBao'], CHI_DOC = ['raSoat', 'xemViecChot', 'boQuaRaSoat', 'guiThuCanhBao', 'kiemTen', 'xemThuMau', 'doiChieu', 'thuMake', 'demCongLich', 'dsBangTT', 'xemBangCT', 'xemForm', 'xemDonMoi', 'xemItDi'];
 const NHO = ['toi', 'nhacViec', 'xem', 'dsThanhVien'], TUOI = 20000; let dem = new Map(), hangDoc = [], doi = 0;
 const khoDem = () => { try { return localStorage.getItem('vl_key') ? localStorage : sessionStorage; } catch { return null; } };
 
@@ -288,10 +288,10 @@ const MH = {
   cham: ['Chấm công', 'CHAM_CONG', veCham], tv: ['Thành viên', 'XEM', veTV], luong: ['Công và lương', 'XEM', veLuong], caidat: ['Cài đặt', 'XEM', veCaiDat],
   viec: ['Việc cần làm', 'XEM', veViec], thuong: ['Thưởng riêng', 'TINH_LUONG', veThuong], khaosat: ['Nhập danh sách từ file', 'TINH_LUONG', veKhaoSat], lich: ['Lịch hoạt động', 'TINH_LUONG', veLich], tongket: ['Bảng tổng kết', 'TINH_LUONG', veTongKet],
   kiemten: ['Kiểm tra tên', 'CHAM_CONG', veKiemTen], mauds: ['Mẫu tin nhắn', 'TINH_LUONG', veMauDS], mau: ['Sửa mẫu', 'TINH_LUONG', veMau],
-  bang: ['Quản lý bang', 'XEM', veBang], bangct: ['Quản lý bang', 'XEM', veBangCT], formmoi: ['Form người mới', 'CHAM_CONG', veFormMoi], formsua: ['Nội dung form', 'ADMIN_BANG', veFormSua], duyetmoi: ['Duyệt người mới', 'CHAM_CONG', veDuyetMoi], tinh: ['Cách tính lương', 'ADMIN_BANG', veTinh], huongdan: ['Hướng dẫn', 'XEM', veHuongDan], gui: [ART ? 'Gửi tin qua Zalo' : 'Nối Zalo', 'CHAM_CONG', veGui],
+  bang: ['Quản lý bang', 'XEM', veBang], bangct: ['Quản lý bang', 'XEM', veBangCT], formmoi: ['Form người mới', 'CHAM_CONG', veFormMoi], formsua: ['Nội dung form', 'ADMIN_BANG', veFormSua], duyetmoi: ['Duyệt người mới', 'CHAM_CONG', veDuyetMoi], itdi: ['Ít hoạt động', 'CHAM_CONG', veItDi], itdicd: ['Cảnh báo ít hoạt động', 'ADMIN_BANG', veItDiCD], tinh: ['Cách tính lương', 'ADMIN_BANG', veTinh], huongdan: ['Hướng dẫn', 'XEM', veHuongDan], gui: [ART ? 'Gửi tin qua Zalo' : 'Nối Zalo', 'CHAM_CONG', veGui],
   phatluong: ['Phát lương', 'TINH_LUONG', vePhatLuong], botzalo: ['Bot Zalo', 'TINH_LUONG', veBotZalo], canhbao: ['Cảnh báo chốt lương', 'ADMIN_BANG', veCanhBao], lichgui: ['Lịch gửi', 'TINH_LUONG', veLichGui], thongbao: ['Thông báo', 'XEM', veThongBao], thongbaols: ['Lịch sử thông báo', 'XEM', veThongBaoLS], xoacong: ['Xoá công', 'CHAM_CONG', veXoaCong], ...MH_RIENG
 };
-const CHA = { kiemten: 'cham', mauds: 'botzalo', mau: 'mauds', make: 'ketnoi', thuong: 'luong', tongket: 'luong', khaosat: 'tv', lich: 'bangct', ketnoi: 'caidat', bang: 'caidat', bangct: 'bang', formmoi: 'bangct', formsua: 'formmoi', duyetmoi: 'formmoi', user: 'caidat', tinh: 'bangct', viec: '', huongdan: '', gui: 'huongdan', phatluong: 'tv', lichgui: 'botzalo', canhbao: 'bangct', thongbao: 'caidat', thongbaols: 'thongbao', xoacong: 'luong' };
+const CHA = { kiemten: 'cham', mauds: 'botzalo', mau: 'mauds', make: 'ketnoi', thuong: 'luong', tongket: 'luong', khaosat: 'tv', lich: 'bangct', ketnoi: 'caidat', bang: 'caidat', bangct: 'bang', formmoi: 'bangct', formsua: 'formmoi', duyetmoi: 'formmoi', itdi: 'tv', itdicd: 'bangct', user: 'caidat', tinh: 'bangct', viec: '', huongdan: '', gui: 'huongdan', phatluong: 'tv', lichgui: 'botzalo', canhbao: 'bangct', thongbao: 'caidat', thongbaols: 'thongbao', xoacong: 'luong' };
 const trang = () => { const t = location.hash.slice(1).split('?')[0]; return MH[t] && co(MH[t][1]) ? t : co('CHAM_CONG') ? 'cham' : 'luong'; };
 const den = t => { if (location.hash === '#' + t) ve(); else location.hash = t; };
 const choDuyet = () => S.viec.filter(v => v.guild === S.g && v.loai === 'DUYET_TEN').reduce((a, v) => a + v.soLuong, 0);
