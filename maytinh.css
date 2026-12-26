@@ -34,7 +34,7 @@ main .row:has(>.nguoi[hidden]){display:none}.so4 .ibtn{width:14px;height:14px;fo
 .hang-l .kinh,.hang-l .tat,.hang-l.mo .tat,.hang-l.mo .kinh{display:none}.hang-l .timo,.hang-l.mo .timo{display:block;flex:0 0 320px}.hang-l .ch-dg,.hang-l.mo .ch-dg{display:flex;margin:0;padding:0;flex-wrap:nowrap}
 /* Khung chung 1120px, canh giữa, mọi trang cùng một mép trái */
 .app{--le:max(32px,calc((100% - 1120px)/2))}main,.top{max-width:none!important;padding-left:var(--le);padding-right:var(--le)}.top{padding-top:20px}main{padding-top:14px;padding-bottom:32px;gap:16px}.side b{font-size:19px}
-.p-caidat main>*,.p-tinh main>*,.p-bang main>*,.p-bangct main>*,.p-formmoi main>*,.p-formsua main>*,.p-duyetmoi main>*,.p-lich main>*,.p-ketnoi main>*,.p-huongdan main>*,.p-gui main>*,.p-duyet main>*,.p-make main>*,.p-user main>*,.p-botzalo main>*,.p-viec main>*{width:100%;max-width:800px}
+.p-caidat main>*,.p-tinh main>*,.p-bang main>*,.p-bangct main>*,.p-formmoi main>*,.p-formsua main>*,.p-duyetmoi main>*,.p-itdi main>*,.p-itdicd main>*,.p-lich main>*,.p-ketnoi main>*,.p-huongdan main>*,.p-gui main>*,.p-duyet main>*,.p-make main>*,.p-user main>*,.p-botzalo main>*,.p-viec main>*{width:100%;max-width:800px}
 /* Thanh nút dưới cùng: nền trắng, nút gọn bên phải */
 .hd,.app.rong .hd{flex-direction:row;align-items:center;justify-content:flex-end;gap:16px;max-width:none;padding:12px var(--le);background:var(--t);border-top:1px solid var(--l)}.hd>*{width:auto;max-width:none}.hd>.btn{min-width:280px;min-height:50px;font-size:16px;order:2}.hd>.box{flex:1;padding:0!important;gap:16px;justify-content:flex-start!important}.hd>p{margin:0!important}.hd>.luu{width:480px}
 main>.wide,main>.btn{width:auto;align-self:flex-start;min-width:240px}
