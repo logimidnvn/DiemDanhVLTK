@@ -228,7 +228,7 @@ async function duyetDon(q, by) {
       if (trung) throw new Error('Tên ' + d.Ingame + ' đã có trong bang ở STT ' + trung.STT);
       if (!trong.includes(stt)) { await tra(); return loi('STT_HET', { stt, trong }); }
       ma = stt === d.STT ? d.Ma : await maMoi(stt, d.Ingame, d.Zalo, g);
-      const T = d.Tra || {}, moi = { Discord_Raw: [stt, d.Ingame, d.Zalo].join(' - '), Ingame_Canonical: d.Ingame, Zalo_Name: d.Zalo, Phai: logic.chuanPhai(T.phai || ''), Cap: String(T.cap || ''), Vai_Tro: '', He_So: '', Status: 'ACTIVE', Activation_Code: ma, Vao_Luc: nay() };
+      const T = d.Tra || {}, moi = { Discord_Raw: [stt, d.Ingame, d.Zalo].join(' - '), Ingame_Canonical: d.Ingame, Zalo_Name: d.Zalo, Phai: logic.chuanPhai(T.phai || ''), Cap: String(T.cap || ''), Vai_Tro: '', He_So: 1, Status: 'ACTIVE', Activation_Code: ma, Vao_Luc: nay() };
       if (d.Zalo_User_ID) { await zalo.goNoiCu(d.Zalo_User_ID); Object.assign(moi, { Zalo_User_ID: d.Zalo_User_ID, Zalo_Chat_ID: d.Zalo_Chat_ID, Activated_At: nay() }); }
       if (cho) { // so cua nguoi da roi: chuyen nguoi cu cung toan bo cong, luong cu sang so luu tru tu 1001 tro len, nguoi moi bat dau trang
         const luu = Math.max(1000, ...roster.map(r => Number(r.STT))) + 1, X = Object.assign({}, cho); delete X.STT;
@@ -276,8 +276,8 @@ async function dsBangTT(u) {
   })) };
 }
 async function xemBangCT(q) {
-  const g = q.guild, [r, cfg, lich, f, don] = await Promise.all([dbio.layRoster(g), dbio.cauHinh(g), dbio.layLichHoatDong(g), layForm(g), choDuyet(g)]);
-  return { ok: true, soNguoi: r.filter(x => x.Status !== 'LEFT').length, hoatDong: Array.from(new Set(lich.filter(e => e.An !== true && logic.bat(e.Active)).map(e => e.Ten_Hoat_Dong).filter(Boolean))), coLuong: logic.bat(cfg.Tinh_Luong), cach: cfg.Cach_Chia || 'TONG', nguoiXem: cfg.Hien_Thi_CT_Nguoi_Choi || 'TONG', thuTu: cfg.Thu_Tu_Ten_Anh || 'INGAME_ZALO', formMo: f.mo, cho: don.length };
+  const g = q.guild, [r, cfg, lich, f, don, it] = await Promise.all([dbio.layRoster(g), dbio.cauHinh(g), dbio.layLichHoatDong(g), layForm(g), choDuyet(g), require('./it_di').layCai(g)]);
+  return { ok: true, itDi: it.bat, soNguoi: r.filter(x => x.Status !== 'LEFT').length, hoatDong: Array.from(new Set(lich.filter(e => e.An !== true && logic.bat(e.Active)).map(e => e.Ten_Hoat_Dong).filter(Boolean))), coLuong: logic.bat(cfg.Tinh_Luong), cach: cfg.Cach_Chia || 'TONG', nguoiXem: cfg.Hien_Thi_CT_Nguoi_Choi || 'TONG', thuTu: cfg.Thu_Tu_Ten_Anh || 'INGAME_ZALO', formMo: f.mo, cho: don.length };
 }
 
 module.exports = { moForm, xemDon, kiemTenMoi, guiForm, xemForm, luuForm, xemDonMoi, duyetDon, tuChoiDon, choDuyet, timDonTheoMa, timDonCho, tamNoi, dsBangTT, xemBangCT, CAU_MAU };

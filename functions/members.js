@@ -73,7 +73,7 @@ async function themTV(q) {
     if (so[stt]) return loi.push(nhan + 'STT ' + stt + ' đã có');
     if (ten[kt]) return loi.push(nhan + 'tên đã có ở STT ' + ten[kt]);
     so[stt] = 1; ten[kt] = stt;
-    moi.push({ STT: stt, Discord_Raw: [stt, name].concat(v.zalo || []).join(' - '), Ingame_Canonical: name, Zalo_Name: v.zalo || '', Phai: v.phai || '', Cap: v.cap ? String(v.cap).trim() : '', Vai_Tro: v.vaiTro || '', He_So: v.heSo ? logic.heSoHopLe(v.heSo) : '', Status: 'ACTIVE' });
+    moi.push({ STT: stt, Discord_Raw: [stt, name].concat(v.zalo || []).join(' - '), Ingame_Canonical: name, Zalo_Name: v.zalo || '', Phai: v.phai || '', Cap: v.cap ? String(v.cap).trim() : '', Vai_Tro: v.vaiTro || '', He_So: v.heSo ? logic.heSoHopLe(v.heSo) : '', Status: 'ACTIVE', Vao_Luc: new Date().toISOString() });
   });
   const xem = moi.map(m => ({ stt: m.STT, ingame: m.Ingame_Canonical, zalo: m.Zalo_Name }));
   if (loi.length || !moi.length || q.xacNhan === false) return { ok: !loi.length && moi.length > 0, xemTruoc: true, loi, list: xem };
@@ -112,7 +112,7 @@ async function napDanhSach(q) {
         const r0 = bySTT[sttCu];
         doiStt.push({ sttCu, sttMoi: stt, ingame: name, zalo: v.zalo || r0.Zalo_Name || '', heSo: heSo !== '' ? heSo : r0.He_So, phai: phai || r0.Phai || '', cap: capDo || r0.Cap || '' });
       } else if (sttCu != null) { return loi.push(nhan + 'tên đã có ở STT ' + sttCu); }
-      else { moi.push({ STT: stt, Discord_Raw: [stt, name].concat(v.zalo || []).join(' - '), Ingame_Canonical: name, Zalo_Name: v.zalo || '', He_So: heSo, Phai: phai, Cap: capDo, Status: 'ACTIVE' }); }
+      else { moi.push({ STT: stt, Discord_Raw: [stt, name].concat(v.zalo || []).join(' - '), Ingame_Canonical: name, Zalo_Name: v.zalo || '', He_So: heSo, Phai: phai, Cap: capDo, Status: 'ACTIVE', Vao_Luc: new Date().toISOString() }); }
       tenDaDung[logic.khoaDau(name)] = stt;
     }
   });
@@ -163,7 +163,7 @@ async function suaTV(q) {
   if (q.vaiTro != null) p.Vai_Tro = String(q.vaiTro).trim();
   if (q.cap != null) p.Cap = String(q.cap).trim();
   if (q.heSo != null) p.He_So = q.heSo === '' ? '' : logic.heSoHopLe(q.heSo);
-  if (typeof q.roiBang === 'boolean') { p.Status = q.roiBang ? 'LEFT' : 'ACTIVE'; if (!q.roiBang) p.Roi_Luc = ''; else if (r.Status !== 'LEFT') p.Roi_Luc = new Date().toISOString(); } // Roi_Luc: de biet khi nao STT nay dung lai duoc
+  if (typeof q.roiBang === 'boolean') { p.Status = q.roiBang ? 'LEFT' : 'ACTIVE'; if (!q.roiBang) { p.Roi_Luc = ''; if (r.Status === 'LEFT') p.Vao_Luc = new Date().toISOString(); } else if (r.Status !== 'LEFT') p.Roi_Luc = new Date().toISOString(); } // Roi_Luc: de biet khi nao STT nay dung lai duoc
   if (p.Ingame_Canonical || p.Zalo_Name != null) p.Discord_Raw = [r.STT, p.Ingame_Canonical || r.Ingame_Canonical].concat((p.Zalo_Name != null ? p.Zalo_Name : r.Zalo_Name) || []).join(' - ');
 
   await dbio.suaThanhVien(q.guild, r.STT, p);

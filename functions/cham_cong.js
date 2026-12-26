@@ -167,7 +167,7 @@ async function duyetThem(q, by) {
 
   await dbio.ghiThanhVien(q.guild, stt, {
     Discord_Raw: [stt, name].concat(zalo || []).join(' - '), Ingame_Canonical: name, Zalo_Name: zalo,
-    Phai: phai, Vai_Tro: '', He_So: heSo, Status: 'ACTIVE'
+    Phai: phai, Vai_Tro: '', He_So: heSo, Status: 'ACTIVE', Vao_Luc: new Date().toISOString()
   });
   await ganCong(q.guild, ref, stt, by, 'TAY_THEM_MOI');
   const ma = await members.sinhMa(q.guild, stt);
