@@ -203,13 +203,13 @@ async function canhMau() {
   if (!$('#mtben') || M.kind !== k || $('#mt').value !== t) return; M.tin = r ? r.tin : ''; $('#mtben').innerHTML = out(loi ? h`<div class="alert"><p>${loi}</p></div>` : h`${r.ten && h`<div class="sbw"><span>Số của <b>${r.stt}. ${r.ten}</b></span><button class="btn sm nhat" data-a="mtNguoi">Đổi người</button></div>`}<p class="bong">${r.tin}</p><div style="display:flex;justify-content:space-between;align-items:center"><span class="sub">${so(r.tin.length)} ký tự, tối đa 2.000</span><button class="btn sm" data-a="mtChep">Chép tin</button></div>`);
 }
 async function veMau() {
-  const qs = new URLSearchParams(location.hash.split('?')[1] || ''), kind = qs.get('kind'), id = qs.get('id') || '', rong = innerWidth >= 1000, khoa = id || ('moi:' + kind);
+  const qs = new URLSearchParams(location.hash.split('?')[1] || ''), kind = qs.get('kind'), id = qs.get('id') || '', rong = innerWidth >= 1000, goc = qs.has('id'), khoa = id || ((goc ? 'goc:' : 'moi:') + kind); // co id nhung trong: mau goc dang dung, chua luu rieng
   if (!S.mt || S.mt.g !== S.g || S.mt.khoa !== khoa) {
-    const r = await goi('dsMauTin'), m = id ? r.list.find(x => x.id === id) : null, cung = r.list.filter(x => x.kind === kind), mau0 = cung[0] || {};
+    const r = await goi('dsMauTin'), m = goc ? r.list.find(x => x.kind === kind && x.id === id) : null, cung = r.list.filter(x => x.kind === kind), mau0 = cung[0] || {};
     S.mt = { g: S.g, khoa: khoa, kind: kind, id: id, ten: m ? m.ten : '', noiDung: m ? m.noiDung : '', macDinh: m ? m.macDinh : !cung.length, muc: mau0.muc || [], soCungLoai: cung.length, xem: '' };
   }
   const M = S.mt; if (rong) M.xem = '';
-  const dau = !rong && seg([['', 'Soạn'], ['1', 'Xem thử']], M.xem || '', 'mtXem', 'Soạn hoặc xem thử'), tt = tenBang() + '. ' + KINDTEN[M.kind] + (id ? '' : ' · mẫu mới');
+  const dau = !rong && seg([['', 'Soạn'], ['1', 'Xem thử']], M.xem || '', 'mtXem', 'Soạn hoặc xem thử'), tt = tenBang() + '. ' + KINDTEN[M.kind] + (goc ? '' : ' · mẫu mới');
   if (M.xem) {
     if (M.kind !== 'NOI' && !S.x) await taiX(); let r, loi = ''; try { r = await goi('xemThuMau', { kind: M.kind, text: M.noiDung, week: S.x ? S.x.week.sheet : '', stt: M.stt || 0 }); M.tin = r.tin; } catch (e) { loi = e.message; M.tin = ''; }
     return [tt, h`${dau}${loi ? h`<div class="alert"><p>${loi}</p></div>` : h`${r.ten && h`<div class="sbw"><span>Số của <b>${r.stt}. ${r.ten}</b></span><button class="btn sm nhat" data-a="mtNguoi">Đổi người</button></div>`}<p class="bong">${r.tin}</p><p class="sub ${r.tin.length > 2000 ? 'bad' : ''}">${so(r.tin.length)} ký tự, tối đa 2.000.</p>`}`, false, null, h`<div class="g2"><button class="btn big" data-a="mtChep">Chép tin</button><button class="btn main big" data-a="mtLuu">Lưu mẫu</button></div>`];
