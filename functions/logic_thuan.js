@@ -333,4 +333,4 @@ function soanTin(o) {
 }
 
 
-module.exports = { soNhap, boDau, khoa, khoaDau, giong, phanTen, tachDong, chuanBiRoster, doiSoat, doiSoatCapDoi, dongTheoThuTu, chuanPhai, locKhaoSat, soKhaoSat, congNgay, thuCua, tenThu, tuanCua, tuanTuTen, giay, kiemTraKhung, tron, bat, nhanThuong, bacThuong, tinhLuong, xuong2, lamTronKim, taoMa, RE_MA, so, so2, gioNgan, ngayNgan, dienMau, soanTin, mauMoi, linkRieng, MAU_GOC, MUC, MUC_CHUNG, NHOM1, GIO_GUI, PHAI_MA, heSoHopLe, sachVaiTro, TEN_TIN };
+module.exports = { LINK_APP, soNhap, boDau, khoa, khoaDau, giong, phanTen, tachDong, chuanBiRoster, doiSoat, doiSoatCapDoi, dongTheoThuTu, chuanPhai, locKhaoSat, soKhaoSat, congNgay, thuCua, tenThu, tuanCua, tuanTuTen, giay, kiemTraKhung, tron, bat, nhanThuong, bacThuong, tinhLuong, xuong2, lamTronKim, taoMa, RE_MA, so, so2, gioNgan, ngayNgan, dienMau, soanTin, mauMoi, linkRieng, MAU_GOC, MUC, MUC_CHUNG, NHOM1, GIO_GUI, PHAI_MA, heSoHopLe, sachVaiTro, TEN_TIN };
