@@ -7,6 +7,7 @@ const logic = require('./logic_thuan');
 const dbio = require('./db');
 const { xemLuongTuan } = require('./luong');
 const { hienTuan } = require('./lich_tuan');
+const khoaTuan = require('./khoa_tuan');
 
 /** Hoat dong da den gio dien ra trong tuan ma chua ai co cong - dau hieu quen gui anh/cham cong */
 async function cotTrong(guildId, week, cham) { // cham: cac dong cong cua tuan neu da doc san
@@ -30,9 +31,13 @@ async function daKhoaTuan(guildId, week) {
 
 /** Chot luong 1 tuan. q: {guild, week, xacNhanTrong?}. by: ten nguoi chot. */
 async function chotLuong(q, by) {
-  const da = await dbio.layTuanChot(q.guild, q.week);
-  if (da && da.Status === 'LOCKED') return { ok: true, already: true };
-
+  const giu = await khoaTuan.giuCho(q.guild, q.week);
+  if (giu === 'LOCKED') return { ok: true, already: true };
+  if (giu) return { ok: false, code: 'DANG_CHOT', message: 'Có người đang chốt lương tuần này, chờ vài giây rồi mở lại' };
+  let xong = false;
+  try { const r = await chotKhiDaGiu(q, by); xong = r.ok; return r; } finally { if (!xong) await khoaTuan.nhaCho(q.guild, q.week); }
+}
+async function chotKhiDaGiu(q, by) {
   const cho = await dbio.demChoDuyet(q.guild, q.week);
   if (cho) return { ok: false, code: 'CON_CHO_DUYET', message: 'Còn ' + cho + ' dòng chờ duyệt (NEED_REVIEW), duyệt xong mới chốt được' };
 
@@ -45,11 +50,13 @@ async function chotLuong(q, by) {
   }
 
   const ketQua = await xemLuongTuan(q.guild, q.week);
+  if (q.canPhat != null && ketQua.on && Math.abs(Number(q.canPhat) - ketQua.tong.canPhat) > 0.01) return { ok: false, code: 'SO_DOI', message: 'Số liệu vừa đổi trong lúc bạn xem, kiểm tra lại rồi chốt' };
   await dbio.ghiTuanChot(q.guild, q.week, {
     Status: 'LOCKED', Locked_By: by, Locked_At: new Date().toISOString(),
-    payroll: ketQua, Da_Phat: false
+    payroll: ketQua, Da_Phat: false, Dang_Chot: null
   });
-  return { ok: true, coLuong: !!ketQua.on, luongDu: (ketQua.tong || {}).luongDu, canPhat: (ketQua.tong || {}).canPhat };
+  const sau = await dbio.layTuanChot(q.guild, q.week);
+  return { ok: true, phieuCho: !!(sau && sau.Phieu_Cho), coLuong: !!ketQua.on, luongDu: (ketQua.tong || {}).luongDu, canPhat: (ketQua.tong || {}).canPhat };
   // Ghi chu: gui thong bao Zalo (guiKhiDu/guiHangCho trong ban goc) chua port - can Zalo OA API credentials, de sau.
 }
 
