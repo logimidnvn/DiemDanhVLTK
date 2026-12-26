@@ -146,7 +146,7 @@ const theMoi = (tong, noi) => tong > noi ? h`<section class="box dcg10"><h2 styl
 const tenBangMoi = () => (S.bang.find(b => b.id === S.g) || {}).ten || '';
 Object.assign(CB_A, {
   kichHoat: kichHoatMo,
-  chepMoi: () => chep('NHẬN CÔNG VÀ LƯƠNG QUA ZALO\nBANG ' + tenBangMoi().toUpperCase() + '\n\n1. KÍCH HOẠT BOT ZALO\nBấm link: ' + LINK_BOT + '\nNhắn cho Bot: ' + tenGon(tenBangMoi()) + '\n\n2. NHẬN LINK LƯƠNG CỦA TÔI\nBot trả về STT, tên, mã định danh của bạn và link để mở nhanh công, lương.\n\nMỗi người chỉ làm 1 lần. Không mở được link thì tìm trong Zalo: ' + TEN_BOT),
+  chepMoi: () => chep('NHẬN CÔNG VÀ LƯƠNG QUA ZALO\nBANG ' + tenBangMoi().toUpperCase() + '\n\n1. KÍCH HOẠT BOT ZALO\nBấm link: ' + LINK_BOT + '\nNhắn cho Bot: ' + tenGon(tenBangMoi()) + '\n\n2. NHẬN LINK LƯƠNG CỦA TÔI\nBot gửi link riêng của bạn. Bấm vào để xem công và lương mỗi ngày.\n\nMỗi người chỉ làm 1 lần. Không mở được link thì tìm trong Zalo: ' + TEN_BOT),
   chepChua: async () => { const l = (await goi('dsThanhVien', {})).list.filter(t => !t.roiBang && !t.daKetNoiZalo); return chep('CÒN ' + l.length + ' NGƯỜI CHƯA KÍCH HOẠT BOT\n\n' + l.map(t => t.stt + '. ' + (t.ingame || t.zalo)).join('\n') + '\n\nMở Bot rồi nhắn: ' + tenGon(tenBangMoi()) + '\n' + LINK_BOT); },
   goNoi: async v => { const t = (await goi('dsThanhVien', {})).list.find(x => x.stt === +v); if (!t || !await hoi('Gỡ nối Zalo của ' + t.ingame + '?', h`<p>Người này sẽ không nhận tin từ Bot cho tới khi kích hoạt lại. Công và lương giữ nguyên.</p>`, 'Gỡ nối', 'red')) return; await goi('goNoi', { stt: +v }); await ve(); bao('Đã gỡ nối'); }
 });
