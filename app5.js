@@ -31,7 +31,7 @@ function veSonMon(x, tk) {
   return h`<div class="smon"><h1 class="sm-an-chu">Sổ Lương Bang</h1>${R(SM_MAI)}
   <div class="sm-giay">
   <div class="sm-tuan"><button type="button" data-a="tuanCaNhan" data-v="-1" aria-label="Tuần trước">${ic('trai', 22, 2.6)}</button><strong>${ngan(x.week.start)} – ${ngan(x.week.end)}</strong><button type="button" data-a="tuanCaNhan" data-v="1" aria-label="Tuần sau">${ic('phai', 22, 2.6)}</button></div>
-  <div class="sm-ai"><strong>Đại Hiệp ${x.ingame}</strong><span>Bang <b>${x.bang}</b> · STT <b>${x.stt}</b>${x.roiBang ? ' · đã rời bang' : ''}</span>${dongMa()}</div>
+  <div class="sm-ai"><strong>Đại Hiệp ${x.ingame}</strong><span>Bang <b>${x.bang}</b> · STT <b>${x.stt}</b>${x.roiBang ? ' · đã rời bang' : ''}</span>${dongMa()}</div>${theZalo(x)}
   <div class="sm-lon">${R(SM_NUI)}${x.daChot && !tam ? R(SM_CHOT) : ''}<p>${tam ? 'Công tạm tính' : 'Tổng nhận tuần này'}</p><div class="sm-so" style="font-size:${tam ? 60 : dau.length > 7 ? 42 : dau.length > 5 ? 50 : 60}px">${tam ? cong : dau}<small>${tam ? 'công' : 'kim'}</small></div><p>${tk.td}/${tk.tt} buổi${hs != null ? ' · Hệ số ' + so(hs) : ''}</p></div>
   <p class="sm-chao">${tk.greet}</p>
   ${f && !tam ? h`${vach}<div class="sm-h"><h2>Lương chi tiết</h2><span>kim</span></div>${rows.length ? h`<p class="sm-chu sm-chu0">Bấm vào <i class="ibtn" aria-hidden="true">i</i> để xem cách tính</p>` : ''}${rows.length ? h`<ol class="sm-ds">${rows}</ol>` : h`<p class="sm-chu">Tuần này chưa có công.</p>`}
