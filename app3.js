@@ -306,10 +306,6 @@ const A = {
   xoaBangHang: xoaBangHangDo,
   apDungQuyen: () => { const vs = [...dlg.querySelectorAll('.qNhanh:checked')].map(c => c.value); dlg.querySelectorAll('.pickBang:checked').forEach(c => { QOPT.forEach(q => { const i = dlg.querySelector('input[name="q_' + c.value + '_' + q[0] + '"]'); if (i) i.checked = vs.indexOf(q[0]) >= 0; }); }); },
   datLaiTatCaMK: async () => { if (!await hoi('Đặt lại mật khẩu 123456 cho tất cả?', h`<p>Mọi tài khoản (kể cả của bạn) sẽ có mật khẩu là 123456. Nên nhắc mọi người đổi lại sau.</p>`, 'Đặt lại')) return; const r = await goi('datLaiTatCaMK'); bao('Đã đặt lại mật khẩu cho ' + r.soLuong + ' tài khoản'); },
-  cachChia: async v => { if (v !== S.ct.Cach_Chia) { await goi('caiLuong', { Cach_Chia: v }); ve(); } },
-  doiCongThuc: async v => { await goi('doiCongThuc', { Cach_Chia: v }); bao('Đã đổi công thức lương'); ve(); },
-  doiCheDoCTNguoiChoi: async v => { await goi('doiCheDoCTNguoiChoi', { che_do: v }); bao('Đã lưu'); ve(); },
-  doiThuTuAnh: async v => { await goi('doiThuTuAnh', { Thu_Tu_Ten_Anh: v }); bao('Đã lưu'); ve(); },
   viec: viecMo,
 };
 Object.assign(A, {
@@ -349,9 +345,10 @@ document.addEventListener('input', e => { if (e.target.id === 'tim') { S.tim = e
 document.addEventListener('paste', e => { if (S.t === 'cham' && $('#tep') && e.clipboardData && e.clipboardData.files.length) { e.preventDefault(); nhanTep(e.clipboardData.files); } });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('.chi')) A.chiDong(); });
 dlg.addEventListener('click', e => { if (e.target === dlg && dlg.querySelector('.tam') && !dlg.querySelector('.luu')) dlg.close(); });
-addEventListener('hashchange', () => { hdDon(); if (linkBang()) return location.reload(); if (linkXem() || S.xemLink) return moLinkXem(); if (S.me) { if (dlg.open) dlg.close(); if (soNB()) { bao('Đã bỏ ' + soNB() + ' thay đổi công chưa lưu'); S.nb = {}; } swOpen = null; scrollTo(0, 0); ve(); } }); addEventListener('resize', () => { if ($('.chi')) chiDan(+$('.chi .main').dataset.v - 1); }); setInterval(() => { if (!document.hidden) chuong(); }, 300000); document.addEventListener('visibilitychange', () => { if (!document.hidden && S.me) chuong(); });
+addEventListener('hashchange', () => { hdDon(); if (linkBang() || fmMoi()) return location.reload(); if (linkXem() || S.xemLink) return moLinkXem(); if (S.me) { if (dlg.open) dlg.close(); if (soNB()) { bao('Đã bỏ ' + soNB() + ' thay đổi công chưa lưu'); S.nb = {}; } swOpen = null; scrollTo(0, 0); ve(); } }); addEventListener('resize', () => { if ($('.chi')) chiDan(+$('.chi .main').dataset.v - 1); }); setInterval(() => { if (!document.hidden) chuong(); }, 300000); document.addEventListener('visibilitychange', () => { if (!document.hidden && S.me) chuong(); });
 S.url = API_URL || nho.doc('vl_url'); S.user = nho.doc('vl_user'); S.key = nho.doc('vl_key');
 if (linkXem()) moLinkXem();
+else if (fmMoi()) veMoi();
 else if (linkBang()) { const ma = nho.doc('vl_vt') === 'player' && nho.doc('vl_ma'); ma ? vaoCaNhan(ma) : veTimMa(); }
 else if (S.url && S.user && S.key) vao();
 else if (nho.doc('vl_vt') === 'player') { const ma = nho.doc('vl_ma'); ma ? vaoCaNhan(ma) : veTimMa(); }

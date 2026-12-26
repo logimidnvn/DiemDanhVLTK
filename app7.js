@@ -27,14 +27,20 @@ const HD_BUOC = {
     ['.vds .vh', 'Bấm ‹ hoặc vuốt trái', 'Hiện nút Sửa và Xoá. Công tắc để tạm tắt một khung giờ.'],
     ['[data-a=nhomPLQL]', 'Đặt giờ riêng từng thứ', 'Thêm loại hoạt động hoặc bấm + để thêm khung giờ. Xoá lịch không làm mất công đã chấm.']],
   caidat: [
-    ['a[href="#lich"]', 'Lịch hoạt động', 'Đặt tên hoạt động và giờ riêng cho từng thứ.'],
-    ['[data-a=doiCongThuc]', 'Công thức tính lương', 'Tính gộp: một giá cho mọi công. Chi tiết: mỗi loại hoạt động một giá.', 'section'],
-    ['[data-a=doiCheDoCTNguoiChoi]', 'Người chơi thấy gì', 'Chọn mức chi tiết của công thức trong trang Lương của tôi.', 'section'],
+    ['a[href="#bang"],a[href="#bangct"]', 'Quản lý bang', 'Mọi cài đặt của bang nằm ở đây: lịch, lương, chấm công, form người mới.'],
     ['a[href="#user"]', 'Cấp quyền cho người khác', 'Tạo tài khoản và chọn quyền riêng ở từng bang.']],
+  bangct: [
+    ['a[href="#lich"]', 'Lịch hoạt động', 'Đặt tên hoạt động và giờ riêng cho từng thứ.'],
+    ['[data-v=cach]', 'Công thức tính lương', 'Bấm vào để đổi. Chữ bên phải là lựa chọn đang dùng.'],
+    ['a[href="#formmoi"]', 'Form người mới', 'Lấy link gửi người chơi, duyệt đơn và sửa câu hỏi.']],
+  formmoi: [
+    ['main [data-a=chep]', 'Link gửi cho người chơi', 'Chép link này dán vào nhóm Zalo. Mỗi bang có link riêng.'],
+    ['a[href="#duyetmoi"]', 'Duyệt người mới', 'Duyệt xong người đó vào danh sách bang, Bot nhắn kết quả và link xem lương.'],
+    ['a[href="#formsua"]', 'Sửa câu hỏi', 'Thêm, sửa, xoá câu hỏi và lựa chọn, chỉ áp dụng cho bang này.']],
   canhan: [
     ['.sm-tuan,.weekbar', 'Chọn tuần', 'Bấm mũi tên để xem lương tuần trước hoặc tuần sau.'],
     ['.sm-ma', 'Mã định danh của bạn', 'Bấm nút chép để lấy mã đầy đủ. Dùng mã này để xem lương trên máy khác, đừng gửi cho người lạ.'],
-    ['.kh-the', 'Nhận tin qua Zalo', 'Bấm Kích hoạt Bot, dòng cần gửi được chép sẵn. Dán vào Zalo Bot rồi gửi, chỉ làm 1 lần.'],
+    ['.kh-the', 'Nhận tin qua Zalo', 'Bấm Kích hoạt Bot rồi nhắn tên bang hoặc mã của bạn cho Bot, chỉ làm 1 lần.'],
     ['.sm-lon,.big-num', 'Số kim bạn nhận', 'Tuần chưa chốt thì hiện Công tạm tính. Có dấu Đã Chốt là số kim chính thức.'],
     ['.sm-ds li,.sm-cho,.ph [data-v^=gia]', 'Lương tính từ đâu', 'Bấm chữ i để xem cách tính từng dòng. Tuần chưa chốt thì mục này chưa có số.'],
     ['.sm-ngay,.weekpills', 'Điểm danh trong tuần', 'Số trong ô là số buổi bạn đã đi. Chạm tên hoạt động bên dưới để xem có đi hay vắng.'],
@@ -49,17 +55,18 @@ const HD = {
     ['Thêm hoặc gỡ công cho một người', 'Khi có người báo thiếu', ['Mở Lương, tìm tên rồi chạm vào người đó.', 'Ô có màu là đã có công, ô xám là chưa. Chạm để thêm hoặc gỡ.', 'Bấm Lưu để ghi. Tuần đã chốt thì không sửa được.'], 'luong', 'Mở Lương'],
     ['Chấm bù ngày trước', 'Xem buổi nào còn thiếu', ['Ở Chấm công, bấm Hôm qua, Tuần này hoặc Chọn ngày khác.', 'Chọn hoạt động còn thiếu rồi chấm như bình thường.'], 'cham', 'Mở Chấm công']]],
   ad: ['Admin bang', [
-    ['Đặt lịch hoạt động', 'Giờ riêng cho từng thứ', ['Vào Cài đặt, Lịch hoạt động, bấm Cài đặt lịch hoạt động.', 'Bấm + Thêm loại hoạt động, hoặc vuốt một dòng sang trái rồi bấm Sửa.', 'Ở mỗi thứ bấm + để thêm khung giờ. Ví dụ PLD: Thứ 2 có 12:00 và 16:00, Thứ 3 chỉ 16:00.', 'Bấm Lưu lịch. Bỏ khung giờ hoặc xoá loại không làm mất công và lương đã chấm.'], 'lich', 'Mở Lịch hoạt động'],
+    ['Đặt lịch hoạt động', 'Giờ riêng cho từng thứ', ['Vào Cài đặt, Quản lý bang, chọn bang, mở Lịch hoạt động, bấm Cài đặt lịch hoạt động.', 'Bấm + Thêm loại hoạt động, hoặc vuốt một dòng sang trái rồi bấm Sửa.', 'Ở mỗi thứ bấm + để thêm khung giờ. Ví dụ PLD: Thứ 2 có 12:00 và 16:00, Thứ 3 chỉ 16:00.', 'Bấm Lưu lịch. Bỏ khung giờ hoặc xoá loại không làm mất công và lương đã chấm.'], 'lich', 'Mở Lịch hoạt động'],
     ['Nhập thu chi', 'Trước khi chốt lương', ['Mở Lương, vào mục Thu Chi, bấm + Khoản chi. Tiền đấu giá tự lấy sang, khoản thu ngoài đấu giá thì bấm + Thu khác.', 'Gõ số kim, chọn nhanh lý do và chọn quỹ.', 'Nhập nhầm thì bấm ‹ hoặc vuốt sang trái để sửa, xoá.'], 'luong', 'Mở Lương'],
     ['Nhập đấu giá', 'Vật phẩm, kim nguyên bảo, hàng tồn', ['Mở Lương, vào mục Đấu giá, bấm + Thêm khoản thu.', 'Gõ một dòng như "200 lệnh bài st vtt chè 225", app tự tách món, hoạt động, người mua, giá.', 'Không có người mua thì món vào Hàng tồn, bán lúc nào bấm Bán lúc đó.', 'Chưa nhận kim vẫn tính vào tuần đấu giá. Nhận rồi thì bấm Chưa nhận để đổi.', 'Lục Đại, BHTA: bấm + ở hàng hoạt động, đặt tỷ lệ bang nhận. Phần người chơi chia ở mục Thưởng.'], 'luong', 'Mở Lương'],
     ['Thưởng riêng', 'Chia đều hoặc từng người', ['Mở Lương, vào mục Thưởng.', 'Chia đều: gõ tổng kim, chọn loại hoạt động để thưởng những người đã tham gia, hoặc tự chọn người.', 'Riêng: nhập số kim cho từng người. App hỏi lại trước khi ghi.'], 'luong', 'Mở Lương'],
     ['Chốt lương cuối tuần', 'Sau khi đủ công và thu chi', ['Bấm chuông xem còn việc nào ở mục Cần làm ngay.', 'Mở Lương, bấm Rà soát trước khi chốt, sửa các mục Cần xử lý.', 'Bấm Chốt lương tuần này. Chốt được từ 23h Thứ 7.', 'Chốt xong thì công và lương tuần đó khoá lại, người chơi thấy dấu Đã Chốt.'], 'luong', 'Mở Lương'],
     ['Phát lương và đánh dấu', 'Để không phát hai lần', ['Mở Lương, vào mục Phát (tuần đã chốt).', 'Đưa kim cho ai thì tick người đó rồi bấm Lưu. Lọc Chưa phát để biết còn ai.'], 'luong', 'Mở Lương'],
     ['Thêm, sửa thành viên', 'STT, tên, vai trò, hệ số', ['Mở Bang, bấm + Thêm thành viên, hoặc Nhập danh sách từ file để thêm cả loạt.', 'Bấm Sửa ở một người để đổi thông tin, cấp mã mới hoặc cho rời bang.', 'Hệ số để trống thì lấy theo vai trò, rồi tới môn phái.'], 'tv', 'Mở Bang'],
+    ['Nhận người mới bằng form', 'Người mới tự điền, thư ký duyệt', ['Vào Cài đặt, Quản lý bang, chọn bang, mở Form người mới, bấm Chép link form rồi gửi cho người mới.', 'Họ điền xong thì chuông báo. Mở Duyệt người mới, kiểm tra rồi bấm Duyệt.', 'Duyệt xong app thêm vào danh sách bang, Bot nhắn kết quả kèm link xem lương cho người đã kích hoạt Bot.', 'STT của người đã rời bang mở lại sau khi chốt lương tuần họ rời.'], 'formmoi', 'Mở Form người mới'],
     ['Mời cả bang xem phiếu lương', 'Một tin ghim cho cả bang', ['Mở Zalo Bot, bấm Chép lời mời rồi dán vào nhóm Zalo của bang, ghim lại.', 'Người chơi mở Bot, nhắn tên bang. Bot nhận ra tên Zalo thì gửi luôn link xem công, lương.', 'Tên Zalo khác danh sách thì Bot hỏi STT hoặc tên ingame. Bấm Chép tên người chưa nối để nhắc người còn thiếu.'], 'botzalo', 'Mở Zalo Bot'],
     ['Gửi tin qua Bot Zalo', 'Gửi ngay hoặc hẹn giờ', ['Mở Zalo Bot, chọn nội dung rồi bấm Gửi ngay, hoặc + Thêm lịch gửi để hẹn giờ.', 'Người chưa nối Zalo thì mời bằng nút Chép lời mời. Ai nhận nhầm tên người khác thì bấm Gỡ nối.', 'Muốn đổi lời nhắn thì vào Mẫu tin nhắn.'], 'botzalo', 'Mở Zalo Bot']]],
   chu: ['Chủ', [
-    ['Chọn công thức lương', 'Tính gộp hoặc Chi tiết', ['Vào Cài đặt, Cách tính lương, bật Tính lương rồi chọn công thức.', 'Bật hoặc tắt nhân hệ số thưởng công, sửa mốc thưởng công.', 'Bấm Xem cách tính để thấy ví dụ bằng số của bang.', 'Đổi công thức chỉ tính lại tuần chưa chốt.'], 'tinh', 'Mở Cách tính lương'],
+    ['Chọn công thức lương', 'Tính gộp hoặc Chi tiết', ['Vào Cài đặt, Quản lý bang, chọn bang. Công thức tính lương để chọn gộp hoặc chi tiết, Cách tính lương để bật Tính lương.', 'Bật hoặc tắt nhân hệ số thưởng công, sửa mốc thưởng công.', 'Bấm Xem cách tính để thấy ví dụ bằng số của bang.', 'Đổi công thức chỉ tính lại tuần chưa chốt.'], 'tinh', 'Mở Cách tính lương'],
     ['Thêm bang', 'Mỗi bang dữ liệu riêng', ['Vào Cài đặt, Quản lý bang, bấm Thêm bang mới.', 'Có thể chép lịch và quy tắc từ bang đang có. Thành viên không chép sang.'], 'bang', 'Mở Quản lý bang'],
     ['Cấp quyền cho người khác', 'Theo từng bang', ['Vào Cài đặt, Người dùng và quyền, bấm Thêm người dùng.', 'Tick quyền ở từng bang. Mỗi quyền độc lập, cần quyền nào thì tick quyền đó.', 'Gửi tên đăng nhập và mật khẩu cho người đó, họ tự đổi mật khẩu trong Cài đặt.'], 'user', 'Mở Người dùng']]]
 };
