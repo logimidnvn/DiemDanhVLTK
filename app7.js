@@ -50,7 +50,7 @@ const HD_BUOC = {
 /* Hướng dẫn theo việc: [tên, tóm tắt, các bước, trang, chữ trên nút] */
 const HD = {
   tk: ['Thư ký', [
-    ['Chấm công mỗi buổi', 'Dán danh sách từ Discord', ['Mở Chấm công, chọn đúng hoạt động.', 'Bấm Chấm Công rồi dán danh sách, mỗi dòng một người: STT - tên ingame - tên Zalo. Thứ tự tên nào trước cũng được.', 'Chỉ có ảnh chụp Discord thì bấm Lấy danh sách từ ảnh trong khung đó để xem cách chuyển ảnh thành chữ.', 'Dòng nào không khớp app báo riêng để bạn duyệt sau.'], 'cham', 'Mở Chấm công'],
+    ['Chấm công mỗi buổi', 'Dán danh sách từ Discord', ['Mở Chấm công, chọn đúng hoạt động.', 'Bấm Chấm Công rồi dán danh sách, mỗi dòng một người: STT - tên ingame - tên Zalo. Thứ tự tên nào trước cũng được.', 'Có ảnh chụp kênh thoại Discord thì bấm Chọn ảnh Discord, app tự điền danh sách, xem lại rồi mới chấm. Chưa thấy nút này thì tài khoản chủ bật ở Cài đặt, Đọc ảnh chấm công.', 'Dòng nào không khớp app báo riêng để bạn duyệt sau.'], 'cham', 'Mở Chấm công'],
     ['Duyệt tên chưa khớp', 'Khi app chưa nhận ra ai', ['Ở Chấm công, những tên này nằm trong khung đỏ phía trên.', 'Đúng người gợi ý thì bấm Đúng. Sai thì tìm người khác, hoặc thêm thành viên mới ngay tại đó.', 'Bật Nhớ cách viết này để lần sau app tự nhận.'], 'cham', 'Mở Chấm công'],
     ['Thêm hoặc gỡ công cho một người', 'Khi có người báo thiếu', ['Mở Lương, tìm tên rồi chạm vào người đó.', 'Ô có màu là đã có công, ô xám là chưa. Chạm để thêm hoặc gỡ.', 'Bấm Lưu để ghi. Tuần đã chốt thì không sửa được.'], 'luong', 'Mở Lương'],
     ['Chấm bù ngày trước', 'Xem buổi nào còn thiếu', ['Ở Chấm công, bấm Hôm qua, Tuần này hoặc Chọn ngày khác.', 'Chọn hoạt động còn thiếu rồi chấm như bình thường.'], 'cham', 'Mở Chấm công']]],
