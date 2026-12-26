@@ -169,7 +169,7 @@ const A = {
     const k = await goi('chamBangTay', { eventId: e.Event_ID, date: S.ngay, text: r.t });
     S.ketQua = { g: S.g, ev: e.Event_ID, ngay: S.ngay, ...k }; ve(); chuong();
   },
-  kqKiemTra: () => dsCham(S.ev), kqSua: async v => { await dgDong(); S.locLK = v + '@' + S.ngay; S.kl = 'ds'; S.locCV = 'co'; S.luongTab = 'luong'; den('luong'); },
+  kqKiemTra: () => dsCham(S.ev),
   boLocLK: () => { S.locLK = null; ve(); },
   danBN: async () => { const o1 = dlg.querySelector('textarea'); try { const t = await navigator.clipboard.readText(); o1.value += (o1.value && !o1.value.endsWith('\n') ? '\n' : '') + t; } catch { bao('Máy chưa cho đọc bộ nhớ. Giữ ngón tay trong ô rồi chọn Dán.'); } o1.focus(); },
   ktTim: async v => { const s = await chonNguoi('"' + S.kt.k.list[v].raw + '" là ai?'); if (!s) return; const l = S.kt.k.list[v]; if (!l.ung.some(u => u.stt === s)) l.ung.push({ stt: s, cach: 'tự chọn' }); l.tt = 'GAN'; S.kt.chon.add(s); ve(); },
