@@ -37,7 +37,7 @@ async function cdChonDo(k) {
 
 /* ----- Form người mới: trang của bang ----- */
 const fmLinkBang = () => location.href.split(/[?#]/)[0] + '#moi=' + S.g, fmCho = () => S.viec.filter(v => v.guild === S.g && v.loai === 'DON_MOI').reduce((a, v) => a + v.soLuong, 0);
-const fmLoiMoi = () => 'FORM NGƯỜI MỚI\nBANG ' + tenBangMoi().toUpperCase() + '\n\nAnh em mới vào bang bấm link, điền thông tin và chọn STT:\n' + fmLinkBang() + '\n\nMỗi người chỉ điền 1 lần. Ai đã có trong danh sách thì không cần điền.';
+const fmLoiMoi = () => 'FORM NGƯỜI MỚI\nBANG ' + tenBangMoi().toUpperCase() + '\n\nAnh em mới vào bang bấm link, điền thông tin, app tự cấp STT:\n' + fmLinkBang() + '\n\nMỗi người chỉ điền 1 lần. Ai đã có trong danh sách thì không cần điền.';
 const fmTheTV = () => { if (!co('CHAM_CONG')) return ''; const n = fmCho(); return h`<section class="box fmt"><div><h2>Form người mới</h2><p class="sub">Gửi link cho người mới tự điền</p></div><div class="g2"><button type="button" class="btn sm nhat" data-a="chep" data-v="${fmLinkBang()}">${ic('chep', 17, 2)}Chép link</button><a class="btn sm ${n ? 'main' : ''}" href="#duyetmoi">Duyệt${n ? ' (' + n + ')' : ' người mới'}</a></div></section>`; };
 async function veFormMoi() {
   const f = await goi('xemForm', {}), d = await goi('xemDonMoi', {}), n = d.list.length, bb = f.cau.filter(c => c.bat).length;
@@ -71,12 +71,12 @@ async function dmTuChoiDo(id) {
 }
 
 /* ----- sửa nội dung form ----- */
-let FMS = [], FME = null; const FM_KIEU = [['CHU', 'Chữ'], ['SO', 'Số'], ['MOT', 'Chọn 1'], ['NHIEU', 'Chọn nhiều']], FM_CD = ['zalo', 'ingame', 'stt'];
+let FMS = [], FME = null; const FM_KIEU = [['CHU', 'Chữ'], ['SO', 'Số'], ['MOT', 'Chọn 1'], ['NHIEU', 'Chọn nhiều']], FM_CD = ['zalo', 'ingame'];
 const fmTay = nhan => h`<button type="button" class="fmy" data-tay aria-label="Đổi chỗ ${nhan}, dùng phím mũi tên lên xuống"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 8h14M5 12h14M5 16h14"/></svg></button>`;
-const fmMoTa = c => c.id === 'stt' ? 'Tự lấy số trống từ 1 đến 100' : [(FM_KIEU.find(k => k[0] === c.kieu) || [])[1], c.lc.length && c.lc.length + ' lựa chọn', c.khac && 'có Mục khác', c.bat ? 'bắt buộc' : 'không bắt buộc'].filter(Boolean).join(', ');
+const fmMoTa = c => [(FM_KIEU.find(k => k[0] === c.kieu) || [])[1], c.lc.length && c.lc.length + ' lựa chọn', c.khac && 'có Mục khác', c.bat ? 'bắt buộc' : 'không bắt buộc'].filter(Boolean).join(', ');
 async function veFormSua() {
   FMS = (await goi('xemForm', {})).cau; const dong = (c, i) => h`<div class="fmr" data-i="${i}">${FM_CD.includes(c.id) ? '' : fmTay(c.ten)}<span><strong>${c.ten}</strong><span class="sub">${fmMoTa(c)}</span></span>${FM_CD.includes(c.id) ? h`<em class="sub">Cố định</em>` : h`<button type="button" class="btn sm chu" data-a="fmSua" data-v="${i}" aria-label="Sửa ${c.ten}">Sửa</button>`}</div>`;
-  return ['Chỉ áp dụng cho ' + tenBang() + '. Kéo để đổi thứ tự.', h`<div class="ds">${FMS.slice(0, 3).map(dong)}<div data-keo="cau">${FMS.slice(3).map((c, i) => dong(c, i + 3))}</div></div><button type="button" class="btn main big" data-a="fmSua" data-v="-1">Thêm câu hỏi</button><div class="g2"><a class="btn" href="${fmLinkBang()}" target="_blank" rel="noopener">Xem thử</a><button type="button" class="btn" data-a="fmLay">Lấy từ bang khác</button></div>`];
+  return ['Chỉ áp dụng cho ' + tenBang() + '. Kéo để đổi thứ tự.', h`<div class="ds">${FMS.slice(0, 2).map(dong)}<div data-keo="cau">${FMS.slice(2).map((c, i) => dong(c, i + 2))}</div></div><p class="sub">STT không cần hỏi: app tự cấp ngẫu nhiên một số còn trống từ 1 đến 100.</p><button type="button" class="btn main big" data-a="fmSua" data-v="-1">Thêm câu hỏi</button><div class="g2"><a class="btn" href="${fmLinkBang()}" target="_blank" rel="noopener">Xem thử</a><button type="button" class="btn" data-a="fmLay">Lấy từ bang khác</button></div>`];
 }
 async function fmLuu(cau, tin) { const r = await goi('luuForm', { cau }); FMS = r.cau; bao(tin); }
 function fmSuaMo(v) {
@@ -99,7 +99,7 @@ async function fmLuuCauDo(v, d, b) {
 /* kéo đổi chỗ: chuột, ngón tay hoặc phím mũi tên */
 let fmKeo = null;
 function fmDoiCho(e, xuong) { const k = xuong ? e.nextElementSibling : e.previousElementSibling; if (!k) return false; k[xuong ? 'after' : 'before'](e); return true; }
-function fmKeoXong(L) { if (L.dataset.keo !== 'cau') return; const m = [...L.children].map(e => +e.dataset.i); if (m.every((x, i) => x === i + 3)) return; lam(async () => { try { await fmLuu(FMS.slice(0, 3).concat(m.map(i => FMS[i])), 'Đã đổi thứ tự'); } finally { await ve(); } }); }
+function fmKeoXong(L) { if (L.dataset.keo !== 'cau') return; const m = [...L.children].map(e => +e.dataset.i); if (m.every((x, i) => x === i + 2)) return; lam(async () => { try { await fmLuu(FMS.slice(0, 2).concat(m.map(i => FMS[i])), 'Đã đổi thứ tự'); } finally { await ve(); } }); }
 document.addEventListener('pointerdown', e => { const t = e.target.closest && e.target.closest('[data-tay]'); if (!t || e.button) return; e.preventDefault(); const d = t.closest('[data-i]'); fmKeo = { d, L: d.parentNode }; d.classList.add('keo'); try { t.setPointerCapture(e.pointerId); } catch { /* bỏ qua */ } });
 document.addEventListener('pointermove', e => { if (!fmKeo) return; const { d } = fmKeo, y = e.clientY, tr = d.previousElementSibling, sa = d.nextElementSibling, giua = x => { const r = x.getBoundingClientRect(); return r.top + r.height / 2; }; if (tr && y < giua(tr)) fmDoiCho(d, false); else if (sa && y > giua(sa)) fmDoiCho(d, true); });
 ['pointerup', 'pointercancel'].forEach(n => document.addEventListener(n, () => { if (!fmKeo) return; const { d, L } = fmKeo; fmKeo = null; d.classList.remove('keo'); fmKeoXong(L); }));
@@ -113,38 +113,38 @@ function kichHoatTip(bang, ma) {
 /* ===== Người chơi điền form: #moi=<id bang> ===== */
 let FM = null; const fmMoi = () => { const m = location.hash.match(/^#moi=(\w{1,40})$/); return m ? m[1] : ''; };
 const fmKhung = (tieu, than) => { app.innerHTML = out(h`<div class="smon fm"><h1 class="sm-an-chu">Gia Nhập Bang</h1>${new Raw(SM_MAI.replace('Sổ Lương Bang', 'Gia Nhập Bang'))}<div class="sm-giay"><div class="kh-dau"><h2>${tieu}</h2>${FM.bang && h`<p>Bang <b>${FM.bang}</b></p>`}</div>${than}</div><div class="sm-mep"></div></div>`); };
-const fmDon = () => nho.doc('vl_don_' + FM.g), fmGhiDon = id => { FM.don = id; nho.ghi('vl_don_' + FM.g, id, true); };
-const fmNhap = () => nho.ghi('vl_nhap_' + FM.g, JSON.stringify({ tra: FM.tra, stt: FM.stt }), true); // chuyển sang game xem thông tin rồi quay lại không mất
+const fmGhiDon = id => { FM.don = id; nho.ghi('vl_don_' + FM.g, id, true); };
+const fmNhap = () => nho.ghi('vl_nhap_' + FM.g, JSON.stringify(FM.tra), true); // chuyển sang game xem thông tin rồi quay lại không mất
 async function veMoi() {
-  FM = { g: fmMoi(), bang: '', tra: {}, stt: 0, buoc: 0, loi: new Set() }; FM.don = fmDon(); document.title = 'Form người mới - Điểm Danh Jx1'; app.innerHTML = out(h`<div class="login"><p class="sub">Đang tải...</p></div>`);
+  FM = { g: fmMoi(), bang: '', tra: {}, buoc: 0, loi: new Set() }; FM.don = nho.doc('vl_don_' + FM.g); document.title = 'Form người mới - Điểm Danh Jx1'; app.innerHTML = out(h`<div class="login"><p class="sub">Đang tải...</p></div>`);
   let r; try { r = await gui({ action: 'moForm', guild: FM.g, don: FM.don }); } catch (e) { return fmKhung('Chưa mở được form', h`<p class="kh-loi">${e.message}</p><button type="button" class="kh-nut" data-a="fmTai">Tải lại</button>`); }
   if (!r.ok) { FM.bang = r.bang || ''; return fmKhung(r.code === 'DONG' ? 'Đang tạm ngưng nhận' : 'Link không đúng', h`<p class="fm-giua">${r.code === 'DONG' ? 'Bang chưa nhận người mới lúc này. Bạn nhắn Thư ký để biết thêm.' : 'Bạn xin lại link form từ Thư ký của bang.'}</p>`); }
-  Object.assign(FM, { bang: r.bang, cau: r.cau, trong: r.trong, tt: r.don, buocs: fmChia(r.cau) });
-  if (r.don) return fmTrangThai();
-  try { const n = JSON.parse(nho.doc('vl_nhap_' + FM.g) || '{}'); FM.tra = n.tra || {}; if (r.trong.includes(n.stt) && FM.don) FM.stt = n.stt; } catch { /* bản nháp hỏng thì bỏ */ }
+  Object.assign(FM, { bang: r.bang, cau: r.cau, tt: r.don, buocs: fmChia(r.cau) });
+  if (r.don) return fmTrangThai(); if (r.het) return fmHetSo();
+  try { FM.tra = JSON.parse(nho.doc('vl_nhap_' + FM.g) || '{}'); } catch { /* bản nháp hỏng thì bỏ */ }
   fmBuocVe();
 }
-/** Chia câu hỏi thành tối đa 4 bước ngắn: tên, STT, rồi phần còn lại tách đôi khi nhiều lựa chọn */
+const fmHetSo = () => fmKhung('Bang đã đủ người', h`<p class="fm-giua">Bang không còn số trống từ 1 đến 100. Bạn nhắn Thư ký để được xếp chỗ.</p>`);
+/** Chia câu hỏi thành tối đa 3 bước ngắn: tên, rồi phần còn lại tách đôi khi nhiều lựa chọn */
 function fmChia(cau) {
-  const con = cau.slice(3), b1 = ['zalo', 'ingame']; while (con.length && b1.length < 5 && (con[0].kieu === 'CHU' || con[0].kieu === 'SO')) b1.push(con.shift().id);
+  const con = cau.slice(2), b1 = ['zalo', 'ingame']; while (con.length && b1.length < 5 && (con[0].kieu === 'CHU' || con[0].kieu === 'SO')) b1.push(con.shift().id);
   const a = [], b = []; let n = 0; con.forEach(c => { n += c.lc.length || 1; (b.length || (a.length && n > 14) ? b : a).push(c.id); });
-  return [['Thông tin của bạn', b1], ['Chọn STT', ['stt']], [a.includes('phai') ? 'Nhân vật' : 'Thông tin thêm', a], [b.includes('trangbi') ? 'Trang bị và vai trò' : 'Thông tin thêm', b]].filter(x => x[1].length);
+  return [['Thông tin của bạn', b1], [a.includes('phai') ? 'Nhân vật' : 'Thông tin thêm', a], [b.includes('trangbi') ? 'Trang bị và vai trò' : 'Thông tin thêm', b]].filter(x => x[1].length);
 }
 const fmCau = id => FM.cau.find(c => c.id === id);
-const fmCo = c => { if (c.id === 'stt') return !!FM.stt; const v = FM.tra[c.id], k = c.khac && String(FM.tra[c.id + '_khac'] || '').trim(); return !!k || (Array.isArray(v) ? v.length > 0 : c.kieu === 'SO' ? /^\d[\d.,\s]{0,14}$/.test(String(v || '').trim()) : !!String(v || '').trim()); };
-const fmNhacLoi = c => c.id === 'stt' ? 'Bạn chưa chọn STT' : c.kieu === 'SO' && String(FM.tra[c.id] || '').trim() ? 'Chỉ nhập số' : c.kieu === 'MOT' ? 'Chọn 1 mục' : c.kieu === 'NHIEU' ? 'Chọn ít nhất 1 mục' : 'Bạn chưa điền câu này';
+const fmCo = c => { const v = FM.tra[c.id], k = c.khac && String(FM.tra[c.id + '_khac'] || '').trim(); return !!k || (Array.isArray(v) ? v.length > 0 : c.kieu === 'SO' ? /^\d[\d.,\s]{0,14}$/.test(String(v || '').trim()) : !!String(v || '').trim()); };
+const fmNhacLoi = c => c.kieu === 'SO' && String(FM.tra[c.id] || '').trim() ? 'Chỉ nhập số' : c.kieu === 'MOT' ? 'Chọn 1 mục' : c.kieu === 'NHIEU' ? 'Chọn ít nhất 1 mục' : 'Bạn chưa điền câu này';
 function fmO(id) {
   const c = fmCau(id), v = FM.tra[id], chon = Array.isArray(v) ? v : v ? [v] : [], hai = c.lc.length > 3 && c.lc.every(t => t.length < 36), loi = FM.loi.has(id);
   const nhan = h`<span class="fm-l" id="l-${id}">${c.ten}${!c.bat && h`<i> (không bắt buộc)</i>`}</span>${c.ghiChu && h`<small class="fm-g" id="g-${id}">${c.ghiChu}</small>`}`;
-  const than = id === 'stt' ? h`<span class="fm-l" id="l-stt">${FM.trong.length ? 'Còn ' + FM.trong.length + ' số trống' : 'Bang đã đủ 100 người'}</span><small class="fm-g">${FM.trong.length ? c.ghiChu : 'Bạn nhắn Thư ký để được xếp số.'}</small><div class="fm-s" role="group" aria-labelledby="l-stt">${FM.trong.map(s => h`<button type="button" class="fm-c ${s === FM.stt ? 'on' : ''}" aria-pressed="${s === FM.stt ? 'true' : 'false'}" data-a="fmStt" data-v="${s}">${s}</button>`)}</div><p class="fm-ok" id="fmsok" role="status">${FM.stt ? 'Số ' + FM.stt + ' đang giữ cho bạn 10 phút' : ''}</p>`
-    : c.kieu === 'CHU' || c.kieu === 'SO' ? h`<label>${nhan}<input data-fq="${id}" value="${v || ''}" maxlength="${id === 'zalo' || id === 'ingame' ? 60 : 300}" autocomplete="off" ${new Raw(c.kieu === 'SO' ? 'inputmode="decimal"' : 'autocapitalize="none" spellcheck="false"')} aria-required="${c.bat ? 'true' : 'false'}" ${loi ? new Raw('aria-invalid="true"') : ''}></label>${id === 'ingame' && h`<p class="fm-ok" id="fmtok" role="status"></p>`}`
+  const than = c.kieu === 'CHU' || c.kieu === 'SO' ? h`<label>${nhan}<input data-fq="${id}" value="${v || ''}" maxlength="${id === 'zalo' || id === 'ingame' ? 60 : 300}" autocomplete="off" ${new Raw(c.kieu === 'SO' ? 'inputmode="decimal"' : 'autocapitalize="none" spellcheck="false"')} aria-required="${c.bat ? 'true' : 'false'}" ${loi ? new Raw('aria-invalid="true"') : ''}></label>${id === 'ingame' && h`<p class="fm-ok" id="fmtok" role="status"></p>`}`
       : h`${nhan}<div class="fm-ds ${hai ? 'hai2' : ''}" role="group" aria-labelledby="l-${id}">${c.lc.map((t, i) => h`<button type="button" class="fm-c" aria-pressed="${chon.includes(t) ? 'true' : 'false'}" data-a="fmChon" data-v="${i}" data-q="${id}">${t}</button>`)}</div>${c.khac && h`<input data-fq="${id}_khac" value="${FM.tra[id + '_khac'] || ''}" maxlength="200" placeholder="Mục khác..." aria-label="Mục khác của câu ${c.ten}">`}`;
   return h`<div class="fm-q ${loi ? 'thieu' : ''}" data-fmq="${id}">${than}${loi && h`<p class="fm-loi" role="alert">${fmNhacLoi(c)}</p>`}</div>`;
 }
-function fmBuocVe(tin) {
+function fmBuocVe() {
   const [ten, ds] = FM.buocs[FM.buoc], cuoi = FM.buoc === FM.buocs.length - 1, L = ds.filter(i => FM.loi.has(i)); FM.tt = FM.tt && FM.sua ? FM.tt : null;
   fmKhung(ten, h`<div class="fm-b" aria-hidden="true">${FM.buocs.map((b, i) => h`<i class="${i <= FM.buoc ? 'x' : ''}"></i>`)}</div><p class="fm-n">Bước ${FM.buoc + 1}/${FM.buocs.length}</p>
-  ${(tin || L.length > 0) && h`<p class="fm-bao" role="alert">${tin || 'Còn ' + L.length + ' câu chưa điền: ' + fmCau(L[0]).ten}</p>`}${ds.map(fmO)}
+  ${L.length > 0 && h`<p class="fm-bao" role="alert">Còn ${L.length} câu chưa điền: ${fmCau(L[0]).ten}</p>`}${ds.map(fmO)}
   <div class="fm-nut ${FM.buoc ? '' : 'mot'}">${FM.buoc > 0 && h`<button type="button" class="kh-nut nhe" data-a="fmLui">Lùi</button>`}<button type="button" class="kh-nut" data-a="fmTiep">${cuoi ? 'Gửi thông tin' : 'Tiếp tục'}</button></div>`);
   if (L.length) fmToi(L[0]); else scrollTo(0, 0);
 }
@@ -157,11 +157,11 @@ async function fmTiepDo(v, d, b) {
   try {
     if (FM.buoc === 0) { const t = await fmKiemTen(); if (t) return fmTrung(t); }
     if (FM.buoc < FM.buocs.length - 1) { FM.buoc++; return fmBuocVe(); }
-    b.textContent = 'Đang gửi...'; const r = await gui({ action: 'guiForm', guild: FM.g, don: FM.don, stt: FM.stt, tra: FM.tra });
-    if (r.ok) { FM.tt = r.don; FM.sua = false; nho.xoa('vl_nhap_' + FM.g); return fmTrangThai(); }
+    b.textContent = 'Đang gửi...'; const r = await gui({ action: 'guiForm', guild: FM.g, don: FM.don, tra: FM.tra });
+    if (r.ok) { fmGhiDon(r.don.id); FM.tt = r.don; FM.sua = false; nho.xoa('vl_nhap_' + FM.g); return fmTrangThai(); }
     if (r.code === 'THIEU') { FM.loi = new Set(r.thieu); FM.buoc = Math.max(0, FM.buocs.findIndex(x => x[1].some(i => FM.loi.has(i)))); return fmBuocVe(); }
     if (r.code === 'TRUNG') return fmTrung(r.trung);
-    if (r.code === 'STT_HET') { FM.trong = r.trong; const s = FM.stt; FM.stt = 0; FM.buoc = 1; return fmBuocVe('Số ' + s + ' vừa có người lấy, bạn chọn số khác nhé'); }
+    if (r.code === 'HET_SO') return fmHetSo();
     if (r.code === 'DA_DUYET' || r.code === 'DONG') return veMoi();
     throw new Error(r.message || 'Chưa gửi được, thử lại');
   } catch (e) { bao(e.message); } finally { if (b.isConnected) { b.disabled = false; b.textContent = cu; } }
@@ -176,7 +176,7 @@ function fmTrung(t) {
   fmKhung('Thông tin của bạn', h`<div class="fm-the trai"><b>${cho ? 'Tên này đang chờ duyệt' : 'Tên này đã có trong bang'}</b><span>STT <b>${t.stt}</b> · ${t.ingame}</span><span>${cho ? 'Là bạn thì mở lại link trên máy đã gửi, hoặc nhắn Thư ký.' : 'Là bạn thì không cần điền lại.'}</span>${!cho && h`<button type="button" class="kh-nut" data-a="fmXemLuong">Xem công và lương</button>`}</div><button type="button" class="kh-nut nhe" data-a="fmTenKhac">Không phải tôi, nhập tên khác</button>`); scrollTo(0, 0);
 }
 function fmTrangThai() {
-  const d = FM.tt; FM.stt = d.stt; const the = (n, t) => h`<div class="fm-the"><span>${n}</span><b class="so">${d.stt}</b><span>${t}</span></div>`;
+  const d = FM.tt, the = (n, t) => h`<div class="fm-the"><span>${n}</span><b class="so">${d.stt}</b><span>${t}</span></div>`;
   if (d.tt === 'DUYET') fmKhung('Đã vào bang', h`${the('STT của bạn', 'Thư ký đã duyệt')}<button type="button" class="kh-nut" data-a="fmXemPhieu">Xem công và lương</button>`);
   else if (d.tt === 'TU_CHOI') fmKhung('Chưa được duyệt', h`<div class="fm-the trai"><b>${d.lyDo ? 'Lý do: ' + d.lyDo : 'Thông tin cần sửa lại'}</b><span>Bạn sửa rồi gửi lại, Thư ký sẽ duyệt lần nữa.</span></div><button type="button" class="kh-nut" data-a="fmSuaDon">Sửa và gửi lại</button>`);
   else fmKhung('Đã gửi thông tin', h`${the('STT của bạn', 'Đang chờ thư ký duyệt')}${d.daNoi ? h`<p class="fm-ok giua">Đã tạm kích hoạt Bot, được duyệt là Bot nhắn ngay</p>` : h`<div class="kh-the"><div>${ic('botzalo', 24, 1.9)}<span><b>Nhận kết quả duyệt qua Zalo</b><small>Kích hoạt Bot ngay, được duyệt là Bot nhắn</small></span></div><button type="button" class="kh-nut" data-a="fmKichHoat">Kích hoạt Bot</button></div>`}
@@ -201,10 +201,7 @@ Object.assign(CB_A, {
   fmTai: () => veMoi(), fmTiep: fmTiepDo, fmLui: () => { FM.buoc--; FM.loi.clear(); fmBuocVe(); }, fmTenKhac: () => { FM.buoc = 0; FM.kt = null; FM.tra.ingame = ''; fmNhap(); fmBuocVe(); fmToi('ingame'); },
   fmChon: (v, d, b) => { const c = fmCau(d.q), t = c.lc[+v]; if (c.kieu === 'MOT') { FM.tra[c.id] = t; if (c.khac) FM.tra[c.id + '_khac'] = ''; } else { let L = [].concat(FM.tra[c.id] || []); const k = khoa(t) === 'khong'; L = L.includes(t) ? L.filter(x => x !== t) : k ? [t] : L.filter(x => khoa(x) !== 'khong').concat(t); FM.tra[c.id] = L; }
     const L = [].concat(FM.tra[c.id]), o2 = b.closest('[data-fmq]'); o2.querySelectorAll('.fm-c').forEach(n => n.setAttribute('aria-pressed', L.includes(c.lc[+n.dataset.v]) ? 'true' : 'false')); if (c.kieu === 'MOT' && c.khac) o2.querySelector('[data-fq]').value = ''; if (fmCo(c)) fmHetLoi(c.id); fmNhap(); },
-  fmStt: async (v, d, b) => { const L = [...b.parentNode.children], sang = s => L.forEach(n => n.setAttribute('aria-pressed', +n.dataset.v === s ? 'true' : 'false')), cu = FM.stt; if (+v === cu) return; sang(+v); $('#fmsok').textContent = 'Đang giữ số ' + v + '...'; L.forEach(n => { n.disabled = true; });
-    try { const r = await gui({ action: 'giuStt', guild: FM.g, stt: +v, don: FM.don }); if (r.don) fmGhiDon(r.don); if (r.ok) { FM.stt = +v; FM.loi.delete('stt'); fmNhap(); return fmBuocVe(); } if (r.code === 'STT_HET') { FM.trong = r.trong; if (!r.trong.includes(cu)) FM.stt = 0; return fmBuocVe('Số ' + v + ' vừa có người lấy, bạn chọn số khác nhé'); } if (r.code === 'DA_DUYET' || r.code === 'DONG') return veMoi(); throw new Error(r.message || 'Chưa giữ được số, thử lại'); }
-    catch (e) { bao(e.message); if (b.isConnected) { sang(cu); $('#fmsok').textContent = ''; L.forEach(n => { n.disabled = false; }); } } },
-  fmSuaDon: () => { FM.tra = JSON.parse(JSON.stringify(FM.tt.tra)); FM.stt = FM.trong.includes(FM.tt.stt) || FM.tt.tt === 'CHO' ? FM.tt.stt : 0; if (FM.stt && !FM.trong.includes(FM.stt)) FM.trong = FM.trong.concat(FM.stt).sort((a, b) => a - b); FM.sua = true; FM.buoc = 0; FM.loi.clear(); FM.kt = null; fmBuocVe(); },
+  fmSuaDon: () => { FM.tra = JSON.parse(JSON.stringify(FM.tt.tra)); FM.sua = true; FM.buoc = 0; FM.loi.clear(); FM.kt = null; fmBuocVe(); },
   fmKichHoat: () => kichHoatTip(FM.bang, FM.tt.ma), fmXemPhieu: () => vaoCaNhan(FM.tt.ma, true),
   fmXemLuong: async () => { const r = await gui({ action: 'timNguoi', guild: FM.g, tu: FM.trung.ingame, stt: FM.trung.stt }); if (!r.ok) return bao('Chưa mở được phiếu, nhắn Thư ký để lấy link'); await vaoCaNhan(r.ma, true); }
 });
