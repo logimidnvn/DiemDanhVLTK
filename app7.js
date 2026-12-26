@@ -34,7 +34,7 @@ const HD_BUOC = {
   canhan: [
     ['.sm-tuan,.weekbar', 'Chọn tuần', 'Bấm mũi tên để xem lương tuần trước hoặc tuần sau.'],
     ['.sm-ma', 'Mã định danh của bạn', 'Bấm nút chép để lấy mã đầy đủ. Dùng mã này để xem lương trên máy khác, đừng gửi cho người lạ.'],
-    ['.kh-the', 'Nhận tin qua Zalo', 'Bấm Kích hoạt Bot, mã được chép sẵn. Dán vào Zalo Bot rồi gửi, chỉ làm 1 lần.'],
+    ['.kh-the', 'Nhận tin qua Zalo', 'Bấm Kích hoạt Bot, dòng cần gửi được chép sẵn. Dán vào Zalo Bot rồi gửi, chỉ làm 1 lần.'],
     ['.sm-lon,.big-num', 'Số kim bạn nhận', 'Tuần chưa chốt thì hiện Công tạm tính. Có dấu Đã Chốt là số kim chính thức.'],
     ['.sm-ds li,.sm-cho,.ph [data-v^=gia]', 'Lương tính từ đâu', 'Bấm chữ i để xem cách tính từng dòng. Tuần chưa chốt thì mục này chưa có số.'],
     ['.sm-ngay,.weekpills', 'Điểm danh trong tuần', 'Số trong ô là số buổi bạn đã đi. Chạm tên hoạt động bên dưới để xem có đi hay vắng.'],
@@ -56,7 +56,7 @@ const HD = {
     ['Chốt lương cuối tuần', 'Sau khi đủ công và thu chi', ['Bấm chuông xem còn việc nào ở mục Cần làm ngay.', 'Mở Lương, bấm Rà soát trước khi chốt, sửa các mục Cần xử lý.', 'Bấm Chốt lương tuần này. Chốt được từ 23h Thứ 7.', 'Chốt xong thì công và lương tuần đó khoá lại, người chơi thấy dấu Đã Chốt.'], 'luong', 'Mở Lương'],
     ['Phát lương và đánh dấu', 'Để không phát hai lần', ['Mở Lương, vào mục Phát (tuần đã chốt).', 'Đưa kim cho ai thì tick người đó rồi bấm Lưu. Lọc Chưa phát để biết còn ai.'], 'luong', 'Mở Lương'],
     ['Thêm, sửa thành viên', 'STT, tên, vai trò, hệ số', ['Mở Bang, bấm + Thêm thành viên, hoặc Nhập danh sách từ file để thêm cả loạt.', 'Bấm Sửa ở một người để đổi thông tin, cấp mã mới hoặc cho rời bang.', 'Hệ số để trống thì lấy theo vai trò, rồi tới môn phái.'], 'tv', 'Mở Bang'],
-    ['Mời cả bang xem phiếu lương', 'Một link cho cả bang', ['Mở Zalo Bot, bấm Chép lời mời rồi dán vào nhóm Zalo của bang, ghim lại.', 'Người chơi bấm link, gõ STT, tên ingame hoặc tên Zalo là thấy phiếu.', 'Họ bấm Kích hoạt Bot, dán mã rồi gửi. Bấm Chép tên người chưa nối để nhắc người còn thiếu.'], 'botzalo', 'Mở Zalo Bot'],
+    ['Mời cả bang xem phiếu lương', 'Một tin ghim cho cả bang', ['Mở Zalo Bot, bấm Chép lời mời rồi dán vào nhóm Zalo của bang, ghim lại.', 'Người chơi mở Bot, nhắn tên bang. Bot nhận ra tên Zalo thì gửi luôn link xem công, lương.', 'Tên Zalo khác danh sách thì Bot hỏi STT hoặc tên ingame. Bấm Chép tên người chưa nối để nhắc người còn thiếu.'], 'botzalo', 'Mở Zalo Bot'],
     ['Gửi tin qua Bot Zalo', 'Gửi ngay hoặc hẹn giờ', ['Mở Zalo Bot, chọn nội dung rồi bấm Gửi ngay, hoặc + Thêm lịch gửi để hẹn giờ.', 'Người chưa nối Zalo thì mời bằng nút Chép lời mời. Ai nhận nhầm tên người khác thì bấm Gỡ nối.', 'Muốn đổi lời nhắn thì vào Mẫu tin nhắn.'], 'botzalo', 'Mở Zalo Bot']]],
   chu: ['Chủ', [
     ['Chọn công thức lương', 'Tính gộp hoặc Chi tiết', ['Vào Cài đặt, Cách tính lương, bật Tính lương rồi chọn công thức.', 'Bật hoặc tắt nhân hệ số thưởng công, sửa mốc thưởng công.', 'Bấm Xem cách tính để thấy ví dụ bằng số của bang.', 'Đổi công thức chỉ tính lại tuần chưa chốt.'], 'tinh', 'Mở Cách tính lương'],

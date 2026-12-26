@@ -12,6 +12,7 @@
 const logic = require('./logic_thuan');
 const dbio = require('./db');
 const nho = require('./nho_dem');
+const { khopNguoi } = require('./players');
 
 const ZALO_API = 'https://bot-api.zaloplatforms.com/bot';
 
@@ -33,8 +34,6 @@ async function guiTinZalo(chatId, text) {
   return module.exports.zaloGoi('sendMessage', { chat_id: String(chatId), text: String(text).slice(0, 2000) });
 }
 
-const TIN_START = 'Chào bạn! Đây là bot Điểm danh của bang.\n\nĐể nhận tin điểm danh và lương tự động, bạn cần kích hoạt:\n1. Mở phiếu lương bằng link của bang, bấm Kích hoạt Bot để chép mã.\n2. Dán mã đó vào đây rồi gửi.\n\n' + logic.LINK_APP;
-const TIN_CHI = 'Mở phiếu lương, bấm Kích hoạt Bot để chép mã rồi dán vào đây:\n' + logic.LINK_APP;
 const MA_TRONG_TIN = /(?:^|[^a-z0-9_])(\d{1,4}_[a-z0-9]{1,24}_[a-z0-9]{1,24}_\d{3})(?![a-z0-9_])/;
 
 /** Firestore doc rieng cho rate-limit/chong trung, thay the CacheService cua Apps Script. TTL tu don gian hoa bang truong het_han. */
@@ -58,56 +57,103 @@ async function tangSoLanSai(uid) {
   await ref.set({ n, het_han: Date.now() + 3600000 });
 }
 
+const nguoiCua = g => dbio.db().collection('guilds').doc(g).collection('thanh_vien');
+/** Doc dung nguoi can tim (1 luot doc), khong tai ca danh sach bang */
+async function timCot(g, cot, v) { const s = await nguoiCua(g).where(cot, '==', v).get(); return s.docs.map(d => Object.assign({ STT: Number(d.id) }, d.data())).filter(r => r.Status !== 'LEFT'); }
+const dsBang = async () => (await dbio.moiBang()).filter(b => b.active !== false && b.ten);
+const gon = ten => String(ten).replace(/\s*-\s*/g, ' ').trim();
+const dongTen = r => 'STT ' + r.STT + ' - ' + r.Ingame_Canonical + (r.Zalo_Name ? ' - ' + r.Zalo_Name : '');
+const dinhDanh = (r, bang) => 'STT: ' + r.STT + '\nTên ingame: ' + r.Ingame_Canonical + '\nTên Zalo: ' + (r.Zalo_Name || '(chưa có)') + '\nBang: ' + bang.ten + '\nMã định danh: ' + r.Activation_Code;
+const linkCua = r => 'Lương của tôi, bấm để mở nhanh:\n' + logic.linkRieng(r.Activation_Code, logic.tuanCua(new Date(Date.now() + 7 * 36e5).toISOString().slice(0, 10), 'END'));
+const tinMoi = bangs => { const t = bangs.filter(b => !/^test/i.test(b.ten)).map(b => gon(b.ten)); return 'Nhắn tên bang của bạn để kích hoạt' + (t.length ? ', ví dụ:\n' + t.join('\n') : '.'); };
+
+/** Tach ten bang o dau tin: "Thích S3", "thich - s3 8", "S3 longkiem". Phan con lai la nguoi can tim. Ten goi tat phai chi dung 1 bang */
+function tachBang(text, bangs) {
+  const w = text.trim().replace(/^bang\s+/i, '').split(/\s+/);
+  for (let n = w.length; n > 0; n--) {
+    const k = logic.khoa(w.slice(0, n).join('')); if (!k) continue;
+    let ds = bangs.filter(b => logic.khoa(b.ten) === k || logic.khoa(b.id) === k);
+    if (!ds.length) ds = bangs.filter(b => b.ten.split(/\s+-\s+/).some(p => logic.khoa(p) === k));
+    if (ds.length === 1) return { bang: ds[0], con: w.slice(n).join(' ').replace(/^[-:,.\s]+/, '') };
+  }
+  return null;
+}
+
+/** Noi Zalo nay voi 1 thanh vien, go lien ket cu neu co (moi Zalo chi giu 1 nguoi). Tra ve { st, tin } */
+async function noi(bang, r, uid, cid, bangs) {
+  if (r.Zalo_User_ID && String(r.Zalo_User_ID) !== uid) return { st: 'CO_CHU', tin: dongTen(r) + '\nNgười này đã được một tài khoản Zalo khác kích hoạt. Nếu đúng là bạn, nhắn thư ký để gỡ.' };
+  if (r.Zalo_User_ID) return { st: 'DA_KICH_HOAT', tin: 'Bạn đã kích hoạt rồi.\n\n' + dinhDanh(r, bang) + '\n\n' + linkCua(r) };
+  const cu = [];
+  for (const b of bangs) for (const x of await timCot(b.id, 'Zalo_User_ID', uid)) cu.push([b.id, x.STT]);
+  await nho.ghi(Array.from(new Set([bang.id].concat(cu.map(c => c[0])))), ['khac'], async () => {
+    for (const [g, s] of cu) await dbio.suaThanhVien(g, s, { Zalo_User_ID: '', Zalo_Chat_ID: '', Activated_At: '' });
+    await dbio.suaThanhVien(bang.id, r.STT, { Zalo_User_ID: uid, Zalo_Chat_ID: cid, Activated_At: new Date().toISOString() });
+  });
+  return { st: cu.length ? 'DINH_DANH_LAI' : 'KICH_HOAT', tin: 'Kích hoạt thành công!' + (cu.length ? ' Người nối trước đó đã được gỡ.' : '') + '\n\n' + dinhDanh(r, bang) + '\n\n' + linkCua(r) + '\n\nTừ nay Bot tự gửi công và phiếu lương cho bạn.\n\nKhông phải bạn? Nhắn thư ký để gỡ.' };
+}
+
+const DONG_Y = new Set(['ok', 'oke', 'okay', 'okie', 'dung', 'dungroi', 'phai', 'co', 'yes', 'u', 'uh', 'uhm', 'vang', 'da']);
+/** Tin khong phai ma: nhan ten bang -> tu nhan ra theo ten Zalo -> khong ra thi hoi STT hoac ten ingame, dung thi nhan OK */
+async function tuNhan(text, uid, cid, ten) {
+  const ref = rlDoc('cho_' + uid), snap = await ref.get(), cho = snap.exists && snap.data().het_han > Date.now() ? snap.data() : null;
+  const bangs = await dsBang(), nhoCho = o => ref.set(Object.assign({ het_han: Date.now() + 18e5 }, o)), xong = async kq => { await ref.delete(); return kq; };
+  if (cho && cho.stt && DONG_Y.has(logic.khoa(text))) {
+    const b = bangs.find(x => x.id === cho.g), d = b && await nguoiCua(b.id).doc(String(cho.stt)).get();
+    if (d && d.exists && d.data().Status !== 'LEFT') return xong(await noi(b, Object.assign({ STT: cho.stt }, d.data()), uid, cid, bangs));
+  }
+  const t = tachBang(text, bangs), bang = t ? t.bang : cho && bangs.find(x => x.id === cho.g), tu = (t ? t.con : text).replace(/^stt\s*[:.]?\s*/i, '').slice(0, 80);
+  if (!bang) { // chua biet bang nao: chi cach lam, toi da 3 lan moi gio de khong lam phien nguoi chi nhan tin choi
+    if (await soLanSai('nhac_' + uid) >= 3) return { st: 'SAI_CU_PHAP' };
+    await tangSoLanSai('nhac_' + uid);
+    for (const b of bangs) { const r = (await timCot(b.id, 'Zalo_User_ID', uid))[0]; if (r) return { st: 'DA_KICH_HOAT', tin: 'Thông tin của bạn:\n\n' + dinhDanh(r, b) + '\n\n' + linkCua(r) }; }
+    return { st: 'SAI_CU_PHAP', tin: tinMoi(bangs) };
+  }
+  if (await soLanSai('tim_' + uid) >= 20) return { st: 'KHOA_TAM' };
+  await tangSoLanSai('tim_' + uid);
+  const hoiStt = 'Bạn nhắn STT hoặc tên ingame của mình nhé.';
+  if (!tu) {
+    const dang = (await timCot(bang.id, 'Zalo_User_ID', uid))[0]; if (dang) return xong(await noi(bang, dang, uid, cid, bangs));
+    const ds = ten ? khopNguoi(await nho.trong(() => dbio.layRoster(bang.id)), ten, true).ra : [], trong = ds.filter(r => !r.Zalo_User_ID);
+    if (ds.length === 1 && trong.length === 1) return xong(await noi(bang, ds[0], uid, cid, bangs));
+    await nhoCho({ g: bang.id });
+    if (ds.length > 1) return { st: 'HOI_STT', tin: 'Bang ' + bang.ten + ' có ' + ds.length + ' người tên Zalo "' + ten + '":\n' + ds.slice(0, 10).map(dongTen).join('\n') + '\n\nBạn nhắn STT của mình nhé.' };
+    return { st: 'HOI_STT', tin: (ds.length ? dongTen(ds[0]) + '\nNgười này đã được một tài khoản Zalo khác kích hoạt. Nếu đúng là bạn, nhắn thư ký để gỡ.\n\nNếu không phải, ' + hoiStt.charAt(0).toLowerCase() + hoiStt.slice(1) : 'Bang ' + bang.ten + ' chưa có ai tên Zalo là "' + (ten || 'của bạn') + '".\n\n' + hoiStt) };
+  }
+  const laSo = /^\d{1,4}$/.test(tu), d = laSo && await nguoiCua(bang.id).doc(String(Number(tu))).get();
+  const mot = d && d.exists ? khopNguoi([Object.assign({ STT: Number(tu) }, d.data())], tu).ra : [], ds = mot.length ? mot : khopNguoi(await nho.trong(() => dbio.layRoster(bang.id)), tu).ra;
+  if (ds.length === 1 && t) return xong(await noi(bang, ds[0], uid, cid, bangs)); // nhan du "ten bang + STT": noi luon
+  if (ds.length === 1) {
+    if (ds[0].Zalo_User_ID) { const kq = await noi(bang, ds[0], uid, cid, bangs); return kq.st === 'CO_CHU' ? kq : xong(kq); }
+    await nhoCho({ g: bang.id, stt: ds[0].STT }); return { st: 'HOI_OK', tin: dongTen(ds[0]) + '\nBang: ' + bang.ten + '\n\nĐúng là bạn thì nhắn OK.\nSai thì nhắn lại STT hoặc tên ingame.' };
+  }
+  await nhoCho({ g: bang.id });
+  return { st: 'HOI_STT', tin: ds.length ? 'Có ' + ds.length + ' người trùng tên này:\n' + ds.slice(0, 10).map(dongTen).join('\n') + '\n\nBạn nhắn STT của mình nhé.' : 'Không thấy "' + tu + '" trong bang ' + bang.ten + '.\n\n' + hoiStt };
+}
+
 /**
- * Xu ly 1 update tu Zalo (Make relay nguyen payload Zalo gui). Chi phan hoi khi: tin rieng (khong phai nhom)
- * + dung cu phap ma kich hoat + ma ton tai + ma chua thuoc Zalo khac. Con lai im lang (tra ve ma trang thai de log).
+ * Xu ly 1 update tu Zalo (Make relay nguyen payload Zalo gui). Chi tra loi tin rieng, khong tra loi trong nhom.
+ * Gui ma kich hoat, hoac nhan ten bang roi lam theo Bot (tuNhan). Tra ve ma trang thai de log.
  */
 async function xuLyTin(up) {
   const m = up && up.message;
   if (!m || up.event_name !== 'message.text.received' || !m.from || m.from.is_bot || !m.chat) return 'BO_QUA';
   if (String(m.chat.chat_type || '').toUpperCase() === 'GROUP') return 'BO_QUA';
-  const text = String(m.text || '').trim().toLowerCase(), uid = String(m.from.id), cid = String(m.chat.id);
-
-  if (/^\/?start$/.test(text)) { await guiTinZalo(cid, TIN_START); return 'HUONG_DAN'; }
-  const khop = logic.RE_MA.test(text) ? text : (MA_TRONG_TIN.exec(text) || [])[1];
-  if (!khop) { // khong phai ma: chi cach lay ma, toi da 3 lan moi gio de khong lam phien nguoi chi nhan tin choi
-    if (m.message_id != null && await daXuLy(m.message_id)) return 'LAP';
-    if (await soLanSai('nhac_' + uid) < 3) { await tangSoLanSai('nhac_' + uid); await guiTinZalo(cid, 'Tin này không có mã kích hoạt.\n\n' + TIN_CHI); }
-    return 'SAI_CU_PHAP';
-  }
-  if (await soLanSai(uid) >= 5) return 'KHOA_TAM';
+  const goc = String(m.text || '').trim(), text = goc.toLowerCase(), uid = String(m.from.id), cid = String(m.chat.id);
+  if (!goc) return 'BO_QUA';
   if (m.message_id != null && await daXuLy(m.message_id)) return 'LAP';
 
-  const guilds = await dbio.dsBangActive();
-  let ket = null, coChu = false;
-  for (const g of guilds) {
-    const roster = await dbio.layRoster(g);
-    const r = roster.find(x => x.Activation_Code === khop && x.Status !== 'LEFT');
-    if (!r) continue;
-    if (r.Zalo_User_ID && String(r.Zalo_User_ID) !== uid) { coChu = true; break; }
-    if (r.Zalo_User_ID) { ket = { st: 'DA_KICH_HOAT', tin: 'Mã này đã được kích hoạt cho tài khoản Zalo của bạn rồi.' }; break; }
+  if (/^\/?start$/.test(text)) { await guiTinZalo(cid, 'Chào bạn! Đây là Bot gửi công và lương của bang.\n\n' + tinMoi(await dsBang())); return 'HUONG_DAN'; }
+  const khop = logic.RE_MA.test(text) ? text : (MA_TRONG_TIN.exec(text) || [])[1];
+  if (!khop) { const kq = await tuNhan(goc.slice(0, 200), uid, cid, String(m.from.display_name || '').trim()); if (kq.tin) await guiTinZalo(cid, kq.tin); return kq.st; }
 
-    // Zalo nay dang giu 1 ma khac o bang bat ky: go lien ket cu truoc, chi giu dung 1 lien ket hoat dong
-    let cu = null, guildCu = null;
-    for (const g2 of guilds) {
-      const r2 = (await dbio.layRoster(g2)).find(x => String(x.Zalo_User_ID) === uid);
-      if (r2) { cu = r2; guildCu = g2; break; }
-    }
-    await nho.ghi(Array.from(new Set([g].concat(guildCu || []))), ['khac'], async () => {
-      if (cu) await dbio.suaThanhVien(guildCu, cu.STT, { Zalo_User_ID: '', Zalo_Chat_ID: '', Activated_At: '' });
-      await dbio.suaThanhVien(g, r.STT, { Zalo_User_ID: uid, Zalo_Chat_ID: cid, Activated_At: new Date().toISOString() });
-    });
-    const cfg = await dbio.cauHinh(g);
-    ket = cu
-      ? { st: 'DINH_DANH_LAI', tin: 'Đã cập nhật mã mới. Mã cũ đã bị gỡ và tài khoản đã được định danh lại bằng mã mới.\nSTT ' + r.STT + ' - ' + r.Ingame_Canonical + ' - ' + (r.Zalo_Name || '(chưa có tên Zalo)') }
-      : { st: 'KICH_HOAT', tin: 'Kích hoạt thành công!\nSTT ' + r.STT + ' - ' + r.Ingame_Canonical + ' - ' + (r.Zalo_Name || '(chưa có tên Zalo)') + '\nBang: ' + (cfg.GUILD_NAME || g) + '\n\nTừ nay Bot tự gửi công và phiếu lương cho bạn.\n\nKhông phải bạn? Nhắn thư ký để gỡ.' };
-    break;
+  if (await soLanSai(uid) >= 5) return 'KHOA_TAM';
+  const bangs = await dsBang(); let ket = null;
+  for (const b of bangs) { const r = (await timCot(b.id, 'Activation_Code', khop))[0]; if (r) { ket = await noi(b, r, uid, cid, bangs); break; } }
+  if (!ket || ket.st === 'CO_CHU') {
+    await tangSoLanSai(uid);
+    ket = { st: 'MA_SAI', tin: (ket ? ket.tin : 'Mã này chưa đúng.\n\n' + tinMoi(bangs)) + (await soLanSai(uid) >= 5 ? '\n\nBạn đã gửi sai nhiều lần, thử lại sau 1 giờ.' : '') };
   }
-  if (!ket) {
-    await tangSoLanSai(uid); const het = await soLanSai(uid) >= 5;
-    ket = { st: 'MA_SAI', tin: (coChu ? 'Mã này đã được một tài khoản Zalo khác kích hoạt. Nếu đúng là mã của bạn, nhắn thư ký để gỡ.' : 'Mã này chưa đúng.\n\n' + TIN_CHI) + (het ? '\n\nBạn đã gửi sai nhiều lần, thử lại sau 1 giờ.' : '') };
-  }
-  if (ket.tin) await guiTinZalo(cid, ket.tin);
+  await guiTinZalo(cid, ket.tin);
   return ket.st;
 }
 
@@ -142,4 +188,4 @@ async function dsThongBao(q) {
   return { ok: true, list: snap.docs.map(d => { const x = d.data(); return { id: d.id, luc: x.Created_At, by: x.By, noiDung: x.Noi_Dung, loai: x.Loai, tongNhan: Number(x.Tong_Nhan) || 0, gui: Number(x.So_Gui) || 0, loi: Number(x.So_Loi) || 0 }; }) };
 }
 
-module.exports = { zaloGoi, guiTinZalo, xuLyTin, guiThongBao, dsThongBao, TIN_START, botToken };
+module.exports = { zaloGoi, guiTinZalo, xuLyTin, guiThongBao, dsThongBao, botToken };
