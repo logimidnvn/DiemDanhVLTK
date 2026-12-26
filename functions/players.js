@@ -77,7 +77,7 @@ async function xemCaNhan(q) {
   const giaChips = data.theoLoai && daChot ? data.dsLoai.map((l, i) => ({ ma: l.ma, ten: l.ten, gia: Number(data.gia[i]) || 0, tongCong: Number((data.congLoai || [])[i]) || 0, quy: logic.tron((Number((data.quy || [])[i]) || 0) - (Number((data.buNhom || [])[i]) || 0), 2) })) : [];
 
   return {
-    ok: true, daChot, stt, ingame: r.Ingame_Canonical, zalo: r.Zalo_Name, bang: tenBang, roiBang: r.Status === 'LEFT',
+    ok: true, daChot, stt, ingame: r.Ingame_Canonical, zalo: r.Zalo_Name, bang: tenBang, roiBang: r.Status === 'LEFT', daNoi: !!r.Zalo_Chat_ID,
     week: { start: week.start, end: week.end, sheet: week.sheet },
     luong: row && daChot ? row.luong : 0, tongKim: row && daChot ? row.tongKim : 0, kimRieng: row && daChot ? row.kimRieng : 0, congGoc: row ? row.goc : 0,
     heSo: row ? row.heSo : (r.He_So !== '' && r.He_So != null ? Number(r.He_So) : null),
@@ -117,4 +117,22 @@ async function timMaTuDong(q) {
   return { ok: true, ma: r.Activation_Code, ingame: r.Ingame_Canonical, bang: (bangDoc.data() || {}).ten || '' };
 }
 
-module.exports = { xemCaNhan, dsBangCongKhai, timMaTuDong };
+/** Link chung cua bang (#bang=<id>): nguoi choi go 1 trong 3 thu: STT, ten ingame hoac ten Zalo (phai du ten, khong goi y ten gan giong).
+ * Bo dau, hoa thuong, khoang trang. Trung nhieu nguoi thi tra danh sach de ho tu chon, lan sau gui kem stt. q: { guild, tu, stt? } */
+async function timNguoi(q) {
+  const guild = String(q.guild || '').trim(), tu = String(q.tu || '').trim().slice(0, 80), sai = { ok: false, code: 'KHONG_KHOP' };
+  if (!/^\w{1,40}$/.test(guild) || !tu) return { ok: false, code: 'THIEU_THONG_TIN' };
+  const bang = (await dbio.moiBang()).find(b => b.id === guild && b.active !== false);
+  if (!bang) return sai;
+  const k = logic.khoa(tu), tho = tu.toLowerCase(), giong = s => { const t = String(s || '').trim(); return !!t && (k ? logic.khoa(t) === k : t.toLowerCase() === tho); };
+  const ds = (await dbio.layRoster(guild)).filter(r => r.Status !== 'LEFT' && r.Ingame_Canonical && r.Activation_Code);
+  const laSo = /^\d{1,4}$/.test(tu), theoStt = laSo ? ds.filter(r => r.STT === Number(tu)) : [];
+  let ra = theoStt.length ? theoStt : ds.filter(r => [r.Ingame_Canonical, r.Zalo_Name].concat(String(r.Zalo_Name || '').split('/')).some(giong));
+  if (q.stt) ra = ra.filter(r => r.STT === Number(q.stt));
+  if (!ra.length) return sai;
+  const ten = r => ({ stt: r.STT, ingame: r.Ingame_Canonical, zalo: r.Zalo_Name || '' });
+  if (ra.length > 1) return { ok: false, code: 'NHIEU_NGUOI', list: ra.slice(0, 20).map(ten) };
+  return Object.assign({ ok: true, ma: ra[0].Activation_Code, theoStt: theoStt.length > 0 }, ten(ra[0]));
+}
+
+module.exports = { xemCaNhan, dsBangCongKhai, timMaTuDong, timNguoi };
