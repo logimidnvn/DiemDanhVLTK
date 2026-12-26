@@ -63,7 +63,7 @@ async function suaBangHoi(nguoiGoi, q) {
   return { ok: true };
 }
 
-const CAC_SUB_BANG = ['cau_hinh', 'cham_cong', 'hang_ton', 'he_so_cong', 'kim', 'lich_gui', 'lich_hoat_dong', 'mau_tin', 'muc_thuong', 'thanh_vien', 'thong_bao_log', 'tin_log', 'tuan_chot'];
+const CAC_SUB_BANG = ['cau_hinh', 'cham_cong', 'don_moi', 'giu_stt', 'hang_ton', 'he_so_cong', 'kim', 'lich_gui', 'lich_hoat_dong', 'mau_tin', 'muc_thuong', 'thanh_vien', 'thong_bao_log', 'tin_log', 'tuan_chot'];
 const CHUNK_XOA = 400;
 async function xoaTheoLo(ds, fn) {
   for (let i = 0; i < ds.length; i += CHUNK_XOA) {

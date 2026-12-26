@@ -61,7 +61,7 @@ async function themTV(q) {
   const roster = await dbio.layRoster(q.guild);
   const so = {}, ten = {};
   roster.forEach(r => { so[r.STT] = 1; if (r.Status !== 'LEFT') ten[logic.khoaDau(r.Ingame_Canonical)] = r.STT; });
-  let ke = roster.reduce((a, r) => Math.max(a, Number(r.STT)), 0);
+  let ke = roster.reduce((a, r) => Math.max(a, (Number(r.STT) > 1000 && r.Status === 'LEFT' ? 0 : Number(r.STT))), 0);
   const loi = [], moi = [];
   const vao = q.list || String(q.text || '').split(/\r?\n/).filter(l => l.trim()).map(l => { const d = logic.tachDong(l); return { stt: d.stt, ingame: d.ingame, zalo: d.zalo, phai: d.phai, cut: d.cut }; });
   vao.forEach((v, i) => {
@@ -163,7 +163,7 @@ async function suaTV(q) {
   if (q.vaiTro != null) p.Vai_Tro = String(q.vaiTro).trim();
   if (q.cap != null) p.Cap = String(q.cap).trim();
   if (q.heSo != null) p.He_So = q.heSo === '' ? '' : logic.heSoHopLe(q.heSo);
-  if (typeof q.roiBang === 'boolean') p.Status = q.roiBang ? 'LEFT' : 'ACTIVE';
+  if (typeof q.roiBang === 'boolean') { p.Status = q.roiBang ? 'LEFT' : 'ACTIVE'; if (!q.roiBang) p.Roi_Luc = ''; else if (r.Status !== 'LEFT') p.Roi_Luc = new Date().toISOString(); } // Roi_Luc: de biet khi nao STT nay dung lai duoc
   if (p.Ingame_Canonical || p.Zalo_Name != null) p.Discord_Raw = [r.STT, p.Ingame_Canonical || r.Ingame_Canonical].concat((p.Zalo_Name != null ? p.Zalo_Name : r.Zalo_Name) || []).join(' - ');
 
   await dbio.suaThanhVien(q.guild, r.STT, p);

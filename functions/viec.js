@@ -10,6 +10,7 @@ const nho = require('./nho_dem');
 const { layKimTuan } = require('./luong');
 const { dauTuanNay, hienTuan } = require('./lich_tuan');
 const { choChia } = require('./dau_gia');
+const { choDuyet } = require('./form_moi');
 
 const TON_LAU = 14, CHO_ANH = 36e5; // hang ton tinh la lau sau 14 ngay; buoi cham cong cho 1 tieng sau gio dien ra
 const so = n => logic.so(logic.tron(n, 2));
@@ -41,6 +42,8 @@ async function viecCuaBang(b, cap) {
     if (trong.length) them(true, 'CHUA_CHAM', trong.length + ' buổi chưa chấm công', ke(trong.map(x => x.e.Ten_Hoat_Dong + ' ' + x.e.Gio + ' ' + ngay(x.d)), 2), 'Chấm', 'ChamCong', { week: w.sheet, soLuong: trong.length, ngay: trong[0].d, ev: trong[0].e.Event_ID });
   }
 
+  if (cham) { const don = await choDuyet(g); if (don.length) them(true, 'DON_MOI', don.length + ' người mới chờ duyệt', ke(don.map(d => d.STT + '. ' + d.Ingame), 2), 'Duyệt', 'DuyetMoi', { soLuong: don.length }); }
+
   if (luong) {
     const on = logic.bat(cfg.Tinh_Luong), tuan = n => ({ week: W[n].sheet });
     if (!khoa[1] && coCham) them(true, 'CHUA_CHOT', 'Chưa chốt ' + (on ? 'lương ' : 'công ') + khoang(W[1]), 'Đã hết tuần, rà soát rồi chốt', 'Rà soát', 'Luong', Object.assign({ tab: 'luong' }, tuan(1)));
@@ -71,7 +74,7 @@ async function viecCuaBang(b, cap) {
     const mem = Object.values(con), chua = mem.filter(r => !r.Zalo_Chat_ID).length;
     if (chua && chua < mem.length) them(false, 'CHUA_NOI_ZALO', chua + ' thành viên chưa nối Zalo', 'Chưa nhận được phiếu lương', 'Xem', 'ThanhVien', { soLuong: chua }); // bang chua ai noi = khong dung bot, khong nhac
   }
-  const bac = ['DUYET_TEN', 'CHUA_CHAM', 'CHUA_CHIA', 'CHUA_CHOT', 'CHUA_PHAT'];
+  const bac = ['DUYET_TEN', 'DON_MOI', 'CHUA_CHAM', 'CHUA_CHIA', 'CHUA_CHOT', 'CHUA_PHAT'];
   return ds.sort((a, c) => (c.gap - a.gap) || (a.gap ? bac.indexOf(a.loai) - bac.indexOf(c.loai) : 0));
 }
 

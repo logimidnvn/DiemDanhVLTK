@@ -1,6 +1,6 @@
 // Bo nho dem trong RAM cua may chu, de khong doc lai Firestore khi du lieu chua doi. KHONG luu them ban sao du lieu nao xuong Firestore.
 //  - Moi bang co 1 doc nho "_phien_ban/{guild}" gom cac so dem: cham (cham_cong), kim (moi khoan kim, hang_ton), khac (thanh_vien, lich, he so, moc, tin_log),
-//    kim_{tuan} va kimall (khoan kim theo tung tuan: sua tuan nay thi khong phai doc lai cac tuan truoc).
+//    don (don nguoi moi, STT dang giu), kim_{tuan} va kimall (khoan kim theo tung tuan: sua tuan nay thi khong phai doc lai cac tuan truoc).
 //  - Lenh CO GHI: tang so dem truoc va sau khi ghi. Lenh DOC: doc so dem truoc, trung thi dung lai ban trong RAM, khac thi doc Firestore.
 //  - Chi nho du lieu goc (snapshot), moi phep tinh luong van chay lai moi lan. Khoa tuan, cau hinh, tai khoan, quyen: luon doc truc tiep.
 //  - Ngoai trong() / rieng() (tuc la moi lenh ghi, ke ca chot luong): doc thang Firestore nhu cu.
@@ -8,7 +8,7 @@
 const { AsyncLocalStorage } = require('node:async_hooks');
 const { getFirestore, FieldValue } = require('firebase-admin/firestore');
 
-const NHOM = ['cham', 'kim', 'khac', 'kimall'], SONG = 2 * 36e5, TOI_DA = 8000; // giu toi da 2 gio va 8.000 dong
+const NHOM = ['cham', 'kim', 'khac', 'kimall', 'don'], SONG = 2 * 36e5, TOI_DA = 8000; // giu toi da 2 gio va 8.000 dong
 const als = new AsyncLocalStorage(), kho = new Map();
 const refPB = g => getFirestore().collection('_phien_ban').doc(String(g));
 

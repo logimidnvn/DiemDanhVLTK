@@ -162,7 +162,7 @@ async function duyetThem(q, by) {
   } else if (q.stt != null) {
     throw new Error('STT ' + q.stt + ' đã có'); // nguoi dung tu chon STT, STT do da co thi bao loi ro rang thay vi tu doi so khac
   } else {
-    stt = roster.reduce((a, r) => Math.max(a, Number(r.STT)), 0) + 1; // STT doc duoc tu Raw_Text da bi trung, tu cap so moi
+    stt = roster.reduce((a, r) => Math.max(a, (Number(r.STT) > 1000 && r.Status === 'LEFT' ? 0 : Number(r.STT))), 0) + 1; // STT doc duoc tu Raw_Text da bi trung, tu cap so moi
   }
 
   await dbio.ghiThanhVien(q.guild, stt, {
