@@ -83,6 +83,11 @@ async function ghiLogGuiTin(guildId, week, kind, stt, ok, by) {
 async function guiNgay(q, by) {
   const kind = String(q.kind || '');
   if (['CONG4', 'CONG7', 'LUONG'].indexOf(kind) < 0) throw new Error('Loại tin không hợp lệ');
+  if (kind === 'LUONG' && !(await payroll.daKhoaTuan(q.guild, q.week))) { // chua chot thi so con doi: khong gui ban tam tinh cho nguoi choi
+    if (by !== 'he_thong') throw new Error('Tuần này chưa chốt lương. Chốt xong mới gửi được phiếu lương.');
+    await dbio.ghiTuanChot(q.guild, q.week, { Phieu_Cho: true }); // toi gio hen: giu lai, chot xong tu gui
+    return { ok: true, giu: true, gui: 0, loi: 0, boQua: 0, tong: 0 };
+  }
   const roster = await dbio.layRoster(q.guild);
   const target = (q.stts && q.stts.length) ? roster.filter(r => q.stts.map(Number).indexOf(Number(r.STT)) >= 0) : roster.filter(r => r.Status !== 'LEFT');
   const ds = target.filter(r => r.Zalo_Chat_ID);
@@ -128,4 +133,14 @@ async function guiLaiLoi(q, by) {
   return { ok: true, gui, loi };
 }
 
-module.exports = { chuanBiTin, xemThuMau, guiNgay, guiTinGiu, guiLaiLoi };
+/** Gui phieu luong dang giu cua 1 tuan, neu tuan da chot. Nhan viec trong 1 giao dich nen app va lich tu dong khong gui trung. q: { guild, week } */
+async function guiPhieuCho(q, by) {
+  const ref = dbio.db().collection('guilds').doc(q.guild).collection('tuan_chot').doc(String(q.week));
+  const nhan = await dbio.db().runTransaction(async t => {
+    const s = await t.get(ref), d = s.exists ? s.data() : {}; if (d.Status !== 'LOCKED' || !d.Phieu_Cho) return false;
+    t.set(ref, { Phieu_Cho: false }, { merge: true }); return true;
+  });
+  return nhan ? nho.ghi([q.guild], ['khac'], () => guiNgay({ guild: q.guild, kind: 'LUONG', week: q.week }, by)) : { ok: true, gui: 0, loi: 0, boQua: 0, tong: 0 };
+}
+
+module.exports = { guiPhieuCho, chuanBiTin, xemThuMau, guiNgay, guiTinGiu, guiLaiLoi };

@@ -4,6 +4,20 @@ const logic = require('./logic_thuan');
 const dbio = require('./db');
 const payroll = require('./payroll');
 const members = require('./members');
+const { ghiTuan } = require('./khoa_tuan');
+
+const loiKhoa = week => 'Tuần ' + week + ' đã chốt lương, không thể sửa công';
+/** Gan 1 dong cho duyet cho stt (null = tu choi). Nguoi do da co cong buoi nay roi thi bo dong thua, khong cong 2 lan. Tra ve true neu da co san. */
+async function ganCong(g, ref, stt, by, cach) {
+  const col = dbio.db().collection('guilds').doc(g).collection('cham_cong'), week = logic.tuanCua((await ref.get()).data().Date, 'END').sheet;
+  return ghiTuan(g, week, loiKhoa(week), async t => {
+    const s = await t.get(ref), d = s.exists ? s.data() : null, luc = { Reviewed_By: by, Reviewed_At: new Date().toISOString() };
+    if (!d || d.Status !== 'NEED_REVIEW') throw new Error('Dòng này không còn chờ duyệt');
+    const co = stt != null && (await t.get(col.where('Event_ID', '==', d.Event_ID).where('Date', '==', d.Date).where('Status', '==', 'OK'))).docs.some(x => Number(x.data().STT) === stt);
+    t.update(ref, stt == null ? Object.assign({ Status: 'REJECTED' }, luc) : co ? Object.assign({ STT: stt, Status: 'VOID', Reason: 'Đã có công buổi này' }, luc) : Object.assign({ STT: stt, Status: 'OK', Match_Method: cach }, luc));
+    return co;
+  });
+}
 
 async function kiemTraChuaKhoa(guildId, date) {
   const week = logic.tuanCua(date, 'END').sheet;
@@ -29,7 +43,7 @@ async function chamBangTay(q, by) {
     rows.push({ Created_At: new Date().toISOString(), Guild_ID: q.guild, Week_Sheet: week.sheet, Event_ID: q.eventId, Date: q.date, Source: 'MANUAL',
       Raw_Text: l.slice(0, 200), STT: r.stt, Match_Method: r.method, Confidence: r.conf, Status: r.status, Reason: r.reason, Suggest_STT: r.suggest });
   });
-  await dbio.thayChamCong(q.guild, q.eventId, q.date, rows, by);
+  await dbio.thayChamCong(q.guild, q.eventId, q.date, rows, by, week.sheet);
   const ok = rows.filter(r => r.Status === 'OK');
   return {
     ok: true, week: week.sheet, granted: ok.length, review: rows.length - ok.length, total: lines.length,
@@ -43,7 +57,12 @@ async function xoaCongHD(q, by) {
   if (!ev) throw new Error('Không có hoạt động');
   if (!/^\d{4}-\d\d-\d\d$/.test(q.date)) throw new Error('Ngày phải dạng YYYY-MM-DD');
   await kiemTraChuaKhoa(q.guild, q.date);
-  const count = await dbio.voHieuChamCongCu(q.guild, q.eventId, q.date, by);
+  const col = dbio.db().collection('guilds').doc(q.guild).collection('cham_cong'), week = logic.tuanCua(q.date, 'END').sheet, luc = new Date().toISOString();
+  const count = await ghiTuan(q.guild, week, loiKhoa(week), async t => {
+    const snap = await t.get(col.where('Event_ID', '==', q.eventId).where('Date', '==', q.date).where('Status', 'in', ['OK', 'NEED_REVIEW']));
+    snap.docs.forEach(d => t.update(d.ref, { Status: d.data().Status === 'OK' ? 'VOID' : 'REJECTED', Reviewed_By: by, Reviewed_At: luc }));
+    return snap.size;
+  });
   return { ok: true, count, ten: ev.Ten_Hoat_Dong };
 }
 
@@ -54,34 +73,28 @@ async function suaCong(q, by) {
   const roster = await dbio.layRoster(q.guild);
   const co1 = {}; roster.forEach(r => { co1[r.STT] = 1; });
 
-  // Kiem tra hop le truoc, chua ghi gi (giong tinh chat "hoac ghi het, hoac khong ghi gi" cua ban goc)
-  const viecLam = [];
+  // Kiem tra hop le truoc, roi ghi trong 1 giao dich: hoac ghi het, hoac khong ghi gi
+  const buoi = new Map(), hd = {}; // "eventId@date" -> { stt: co/khong }
   for (const d of ds) {
     const stt = Number(d.stt == null ? q.stt : d.stt);
     if (!co1[stt]) throw new Error('Không có STT ' + stt);
-    const ev = await dbio.layHoatDong(q.guild, d.eventId);
+    const ev = hd[d.eventId] = hd[d.eventId] || await dbio.layHoatDong(q.guild, d.eventId);
     if (!ev || Number(ev.Thu) !== logic.thuCua(d.date)) throw new Error('Hoạt động không khớp ngày');
     if (typeof d.co !== 'boolean') throw new Error('Thiếu trạng thái công');
-    await kiemTraChuaKhoa(q.guild, d.date);
-    viecLam.push({ stt, eventId: d.eventId, date: d.date, co: d.co });
+    const k = d.eventId + '@' + d.date; if (!buoi.has(k)) buoi.set(k, { eventId: d.eventId, date: d.date, week: logic.tuanCua(d.date, 'END').sheet, stt: new Map() });
+    buoi.get(k).stt.set(stt, d.co);
   }
-
-  let them = 0, go = 0;
-  for (const v of viecLam) {
-    const col = dbio.db().collection('guilds').doc(q.guild).collection('cham_cong');
-    const snap = await col.where('Event_ID', '==', v.eventId).where('Date', '==', v.date).where('STT', '==', v.stt).where('Status', '==', 'OK').get();
-    if (!v.co) {
-      const batch = dbio.db().batch();
-      snap.docs.forEach(d2 => batch.update(d2.ref, { Status: 'VOID', Reviewed_By: by, Reviewed_At: new Date().toISOString() }));
-      if (snap.size) await batch.commit();
-      go += snap.size;
-    } else if (snap.empty) {
-      const week = logic.tuanCua(v.date, 'END');
-      await dbio.ghiChamCong(q.guild, [{ Created_At: new Date().toISOString(), Guild_ID: q.guild, Week_Sheet: week.sheet, Event_ID: v.eventId, Date: v.date, Source: 'MANUAL', STT: v.stt, Match_Method: 'TAY', Confidence: 1, Status: 'OK', Reviewed_By: by, Reviewed_At: new Date().toISOString() }]);
-      them++;
-    }
-  }
-  return { ok: true, them, go };
+  const col = dbio.db().collection('guilds').doc(q.guild).collection('cham_cong'), B = Array.from(buoi.values()), tuan = Array.from(new Set(B.map(b => b.week)));
+  return ghiTuan(q.guild, tuan, loiKhoa(tuan.join(', ')), async t => {
+    let them = 0, go = 0; const luc = new Date().toISOString(), doc = [];
+    for (const b of B) doc.push(await t.get(col.where('Event_ID', '==', b.eventId).where('Date', '==', b.date).where('Status', '==', 'OK')));
+    B.forEach((b, i) => b.stt.forEach((co, stt) => {
+      const cu = doc[i].docs.filter(d => Number(d.data().STT) === stt);
+      if (!co) { cu.forEach(d => t.update(d.ref, { Status: 'VOID', Reviewed_By: by, Reviewed_At: luc })); if (cu.length) go++; }
+      else if (!cu.length) { t.set(col.doc(), { Created_At: luc, Guild_ID: q.guild, Week_Sheet: b.week, Event_ID: b.eventId, Date: b.date, Source: 'MANUAL', STT: stt, Match_Method: 'TAY', Confidence: 1, Status: 'OK', Reviewed_By: by, Reviewed_At: luc }); them++; }
+    }));
+    return { ok: true, them, go };
+  });
 }
 
 /** Duyet 1 dong cham_cong dang NEED_REVIEW (port cua duyet() cu).
@@ -97,7 +110,7 @@ async function duyet(q, by) {
   await kiemTraChuaKhoa(q.guild, d.Date);
 
   if (q.stt == null) {
-    await ref.update({ Status: 'REJECTED', Reviewed_By: by, Reviewed_At: new Date().toISOString() });
+    await ganCong(q.guild, ref, null, by, '');
     return { ok: true, status: 'REJECTED' };
   }
 
@@ -105,14 +118,14 @@ async function duyet(q, by) {
   const roster = await dbio.layRoster(q.guild);
   const tv = roster.find(r => r.STT === stt);
   if (!tv) throw new Error('Không có STT ' + stt);
-  await ref.update({ STT: stt, Status: 'OK', Match_Method: 'TAY_DUYET', Reviewed_By: by, Reviewed_At: new Date().toISOString() });
+  const daCo = await ganCong(q.guild, ref, stt, by, 'TAY_DUYET');
 
   if (q.hocAlias && d.Raw_Text) {
     const cu = String(tv.Aliases || '').split('|').filter(Boolean), dong = String(d.Raw_Text).replace(/\|/g, '-');
     const aliasMoi = (cu.some(a => logic.khoa(a) === logic.khoa(dong)) ? cu : cu.concat(dong)).join('|');
     await dbio.suaThanhVien(q.guild, stt, { Aliases: aliasMoi });
   }
-  return { ok: true, status: 'OK', stt };
+  return Object.assign({ ok: true, status: 'OK', stt }, daCo ? { daCo: true } : {});
 }
 
 /** Man hinh Duyet, truong hop doi soat KHONG tim ra ai khop (khong co goi y STT san): them nhanh 1 thanh vien
@@ -156,7 +169,7 @@ async function duyetThem(q, by) {
     Discord_Raw: [stt, name].concat(zalo || []).join(' - '), Ingame_Canonical: name, Zalo_Name: zalo,
     Phai: phai, Vai_Tro: '', He_So: heSo, Status: 'ACTIVE'
   });
-  await ref.update({ STT: stt, Status: 'OK', Match_Method: 'TAY_THEM_MOI', Reviewed_By: by, Reviewed_At: new Date().toISOString() });
+  await ganCong(q.guild, ref, stt, by, 'TAY_THEM_MOI');
   const ma = await members.sinhMa(q.guild, stt);
   return { ok: true, stt, ingame: name, zalo, ma: (ma[0] || {}).code || '' };
 }
@@ -177,16 +190,12 @@ async function congTen(q, by) {
 
   const col = dbio.db().collection('guilds').doc(q.guild).collection('cham_cong');
   const week = logic.tuanCua(q.date, 'END');
-  const co2 = new Set((await col.where('Event_ID', '==', q.eventId).where('Date', '==', q.date).where('Status', '==', 'OK').get()).docs.map(d => Number(d.data().STT)));
-  const moi = [];
-  let granted = 0, daCo = 0;
-  for (const stt of stts) {
-    if (co2.has(stt)) { daCo++; continue; }
-    moi.push({ Created_At: new Date().toISOString(), Guild_ID: q.guild, Week_Sheet: week.sheet, Event_ID: q.eventId, Date: q.date, Source: 'MANUAL', STT: stt, Match_Method: 'TEN', Confidence: 1, Status: 'OK', Reviewed_By: by, Reviewed_At: new Date().toISOString() });
-    granted++;
-  }
-  await dbio.ghiChamCong(q.guild, moi); // ghi 1 lan: duoc het hoac khong ghi gi
-  return { ok: true, granted, daCo };
+  return ghiTuan(q.guild, week.sheet, loiKhoa(week.sheet), async t => { // doc va ghi trong 1 giao dich: 2 nguoi cham cung luc khong sinh 2 cong
+    const co2 = new Set((await t.get(col.where('Event_ID', '==', q.eventId).where('Date', '==', q.date).where('Status', '==', 'OK'))).docs.map(d => Number(d.data().STT)));
+    const moi = stts.filter(s => !co2.has(s)), luc = new Date().toISOString();
+    moi.forEach(stt => t.set(col.doc(), { Created_At: luc, Guild_ID: q.guild, Week_Sheet: week.sheet, Event_ID: q.eventId, Date: q.date, Source: 'MANUAL', STT: stt, Match_Method: 'TEN', Confidence: 1, Status: 'OK', Reviewed_By: by, Reviewed_At: luc }));
+    return { ok: true, granted: moi.length, daCo: stts.length - moi.length };
+  });
 }
 
 module.exports = { chamBangTay, xoaCongHD, suaCong, duyet, duyetThem, congTen };

@@ -19,35 +19,13 @@ async function layHoatDong(guildId, eventId) {
 }
 
 /** Thay toan bo cong cua 1 buoi bang danh sach moi trong DUNG 1 lan ghi: mat mang giua chung thi giu nguyen cong cu, khong bao gio mat ca hai */
-async function thayChamCong(guildId, eventId, date, rows, by) {
-  const col = db().collection('guilds').doc(guildId).collection('cham_cong');
-  const snap = await col.where('Event_ID', '==', eventId).where('Date', '==', date).where('Status', 'in', ['OK', 'NEED_REVIEW']).get();
-  const batch = db().batch(), luc = new Date().toISOString();
-  snap.docs.forEach(d => batch.update(d.ref, { Status: d.data().Status === 'OK' ? 'VOID' : 'REJECTED', Reviewed_By: by, Reviewed_At: luc }));
-  rows.forEach(r => batch.set(col.doc(), r));
-  if (snap.size || rows.length) await batch.commit();
-}
-
-/** Vo hieu cac dong cham_cong cu cung Event_ID + Date, status OK/NEED_REVIEW -> VOID/REJECTED */
-async function voHieuChamCongCu(guildId, eventId, date, by) {
-  const col = db().collection('guilds').doc(guildId).collection('cham_cong');
-  const snap = await col.where('Event_ID', '==', eventId).where('Date', '==', date)
-    .where('Status', 'in', ['OK', 'NEED_REVIEW']).get();
-  const batch = db().batch();
-  snap.docs.forEach(d => {
-    const old = d.data();
-    batch.update(d.ref, { Status: old.Status === 'OK' ? 'VOID' : 'REJECTED', Reviewed_By: by, Reviewed_At: new Date().toISOString() });
+async function thayChamCong(guildId, eventId, date, rows, by, week) {
+  const col = db().collection('guilds').doc(guildId).collection('cham_cong'), luc = new Date().toISOString();
+  await require('./khoa_tuan').ghiTuan(guildId, week, 'Tuần ' + week + ' đã chốt lương, không thể sửa công', async t => {
+    const snap = await t.get(col.where('Event_ID', '==', eventId).where('Date', '==', date).where('Status', 'in', ['OK', 'NEED_REVIEW']));
+    snap.docs.forEach(d => t.update(d.ref, { Status: d.data().Status === 'OK' ? 'VOID' : 'REJECTED', Reviewed_By: by, Reviewed_At: luc }));
+    rows.forEach(r => t.set(col.doc(), r));
   });
-  if (snap.size) await batch.commit();
-  return snap.size;
-}
-
-/** Ghi nhieu dong cham_cong moi cung luc (batch, giong sua() da toi uu truoc do) */
-async function ghiChamCong(guildId, rows) {
-  const col = db().collection('guilds').doc(guildId).collection('cham_cong');
-  const batch = db().batch();
-  rows.forEach(r => batch.set(col.doc(), r));
-  if (rows.length) await batch.commit();
 }
 
 /** Danh sach toan bo bang (active + an), doc tu collection 'guilds' (giong moiBang() cu doc tu PropertiesService) */
@@ -119,14 +97,32 @@ async function xoaCaCollection(guildId, ten) {
   if (snap.size) await batch.commit();
   return snap.size;
 }
-/** Cap nhat 1 field STT trong moi doc cua 1 collection con khop dieu kien (dung khi doi STT) */
-async function doiSttTrongCollection(guildId, ten, sttCu, sttMoi) {
-  const col = db().collection('guilds').doc(guildId).collection(ten);
-  const snap = await col.where('STT', '==', sttCu).get();
-  const batch = db().batch();
-  snap.docs.forEach(d => batch.update(d.ref, { STT: sttMoi }));
-  if (snap.size) await batch.commit();
-  return snap.size;
+/** Doi STT a thanh b cho moi du lieu cua nguoi do (cong, kim, tin da gui, mon da mua, so da chot). hoanDoi = true: nguoi dang giu b chuyen ve a.
+ * thanhVien: [[stt, du lieu | null]] ghi cung luc (null = xoa). Doc het truoc roi moi ghi, nen 2 nguoi khong bao gio bi don vao 1 so. */
+async function doiSTT(guildId, a, b, hoanDoi, thanhVien) {
+  a = Number(a); b = Number(b);
+  const G = db().collection('guilds').doc(guildId), moi = s => (Number(s) === a ? b : hoanDoi && Number(s) === b ? a : null), viec = new Map();
+  const dat = (d, p) => { const x = viec.get(d.ref.path) || { ref: d.ref, p: {} }; Object.assign(x.p, p); viec.set(d.ref.path, x); };
+  for (const [ten, cot] of [['cham_cong', 'STT'], ['kim', 'STT'], ['kim', 'Mua_STT'], ['phat_luong', 'STT'], ['tin_log', 'STT']]) for (const s of hoanDoi ? [a, b] : [a]) {
+    (await G.collection(ten).where(cot, '==', s).get()).docs.forEach(d => dat(d, { [cot]: moi(s) }));
+  }
+  const khoa = o => { const r = {}; Object.keys(o || {}).forEach(k => { const m = moi(k); r[m == null ? k : m] = o[k]; }); return r; };
+  (await G.collection('tuan_chot').get()).docs.forEach(d => { // so da chot di theo nguoi, so kim giu nguyen
+    const x = d.data(), P = x.payroll, p = {}, co = o => o && (o[a] !== undefined || (hoanDoi && o[b] !== undefined));
+    if (co(x.Da_Phat_STT)) p.Da_Phat_STT = khoa(x.Da_Phat_STT);
+    if (P && ((P.rows || []).some(r => moi(r.stt) != null) || (P.kim || []).some(k => moi(k.STT) != null || moi(k.Mua_STT) != null) || co(P.heSoStt))) p.payroll = Object.assign({}, P, {
+      rows: (P.rows || []).map(r => (moi(r.stt) == null ? r : Object.assign({}, r, { stt: moi(r.stt) }))).sort((m, n) => m.stt - n.stt),
+      kim: (P.kim || []).map(k => Object.assign({}, k, moi(k.STT) == null ? {} : { STT: moi(k.STT) }, moi(k.Mua_STT) == null ? {} : { Mua_STT: moi(k.Mua_STT) }))
+    }, P.heSoStt ? { heSoStt: khoa(P.heSoStt) } : {});
+    if (Object.keys(p).length) dat(d, p);
+  });
+  const ds = Array.from(viec.values()), KHOI = 400;
+  for (let i = 0; i === 0 || i < ds.length; i += KHOI) {
+    const batch = db().batch();
+    if (!i) (thanhVien || []).forEach(([s, d]) => { const r = G.collection('thanh_vien').doc(String(s)); if (d) batch.set(r, d); else batch.delete(r); });
+    ds.slice(i, i + KHOI).forEach(x => batch.update(x.ref, x.p));
+    await batch.commit();
+  }
 }
 
 /** Toan bo lich hoat dong cua 1 bang (giong layRoster nhung doc lich_hoat_dong) */
@@ -150,7 +146,8 @@ async function demChoDuyet(guildId, week) {
 async function layChamCongTuan(guildId, week) {
   const snap = await nho.doc(guildId, 'cham', 'cham_cong ' + week, () => db().collection('guilds').doc(guildId).collection('cham_cong')
     .where('Week_Sheet', '==', week).where('Status', 'in', ['OK', 'NEED_REVIEW']).get());
-  return snap.docs.map(d => Object.assign({ _id: d.id }, d.data()));
+  const da = new Set(); // 1 nguoi 1 buoi chi 1 cong, du co lo ghi 2 dong
+  return snap.docs.map(d => Object.assign({ _id: d.id }, d.data())).filter(r => { if (r.Status !== 'OK') return true; const k = r.Event_ID + '@' + r.Date + '@' + r.STT; if (da.has(k)) return false; da.add(k); return true; });
 }
 /** Doc / ghi trang thai chot cua 1 tuan: guilds/{g}/tuan_chot/{week} */
 async function layTuanChot(guildId, week) {
@@ -179,4 +176,4 @@ async function coChuNaoChua() {
   return !snap.empty;
 }
 
-module.exports = { db, layRoster, layHoatDong, voHieuChamCongCu, thayChamCong, ghiChamCong, FieldValue, moiBang, dsBangActive, ghiBang, suaBang, chepCauHinhVaLich, layUser, ghiUser, layTatCaUser, cauHinh, datCauHinh, ghiThanhVien, suaThanhVien, xoaThanhVien, xoaCaCollection, doiSttTrongCollection, layLichHoatDong, demChamCongOK, demChoDuyet, layChamCongTuan, layTuanChot, ghiTuanChot, layMauTin, ghiMauTin, xoaMauTinDoc, coChuNaoChua };
+module.exports = { db, layRoster, layHoatDong, thayChamCong, FieldValue, moiBang, dsBangActive, ghiBang, suaBang, chepCauHinhVaLich, layUser, ghiUser, layTatCaUser, cauHinh, datCauHinh, ghiThanhVien, suaThanhVien, xoaThanhVien, xoaCaCollection, doiSTT, layLichHoatDong, demChamCongOK, demChoDuyet, layChamCongTuan, layTuanChot, ghiTuanChot, layMauTin, ghiMauTin, xoaMauTinDoc, coChuNaoChua };

@@ -143,7 +143,7 @@ function vePersonal() {
   <div class="ring-row"><div class="ring" style="background:conic-gradient(var(--ok) 0deg ${deg0}deg, var(--l) ${deg0}deg 360deg)"><b>${td}/${tt}</b><span>tổng công</span></div><div class="ring-info"><span class="lbl">Tiến độ điểm danh tuần này</span><div class="weekpills">${nk.map(g => h`<div class="wp ${g.st} ${g.today ? 'today' : ''}" title="${tThu(g.t)}"></div>`)}</div></div></div>
   </div>
   <div class="card"><h3 class="sub">Thống kê theo hoạt động</h3>${hdChipsGonHtml(nd)}</div>
-  <div class="card"><h3 class="sub">Tổng nhận tuần này${x.daChot ? '' : ' (tạm tính)'}</h3><div class="big-num">${so(x.tongKim)} <small>kim</small></div>
+  <div class="card"><h3 class="sub">${x.daChot ? 'Tổng nhận tuần này' : 'Công tạm tính'}</h3><div class="big-num">${so(x.daChot ? x.tongKim : x.congGoc)} <small>${x.daChot ? 'kim' : 'công'}</small></div>${!x.daChot && h`<p class="sub">Bang chốt lương xong mới có số kim.</p>`}
   ${x.tongBang && h`<div class="paygrid mt10">
     <div class="pg-cell"><span class="pg-label">Thu<button type="button" class="ibtn" data-a="piTip" data-v="thu" aria-label="Vì sao">i</button></span><b class="pg-val ok">${so(x.tongBang.thu)}</b><span class="pg-unit">kim</span></div>
     <div class="pg-cell"><span class="pg-label">Chi<button type="button" class="ibtn" data-a="piTip" data-v="chi" aria-label="Vì sao">i</button></span><b class="pg-val bad">${so(x.tongBang.chi)}</b><span class="pg-unit">kim</span></div>
@@ -325,7 +325,7 @@ async function veBotZalo() {
   <div class="g2"><button class="seg ${chon ? '' : 'on'}" aria-pressed="${chon ? 'false' : 'true'}" data-a="bzMode" data-v="all">Tất cả đã nối (${noi.length})</button><button class="seg ${chon ? 'on' : ''}" aria-pressed="${chon ? 'true' : 'false'}" data-a="bzMode" data-v="chon">Chọn người</button></div>
   <button class="btn main big" data-a="guiNgay" ${soGui ? '' : 'disabled'}>Gửi ngay cho ${soGui} người</button>
   <p class="sub">Chỉ gửi được cho người đã nối Zalo. Gửi ngay không chờ lịch tự động.</p></section>
-  ${di('mauds', 'Mẫu tin nhắn', 'Tự đặt tên, thêm/sửa/xoá tuỳ ý')}
+  ${di('mauds', 'Mẫu tin nhắn', 'Tự đặt tên, thêm/sửa/xoá tuỳ ý')}${co('ADMIN_BANG') && di('canhbao', 'Cảnh báo chốt lương', 'Giờ nhắc, người nhận')}
   <h2 style="font-size:15px;margin-top:16px">Lịch gửi tự động</h2>
   <div class="ds">${lich.map(l => h`<div class="row"><a href="#lichgui?${l.id}" style="flex:1;min-width:0"><div><strong>${l.ten}</strong><span class="sub ${l.active ? '' : 'bad'}">${l.thu.map(t => t === 8 ? 'CN' : 'T' + t).join(', ')} lúc ${l.gio}</span></div></a>${sw('tatLichGui', l.active, l.ten, l.id)}</div>`)}</div>
   <button class="btn wide" data-a="themLichGui">+ Thêm lịch gửi</button>

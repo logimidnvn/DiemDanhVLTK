@@ -6,6 +6,8 @@ const dbio = require('./db');
 const payroll = require('./payroll');
 const { xemLuongTuan } = require('./luong');
 const { hienTuan } = require('./lich_tuan');
+const { tienPhat } = require('./dau_gia');
+const { layKimTuan } = require('./luong');
 
 /** Xem du lieu 1 tuan (ca cot/rows cham cong lan so lieu luong) de ve man hinh Cham cong + Luong. q: { guild, date } */
 async function xem(guildId, date) {
@@ -63,8 +65,10 @@ async function xem(guildId, date) {
 
   const trong = daChot ? [] : await payroll.cotTrong(guildId, week.sheet, chamRows);
 
+  // Tuan da chot: luong dung so dong bang, con kim da nhan hay chua thi theo hien tai
+  const tien = payrollInfo.on ? tienPhat(daChot ? await layKimTuan(guildId, week.sheet) : payrollInfo.kim || [], (payrollInfo.tong || {}).canPhat || 0) : null;
   return {
-    ok: true, daChot, week, events, cot, evLoai,
+    ok: true, tien, giuPhieu: !!(chot && chot.Phieu_Cho), daChot, week, events, cot, evLoai,
     dsLoai: payrollInfo.dsLoai || [], loai: payrollInfo.loai || [],
     cachChia: payrollInfo.theoLoai ? 'THEO_LOAI' : 'TONG',
     tinhLuong: !!payrollInfo.on, coSheet: true,

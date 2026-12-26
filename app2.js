@@ -65,9 +65,9 @@ async function veLuongChinh() {
   const dauTinh = h`<th rowspan="2" scope="col">STT</th><th rowspan="2" scope="col">Ingame</th><th rowspan="2" scope="col">Công đi</th>${ql && h`<th rowspan="2" scope="col">Hệ số</th>${x.loai.map(l => h`<th rowspan="2" scope="col" class="m ${lop(l)}">${tenL(l)}</th>`)}<th rowspan="2" scope="col">Thưởng<br>công</th><th rowspan="2" scope="col">Tổng<br>công</th>${on && h`<th rowspan="2" scope="col">Lương</th><th rowspan="2" scope="col">Thưởng<br>kim</th><th rowspan="2" scope="col">Tổng<br>nhận</th>`}`}`;
   const bangRong = () => h`<div class="scroll"><table><thead><tr>${dauTinh}${ngayRow}</tr><tr>${dau}</tr></thead>
   <tbody>${x.rows.map(r => h`<tr data-n="${r.ten}" data-v="${r.stt}" data-z="${r.zalo || ''}" data-cong="${(+r.goc || +r.tongKim) ? 1 : 0}" data-zalo="${r.zaloLinked ? 1 : 0}"><td>${r.stt}</td><th scope="row">${r.ten}</th><td>${so(r.goc)}</td>${ql && h`<td>${so(r.heSo)}</td>${x.loai.map((l, i) => h`<td>${so((r.theoLoai || [])[i])}</td>`)}<td>${so(r.thuong)}</td><td class="hot">${so(r.tong)}</td>${on && h`<td>${so(r.luong)}</td><td>${so(r.kimRieng)}</td><td class="hot">${so(r.tongKim)}</td>`}`}${r.cham.map((c, i) => { const nk = r.stt + '|' + x.cot[i], goc = +c > 0, co = nk in S.nb ? S.nb[nk] : goc; return h`<td class="c ${lop(x.evLoai[i])} ${co ? 'd' : 'xam'} ${co !== goc ? 'moi' : ''}">${sua ? h`<button data-a="o" data-v="${x.cot[i]}" data-s="${r.stt}" data-c="${goc ? 1 : ''}" aria-pressed="${co ? 'true' : 'false'}" aria-label="${r.ten}, ${E(x.cot[i].split('@')[0]).Ten_Hoat_Dong} ${ngan(x.cot[i].split('@')[1])}: ${goc ? 'có công' : 'chưa có'}">${co ? (goc ? c : 1) : h`<span class="k">—</span>`}</button>` : goc ? c : h`<span class="k">—</span>`}</td>`; })}</tr>`)}</tbody></table></div>`;
-  return [x.daChot ? 'Tuần đã chốt.' : 'Tuần đang mở, số còn thay đổi.', h`${tuan(x)}${tabBar}
+  return [x.daChot ? 'Tuần đã chốt.' : 'Tuần đang mở, số còn thay đổi.', h`${tuan(x)}${tabBar}${on && cbKhung(x)}
   ${on ? lgSoLieu(x, T, tongCongBang, chi) : h`<section class="box mt14"><h2 class="cp-h2">Tổng công</h2><p class="to">${so(daCo.reduce((a, r) => a + +r.goc, 0))} <small>công</small></p><p class="sub mt6">${daCo.length} người có công.</p></section>`}
-  ${x.trong.length > 0 && !x.daChot && h`<div class="alert"><p><b class="bad">Chưa có công nào:</b> ${x.trong.slice(0, 4).join(', ')}${x.trong.length > 4 && ' và ' + (x.trong.length - 4) + ' hoạt động khác'}.</p></div>`}
+  ${x.trong.length > 0 && !x.daChot && !(on && cbToiNgay(x)) && h`<div class="alert"><p><b class="bad">Chưa có công nào:</b> ${x.trong.slice(0, 4).join(', ')}${x.trong.length > 4 && ' và ' + (x.trong.length - 4) + ' hoạt động khác'}.</p></div>`}
   ${(() => {
     const iLK = S.locLK ? x.cot.indexOf(S.locLK) : -1, locLKOn = kl === 'ds' && iLK >= 0;
     const cv = S.locCV || 'co', z = S.locZalo || 'all';
@@ -156,7 +156,7 @@ async function noidungThuong() {
 async function veCaiDat() {
   const ct = co('TINH_LUONG') ? await goi('xemCongThuc', {}) : null, tt = co('ADMIN_BANG') ? await goi('xemThuTuAnh', {}) : null, ctnc = co('TINH_LUONG') ? await goi('xemCheDoCTNguoiChoi', {}) : null;
   const tenQ = chu() ? 'tài khoản chủ' : (quyenCua().map(k => TENQ[k]).filter(Boolean).join(', ') || 'Không có quyền');
-  return [S.me.ten + ', ' + tenQ, h`<div class="ds"><div class="row"><span><span class="sub">Tên hiển thị của bạn</span><strong style="font-size:18px">${S.me.ten}</strong>${!ART && h`<span class="sub">Tên đăng nhập: ${S.me.id}</span>`}</span><div class="g2">${!ART && h`<button class="btn sm nhat" data-a="doiMatKhau">Đổi mật khẩu</button>`}<button class="btn sm nhat" data-a="doiTen">Đổi tên</button></div></div>${di('huongdan', 'Hướng dẫn', 'Các bước cho từng việc')}${co('TINH_LUONG') && di('lich', 'Lịch hoạt động', 'Thứ, giờ, loại hoạt động')}</div>
+  return [S.me.ten + ', ' + tenQ, h`<div class="ds"><div class="row"><span><span class="sub">Tên hiển thị của bạn</span><strong style="font-size:18px">${S.me.ten}</strong>${!ART && h`<span class="sub">Tên đăng nhập: ${S.me.id}</span>`}</span><div class="g2">${!ART && h`<button class="btn sm nhat" data-a="doiMatKhau">Đổi mật khẩu</button>`}<button class="btn sm nhat" data-a="doiTen">Đổi tên</button></div></div>${di('huongdan', 'Hướng dẫn', 'Các bước cho từng việc')}${co('TINH_LUONG') && di('lich', 'Lịch hoạt động', 'Thứ, giờ, loại hoạt động')}${co('ADMIN_BANG') && di('canhbao', 'Cảnh báo chốt lương', 'Giờ nhắc, người nhận tin Zalo')}</div>
   ${ct && h`<section class="dsev"><h2>Công thức tính lương</h2><div class="g2" role="group" aria-label="Công thức tính lương">${[['TONG', 'Tính gộp', 'một giá mọi công'], ['THEO_LOAI', 'Chi tiết', 'mỗi nhóm một giá']].map(x => h`<button class="chip ${ct.Cach_Chia === x[0] ? 'on' : ''}" aria-pressed="${ct.Cach_Chia === x[0] ? 'true' : 'false'}" data-a="doiCongThuc" data-v="${x[0]}"><b>${x[1]}</b><small>${x[2]}</small></button>`)}</div><p class="sub">Chỉ đổi công thức tuần chưa chốt. Các cài đặt khác của lương (bật/tắt tính lương, hệ số thưởng công, mốc thưởng…) vẫn chỉ tài khoản chủ sửa được.</p></section>`}
   ${ctnc && h`<section class="dsev"><h2>Công thức hiện cho người chơi tự xem</h2><div class="g3" role="group" aria-label="Công thức hiện cho người chơi tự xem">${[['TAT', 'Tắt', 'chỉ số tiền'], ['TONG', 'Tổng', 'gộp 1 công thức'], ['CHI_TIET', 'Chi tiết', 'theo từng loại']].map(x => h`<button class="chip ${ctnc.che_do === x[0] ? 'on' : ''}" aria-pressed="${ctnc.che_do === x[0] ? 'true' : 'false'}" data-a="doiCheDoCTNguoiChoi" data-v="${x[0]}"><b>${x[1]}</b><small>${x[2]}</small></button>`)}</div><p class="sub">Áp dụng cho trang "Người trong Bang" (xem bằng mã riêng, không cần tài khoản).</p></section>`}
   ${tt && h`<section class="dsev"><h2>Thứ tự tên trong ảnh chấm công</h2><div class="g2" role="group" aria-label="Thứ tự tên trong ảnh chấm công">${[['INGAME_ZALO', 'Ingame trước', 'VD: 12 - Tên Game - Tên Zalo'], ['ZALO_INGAME', 'Zalo trước', 'VD: 12 - Tên Zalo - Tên Game']].map(x => h`<button class="chip ${tt.Thu_Tu_Ten_Anh === x[0] ? 'on' : ''}" aria-pressed="${tt.Thu_Tu_Ten_Anh === x[0] ? 'true' : 'false'}" data-a="doiThuTuAnh" data-v="${x[0]}"><b>${x[1]}</b><small>${x[2]}</small></button>`)}</div><p class="sub">Chọn đúng theo cách bang dán danh sách Discord, để app đọc tên trong ảnh chính xác hơn.</p></section>`}
@@ -235,12 +235,6 @@ async function veMau() {
   h`<div class="g2"><button class="btn big" data-a="mtChep">Chép tin</button><button class="btn main big" data-a="mtLuu">Lưu mẫu</button></div>${id && M.soCungLoai > 1 && h`<button class="btn big" style="color:var(--r);margin-top:8px" data-a="mtXoa" data-v="${id}">Xoá mẫu này</button>`}`];
 }
 async function lam(f) { if (ban) return; ban = true; try { await f(); } catch (e) { bao(e.message); } finally { ban = false; } }
-async function chot(them) {
-  const r = await goi('chotLuong', { week: S.x.week.sheet, ...them });
-  if (r.ok) { bao(r.already ? 'Tuần này đã chốt từ trước' : ART || !r.coLuong ? 'Đã chốt tuần này' : r.guiNgay ? 'Đã chốt. Phiếu lương đang được gửi.' : r.guiLuc ? 'Đã chốt. Phiếu lương gửi lúc ' + r.guiLuc + '.' : 'Đã chốt lương tuần này'); chuong(); return ve(); }
-  if (r.code === 'CHUA_CHAM_DU') { if (await hoi('Còn hoạt động chưa có công', h`<p>${r.list.join(', ')}</p><p>Nếu các hoạt động này không diễn ra thì chốt được.</p>`, 'Vẫn chốt', 'red')) return chot({ xacNhanTrong: true }); return; }
-  await hoi('Chưa chốt được', h`<p class="wspl">${r.message}</p>`, '');
-}
 
 'use strict';
 const API_URL = 'https://asia-southeast1-diemdanhvltk-909a8.cloudfunctions.net/api';
@@ -268,7 +262,7 @@ let tm;
 
 
 let dang = 0; const bz = document.createElement('div'); bz.className = 'busy';
-const DOC = ['toi', 'nhacViec', 'xem', 'xemThang', 'dsThanhVien', 'xemTongKet', 'xemCachTinh', 'xemKhaoSat', 'dsBang', 'dsUser', 'xemKetNoi', 'xemMau', 'dsLichGui', 'xemLichTuan', 'xemDauGia'], CHI_DOC = ['raSoat', 'kiemTen', 'xemThuMau', 'doiChieu', 'thuMake', 'demCongLich'];
+const DOC = ['toi', 'nhacViec', 'xem', 'xemThang', 'dsThanhVien', 'xemTongKet', 'xemCachTinh', 'xemKhaoSat', 'dsBang', 'dsUser', 'xemKetNoi', 'xemMau', 'dsLichGui', 'xemLichTuan', 'xemDauGia', 'xemCanhBao'], CHI_DOC = ['raSoat', 'xemViecChot', 'boQuaRaSoat', 'guiThuCanhBao', 'kiemTen', 'xemThuMau', 'doiChieu', 'thuMake', 'demCongLich'];
 const NHO = ['toi', 'nhacViec', 'xem', 'dsThanhVien'], TUOI = 20000; let dem = new Map(), hangDoc = [], doi = 0;
 const khoDem = () => { try { return localStorage.getItem('vl_key') ? localStorage : sessionStorage; } catch { return null; } };
 
@@ -309,9 +303,9 @@ const MH = {
   viec: ['Việc cần làm', 'XEM', veViec], thuong: ['Thưởng riêng', 'TINH_LUONG', veThuong], khaosat: ['Nhập danh sách từ file', 'TINH_LUONG', veKhaoSat], lich: ['Lịch hoạt động', 'TINH_LUONG', veLich], tongket: ['Bảng tổng kết', 'TINH_LUONG', veTongKet],
   kiemten: ['Kiểm tra tên', 'CHAM_CONG', veKiemTen], mauds: ['Mẫu tin nhắn', 'TINH_LUONG', veMauDS], mau: ['Sửa mẫu', 'TINH_LUONG', veMau],
   bang: ['Quản lý bang', 'ADMIN_BANG', veBang], tinh: ['Cách tính lương', 'ADMIN_BANG', veTinh], huongdan: ['Hướng dẫn', 'XEM', veHuongDan], gui: [ART ? 'Gửi tin qua Zalo' : 'Nối Zalo', 'CHAM_CONG', veGui],
-  phatluong: ['Phát lương', 'TINH_LUONG', vePhatLuong], botzalo: ['Bot Zalo', 'TINH_LUONG', veBotZalo], lichgui: ['Lịch gửi', 'TINH_LUONG', veLichGui], thongbao: ['Thông báo', 'XEM', veThongBao], thongbaols: ['Lịch sử thông báo', 'XEM', veThongBaoLS], xoacong: ['Xoá công', 'CHAM_CONG', veXoaCong], ...MH_RIENG
+  phatluong: ['Phát lương', 'TINH_LUONG', vePhatLuong], botzalo: ['Bot Zalo', 'TINH_LUONG', veBotZalo], canhbao: ['Cảnh báo chốt lương', 'ADMIN_BANG', veCanhBao], lichgui: ['Lịch gửi', 'TINH_LUONG', veLichGui], thongbao: ['Thông báo', 'XEM', veThongBao], thongbaols: ['Lịch sử thông báo', 'XEM', veThongBaoLS], xoacong: ['Xoá công', 'CHAM_CONG', veXoaCong], ...MH_RIENG
 };
-const CHA = { kiemten: 'cham', mauds: 'botzalo', mau: 'mauds', make: 'ketnoi', thuong: 'luong', tongket: 'luong', khaosat: 'tv', lich: 'caidat', ketnoi: 'caidat', bang: 'caidat', user: 'caidat', tinh: 'caidat', viec: '', huongdan: '', gui: 'huongdan', phatluong: 'tv', lichgui: 'botzalo', thongbao: 'caidat', thongbaols: 'thongbao', xoacong: 'luong' };
+const CHA = { kiemten: 'cham', mauds: 'botzalo', mau: 'mauds', make: 'ketnoi', thuong: 'luong', tongket: 'luong', khaosat: 'tv', lich: 'caidat', ketnoi: 'caidat', bang: 'caidat', user: 'caidat', tinh: 'caidat', viec: '', huongdan: '', gui: 'huongdan', phatluong: 'tv', lichgui: 'botzalo', canhbao: 'botzalo', thongbao: 'caidat', thongbaols: 'thongbao', xoacong: 'luong' };
 const trang = () => { const t = location.hash.slice(1).split('?')[0]; return MH[t] && co(MH[t][1]) ? t : co('CHAM_CONG') ? 'cham' : 'luong'; };
 const den = t => { if (location.hash === '#' + t) ve(); else location.hash = t; };
 const choDuyet = () => S.viec.filter(v => v.guild === S.g && v.loai === 'DUYET_TEN').reduce((a, v) => a + v.soLuong, 0);

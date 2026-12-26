@@ -211,7 +211,7 @@ const A = {
     if (!await hoi('Gửi ' + TEN_TIN[B.kind] + ' ngay' + (chon ? ' cho ' + stts.length + ' người' : '') + '?', h`<p>Gửi ngay, không chờ lịch tự động.</p>`, 'Gửi ngay')) return;
     const x = await taiX(), r = await goi('guiNgay', { week: x.week.sheet, kind: B.kind, stts });
     if (!r.ok) return bao(r.message || 'Chưa gửi được');
-    S.bz.chon = {}; bao('Đã xếp hàng gửi cho ' + r.soNguoi + ' người'); ve();
+    S.bz.chon = {}; bao('Đã gửi cho ' + r.gui + ' người' + (r.loi ? ', ' + r.loi + ' tin lỗi' : '')); ve();
   },
   themLichGui: () => { S.lg = null; den('lichgui'); },
   tbLoai: v => { S.tb.loai = v; ve(); },
@@ -329,7 +329,7 @@ Object.assign(A, {
 });
 ['Tinh_Luong', 'Bonus_Multiply_By_Factor', 'Chi_Tiet_Nhan_He_So', 'Thuong_Tru_Quy'].forEach(k => { A['ct_' + k] = async () => { await goi('caiLuong', { [k]: !S.ct[k] }); ve(); }; });
 
-Object.assign(A, DG_A);
+Object.assign(A, DG_A, CB_A);
 document.addEventListener('click', e => {
   if (swClickGuard(e)) return;
   const b = e.target.closest('[data-a]'); if (!b) return; const f = A[b.dataset.a]; if (!f) return; if (dlg.contains(b)) { const p = f(b.dataset.v, b.dataset, b); if (p && p.catch) p.catch(x => bao(x.message)); return; } lam(async () => f(b.dataset.v, b.dataset, b));

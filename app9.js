@@ -1,0 +1,96 @@
+/* Ngày chốt lương: thẻ nhắc trên trang Lương, thanh "Kim để phát lương", bảng rà soát trước khi chốt, người mua chưa trả, cài đặt cảnh báo Zalo.
+   Kiểu dáng ở canhbao.css. Nạp trước app1.js nên chỉ khai báo, không gọi gì ngay. */
+const CB_NHOM = [['chan', 'Phải xong'], ['do', 'Cần xử lý'], ['vang', 'Nên xem lại']];
+let RS = null, CBT = {}; // RS: lần rà soát đang mở; CBT: thẻ nhắc gần nhất theo bang và tuần, để vẽ ngay không giật trang
+const cbGio = g => String(g).replace(/^0/, '').replace(':00', 'h').replace(':', 'h'), cbGap = R => R.ds.filter(x => x.muc === 'chan' || x.muc === 'do'), cbVang = R => R.ds.filter(x => x.muc === 'vang');
+
+/* ----- kim để phát lương ----- */
+function kimPhat(t, soNguoi) {
+  if (!t || !(t.can > 0)) return ''; const pt = v => Math.min(100, Math.round(v / t.can * 1000) / 10);
+  return h`<div class="kpl"><div><span>Cần phát cho ${soNguoi} người</span><b>${so(t.can)} kim</b></div><div class="kpl-t" role="img" aria-label="Đang có ${so(t.co)} trên ${so(t.can)} kim">${new Raw(`<i style="width:${pt(t.co)}%"></i><i style="width:${pt(t.cho)}%"></i>`)}</div><ul><li><span>Đang có</span><b>${so(t.co)}</b></li>${t.cho > 0 && h`<li class="cho"><span>Người mua chưa trả</span><b>${so(t.cho)}</b></li>`}${t.bu > 0 && h`<li class="bu"><span>${t.bu <= soNguoi * .5 + 1 ? 'Bang bù do làm tròn' : 'Bang phải bù'}</span><b>${so(t.bu)}</b></li>`}</ul></div>`;
+}
+const cbNguoi = x => x.rows.filter(r => +r.tongKim > 0).length;
+const noDs = t => h`<section class="no-l"><div><h2>Người mua chưa trả</h2><b>${so(t.cho)} kim</b></div><div class="ds">${t.no.length ? t.no.map(k => h`<div class="dg-q"><span><strong>${k.ai}, ${so(k.kim)} kim</strong><span class="sub">${k.vp}</span></span><button type="button" class="btn sm nhat" data-a="cbNhan" data-v="${k.id}">Đã nhận</button></div>`) : h`<p class="none">Đã nhận đủ.</p>`}</div></section>`;
+
+/* ----- thẻ nhắc trên trang Lương (từ chủ nhật tới khi chốt) ----- */
+const cbToiNgay = x => homNay() >= x.week.end;
+const cbKhung = x => { if (!co('TINH_LUONG')) return ''; const mo = !x.daChot && cbToiNgay(x), c = CBT[S.g + x.week.sheet];
+  return h`${mo && h`<div id="cbl">${c ? cbThe(x, c) : ''}</div>`}${x.tien && (mo || x.tien.cho > 0) && x.tien.can > 0 && h`<section class="cbl"><h2 class="nho">Kim để phát lương</h2>${kimPhat(x.tien, cbNguoi(x))}${x.tien.cho > 0 && h`<button type="button" class="btn sm nhat" data-a="cbNo">Xem ai chưa trả</button>`}</section>`}`; };
+function cbThe(x, R) {
+  const g = cbGap(R), v = cbVang(R).length, con = R.gioGui ? Math.round((gioSo(x.week.end, R.gioGui) - Date.now()) / 6e4) : null, qua = homNay() > x.week.end;
+  const viec = g.length ? 'Còn ' + g.length + ' việc cần làm' + (v ? ', ' + v + ' mục nên xem lại' : '') + '.' : v ? 'Còn ' + v + ' mục nên xem lại, không bắt buộc.' : 'Số liệu khớp.';
+  const gap = R.giuPhieu ? ['Đang giữ ' + R.soPhieu + ' phiếu lương', 'Tới giờ gửi nhưng tuần này chưa chốt. Người chơi chỉ thấy công tạm tính, chốt xong app gửi ngay.'] : qua ? ['Tuần này chưa chốt lương', viec]
+    : con != null && con > 0 && con <= 120 ? ['Còn ' + (con < 60 ? con + ' phút' : so(Math.round(con / 6) / 10) + ' giờ') + ' là gửi phiếu lương', viec + ' Chưa chốt thì phiếu được giữ lại.'] : null;
+  if (!g.length && !gap) return h`<section class="cbl xong"><div><h2>Sẵn sàng chốt lương</h2><p class="sub">${viec}</p></div><button type="button" class="btn main" data-a="chot">Chốt lương</button></section>`;
+  return h`<section class="cbl ${gap ? 'gap' : ''}"><div><h2>${gap ? gap[0] : 'Hôm nay chốt lương'}</h2><p class="sub">${gap ? gap[1] : (R.gioGui ? 'Phiếu lương gửi lúc ' + cbGio(R.gioGui) + '. ' : '') + viec}</p></div>${g.length > 0 && h`<div>${g.slice(0, 4).map(w => h`<div class="dg-q"><span><strong>${w.tieu}</strong><span class="sub">${w.noi}</span></span><button type="button" class="btn sm nhat" data-a="${w.toi ? 'rsToi' : 'chot'}" data-v="${w.toi}">Xem</button></div>`)}</div>`}<button type="button" class="btn main" data-a="chot">Rà soát và chốt</button></section>`;
+}
+async function cbTai() {
+  const x = S.x, k = S.g + x.week.sheet; if (!$('#cbl') || x.daChot) return;
+  try { const R = await goi('xemViecChot', { week: x.week.sheet }, 1); CBT = { [k]: R }; if ($('#cbl') && S.x && S.g + S.x.week.sheet === k) $('#cbl').innerHTML = out(cbThe(x, R)); } catch (e) { /* mất mạng: trang Lương vẫn dùng được, nút Rà soát ở dưới */ }
+}
+
+/* ----- rà soát trước khi chốt ----- */
+async function raSoatMo(chot) {
+  const r = await goi('raSoat', { week: S.x.week.sheet }), n = cbGap(r).length, v = cbVang(r).length, chan = r.ds.some(x => x.muc === 'chan'); RS = { chot, r }; CBT = {}; dlg.classList.remove('giua');
+  tam(chot ? 'Chốt ' + (r.on ? 'lương' : 'công') + ' tuần này' : 'Rà soát lương', n ? n + ' việc cần xử lý' + (v ? ', ' + v + ' mục nên xem lại' : '') : v ? v + ' mục nên xem lại, không bắt buộc' : 'Số liệu khớp, không có gì bất thường', h`${r.tien ? kimPhat(r.tien, r.tong.nguoi) : ''}
+  ${CB_NHOM.map(([m, t]) => { const L = r.ds.filter(x => x.muc === m); return L.length > 0 && h`<div class="rs-g"><h3>${t} (${L.length})</h3>${L.map(x => h`<div class="rs ${m === 'vang' ? 'vang' : 'can'}"><strong>${x.tieu}</strong><p>${x.noi}</p><p class="rs-h">${x.huong}</p>${(x.nut || x.xem) && h`<div class="rs-n">${x.nut && h`<button type="button" class="btn sm nhat" data-a="rsToi" data-v="${x.toi}">${x.nut}</button>`}${x.xem && h`<button type="button" class="btn sm" data-a="rsBo" data-v="${x.id}">${x.xem}</button>`}</div>`}</div>`)}</div>`; })}
+  <div class="luu"><button class="btn" type="button" data-a="dong">${chot ? 'Để sau' : 'Đóng'}</button><button class="btn ${chot && n ? 'red' : 'main'}" type="button" data-a="${chot ? 'rsChot' : 'rsLai'}" ${chot && chan ? new Raw('disabled') : ''}>${!chot ? 'Kiểm tra lại' : chan ? 'Chưa chốt được' : n ? 'Vẫn chốt' : r.on ? 'Chốt lương' : 'Chốt công'}</button></div>${chot && h`<p class="sub">Chốt rồi thì không sửa được công, thu chi, thưởng và lương của tuần này nữa.</p>`}`); dlg.scrollTop = 0;
+}
+async function rsToiDo(v) {
+  if (v === 'no') return cbNoMo(); if (dlg.open) await dgDong();
+  if (['thuchi', 'daugia', 'thuong', 'luong'].includes(v)) { S.luongTab = v; if (S.t === 'luong') { scrollTo(0, 0); return ve(); } return den('luong'); }
+  if (v === 'duyet') return den('cham'); if (v === 'cham') S.tg = 'tuan'; den(v);
+}
+async function rsBoDo(v) { const x = RS && RS.r.ds.find(y => y.id === v); if (!x) return; const y = dlg.scrollTop; await goi('boQuaRaSoat', { week: S.x.week.sheet, id: v, ky: x.ky }); await raSoatMo(RS.chot); dlg.scrollTop = y; cbTai(); }
+async function rsChotDo(v, d, b) { b.disabled = true; const t = RS && RS.r.tong; await dgDong(); await chot(t ? { xacNhanTrong: true, canPhat: t.canPhat } : { xacNhanTrong: true }); }
+async function chot(them) {
+  const week = S.x.week.sheet, r = await goi('chotLuong', { week, ...them });
+  if (r.ok) {
+    CBT = {}; bao(r.already ? 'Tuần này đã chốt từ trước' : r.phieuCho ? 'Đã chốt. Đang gửi phiếu lương...' : r.coLuong ? 'Đã chốt lương tuần này' : 'Đã chốt tuần này'); chuong(); await ve();
+    if (r.phieuCho) { const g = await goi('guiPhieuCho', { week }); if (g.gui || g.loi) bao('Đã gửi phiếu lương cho ' + g.gui + ' người' + (g.loi ? ', ' + g.loi + ' tin lỗi' : '')); }
+    return;
+  }
+  if (r.code === 'SO_DOI') { bao(r.message); return raSoatMo(true); }
+  if (r.code === 'CHUA_CHAM_DU') { if (await hoi('Còn hoạt động chưa có công', h`<p>${r.list.join(', ')}</p><p>Nếu các hoạt động này không diễn ra thì chốt được.</p>`, 'Vẫn chốt', 'red')) return chot({ xacNhanTrong: true }); return; }
+  await hoi('Chưa chốt được', h`<p class="wspl">${r.message}</p>`, '');
+}
+
+/* ----- người mua chưa trả ----- */
+function cbNoMo() { const x = S.x, t = x.tien || { can: 0, co: 0, cho: 0, bu: 0, no: [] }; dlg.classList.remove('giua'); tam('Kim để phát lương', t.no.length ? 'Còn ' + t.no.length + ' món chưa nhận kim' : 'Đã nhận đủ', h`${kimPhat(t, cbNguoi(x))}${noDs(t)}<div class="luu mot"><button class="btn" type="button" data-a="${RS && RS.quay ? 'rsLai' : 'dong'}">${RS && RS.quay ? 'Quay lại rà soát' : 'Đóng'}</button></div>`, () => { if (S.doi) { S.doi = 0; ve(); } }); }
+async function cbNhanDo(v, d, b) { b.disabled = true; try { await goi('nhanKim', { id: v, nhan: true }); } catch (e) { b.disabled = false; throw e; } CBT = {}; bao('Đã nhận kim'); if (dlg.open) { S.doi = 1; await taiX(); cbNoMo(); } else await ve(); chuong(); }
+
+/* ----- tab Phát: kim đang có trả được cho bao nhiêu người ----- */
+function plKim(d, daPhat, chuaPhat, kimDa, kimChua) {
+  const t = d.tien; if (!t || !t.no.length || !chuaPhat.length) return '';
+  const co1 = Math.max(0, t.co - kimDa), du = co1 >= kimChua, n = du ? chuaPhat.length : Math.floor(co1 / kimChua * chuaPhat.length);
+  return h`<section class="cbl"><div><h2>${du ? 'Đủ kim phát cho cả ' + n + ' người' : 'Đủ kim phát cho khoảng ' + n + ' trên ' + chuaPhat.length + ' người'}</h2><p class="sub">Còn ${so(t.cho)} kim người mua chưa trả.</p></div>${kimPhat(t, daPhat.length + chuaPhat.length)}</section>${noDs(t)}`;
+}
+
+/* ----- cài đặt cảnh báo ----- */
+const CB_G = Array.from({ length: 35 }, (_, n) => { const p = 360 + n * 30; return String(p / 60 | 0).padStart(2, '0') + ':' + String(p % 60).padStart(2, '0'); });
+let CBC = null;
+async function veCanhBao() {
+  const c = CBC = await goi('xemCanhBao', {}), H = c.gio, tat = !c.bat && new Raw('disabled'), noi = c.nguoi.some(x => x.noi);
+  return ['Nhắn Zalo ngày chủ nhật, khi tuần chưa chốt', h`<label class="cbc cbb" style="min-height:60px"><span><b>Bật cảnh báo</b><span class="sub">${tenBang()}</span></span><input type="checkbox" class="tg" data-cb="bat" ${c.bat ? 'checked' : ''} aria-label="Bật cảnh báo"></label>
+  ${!c.coLuong && h`<div class="alert"><p>Bang này đang tắt tính lương nên không có cảnh báo.</p></div>`}
+  <fieldset class="cbc" ${tat}><div class="cbo"><h2>Giờ nhắc</h2><div class="cbg">${H.map((g, i) => h`<select data-cb="gio" data-i="${i}" aria-label="Giờ nhắc ${cbGio(g)}, bấm để đổi hoặc xoá">${H.length > 1 && h`<option value="xoa">Xoá giờ này</option>`}${CB_G.map(x => h`<option value="${x}" ${x === g ? 'selected' : ''}>${cbGio(x)}</option>`)}</select>`)}${H.length < 5 && h`<select data-cb="moi" class="moi" aria-label="Thêm giờ nhắc"><option value="" selected>+</option>${CB_G.filter(g => !H.includes(g)).map(g => h`<option value="${g}">${cbGio(g)}</option>`)}</select>`}</div></div>
+  <div class="cbo ngang"><h2>Nhắc khi</h2>${seg([['', 'Chưa chốt'], ['1', 'Luôn nhắc']], c.luon ? '1' : '', 'cbLuon', 'Nhắc khi')}</div></fieldset>
+  <fieldset class="cbc" ${tat}><div class="cbo dau"><h2>Người nhận</h2><button type="button" class="btn chu" data-a="cbThem">+ Thêm</button></div>${c.nguoi.map(x => x.noi ? h`<label class="cbn"><span><b>${x.ten}</b><i>${x.vaiTro || 'STT ' + x.stt}</i></span><input type="checkbox" class="tg" data-cb="nguoi" data-s="${x.stt}" checked aria-label="Gửi cho ${x.ten}"></label>` : h`<div class="cbn"><span class="mo"><b>${x.ten}</b><i>${x.vaiTro ? x.vaiTro + ', ' : ''}chưa nối Zalo</i></span><button type="button" class="btn chu" data-a="chep" data-v="${x.ma}">Chép mã</button><button type="button" class="btn chu" style="color:var(--r)" data-a="cbBo" data-v="${x.stt}" aria-label="Bỏ ${x.ten}">Bỏ</button></div>`)}${!c.nguoi.length && h`<p class="sub">Chưa có ai. Thêm admin bang hoặc thư ký để nhận tin.</p>`}</fieldset>
+  <div class="cb-cuoi"><span class="sub">Tự lưu khi thay đổi</span><button type="button" class="btn sm nhat" data-a="cbThu" ${c.bat && noi ? '' : new Raw('disabled')}>Gửi thử</button></div>`];
+}
+async function cbLuu(p) { try { await goi('luuCanhBao', p); bao('Đã lưu'); } catch (e) { bao(e.message); } await ve(); }
+let cbTV = [];
+async function cbThemMo() { cbTV = (await goi('dsThanhVien', {})).list.filter(t => !t.roiBang && t.ingame && !CBC.nguoi.some(n => n.stt === t.stt)); dlg.classList.remove('giua'); tam('Thêm người nhận', 'Người chưa nối Zalo vẫn thêm được, nối xong sẽ nhận tin', h`<input id="cbTim" type="search" autocomplete="off" placeholder="Tìm tên ingame, Zalo hoặc STT" aria-label="Tìm người"><div class="ngl" id="cbDs"></div>`); cbThemVe(); }
+function cbThemVe() { const k = khoa($('#cbTim').value), L = cbTV.filter(t => !k || khoa(t.ingame).includes(k) || khoa(t.zalo || '').includes(k) || String(t.stt) === k).sort((a, b) => b.daKetNoiZalo - a.daKetNoiZalo || a.stt - b.stt); $('#cbDs').innerHTML = out(L.length ? h`${L.slice(0, 150).map(t => h`<button type="button" class="ngr" data-a="cbChon" data-v="${t.stt}"><em>${t.stt}</em><span><b>${t.ingame}</b><i>${t.daKetNoiZalo ? 'Đã nối Zalo' : 'Chưa nối Zalo'}${t.vaiTro ? ', ' + t.vaiTro : ''}</i></span></button>`)}` : h`<p class="none">Không tìm thấy.</p>`); }
+document.addEventListener('input', e => { if (e.target.id === 'cbTim') cbThemVe(); });
+document.addEventListener('change', e => {
+  const t = e.target, c = t.dataset && t.dataset.cb; if (!c || !CBC) return;
+  if (c === 'bat') return cbLuu({ bat: t.checked }); if (c === 'nguoi') return cbLuu({ stt: +t.dataset.s, nhan: t.checked });
+  const H = CBC.gio.slice(); if (c === 'moi') { if (!t.value) return; H.push(t.value); } else if (t.value === 'xoa') H.splice(+t.dataset.i, 1); else H[+t.dataset.i] = t.value;
+  cbLuu({ gio: H });
+});
+const CB_A = {
+  raSoat: () => raSoatMo(false), rsLai: () => raSoatMo(!!(RS && RS.chot)), rsToi: async v => { if (v === 'no') { if (RS) RS.quay = dlg.open; if (!S.x.tien || dlg.open) await taiX(); } else RS = null; return rsToiDo(v); }, rsBo: rsBoDo, rsChot: rsChotDo,
+  cbNo: () => { RS = null; cbNoMo(); }, cbNhan: cbNhanDo, cbLuon: v => cbLuu({ luon: !!v }), cbThem: cbThemMo, cbChon: async v => { await dgDong(); await cbLuu({ stt: +v, nhan: true }); }, cbBo: v => cbLuu({ stt: +v, nhan: false }),
+  cbThu: async () => { const r = await goi('guiThuCanhBao', {}); bao('Đã gửi thử cho ' + r.gui + ' người'); }
+};

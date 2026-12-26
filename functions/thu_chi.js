@@ -3,18 +3,18 @@
 'use strict';
 const logic = require('./logic_thuan');
 const dbio = require('./db');
-const payroll = require('./payroll');
+const { ghiTuan } = require('./khoa_tuan');
 
 /** q: { guild, week, loai: 'THU'|'CHI', soKim, quy, ghiChu } */
 async function themKim(q, by) {
-  if (await payroll.daKhoaTuan(q.guild, q.week)) throw new Error('Tuần đã chốt lương, không thể sửa thu chi');
   const loai = q.loai === 'CHI' ? 'CHI' : 'THU';
   const soKim = logic.soNhap(q.soKim);
   if (!(soKim > 0)) throw new Error('Số kim phải lớn hơn 0');
-  await dbio.db().collection('guilds').doc(q.guild).collection('kim').add({
+  const ref = dbio.db().collection('guilds').doc(q.guild).collection('kim').doc();
+  await ghiTuan(q.guild, q.week, 'Tuần đã chốt lương, không thể sửa thu chi', async t => t.set(ref, {
     Week_Sheet: q.week, Loai: loai, Quy: String(q.quy || 'CHUNG'), So_Kim: soKim,
     Ghi_Chu: String(q.ghiChu || '').slice(0, 200), Active: true, By: by || '', Created_At: new Date().toISOString()
-  });
+  }));
   return { ok: true };
 }
 
@@ -24,8 +24,7 @@ async function tatKim(q) {
   const ref = dbio.db().collection('guilds').doc(q.guild).collection('kim').doc(String(q.id)), snap = await ref.get();
   if (!snap.exists) throw new Error('Không tìm thấy khoản này');
   if (snap.data().Nguon === 'DAU_GIA') throw new Error('Khoản này sửa hoặc xoá ở tab Đấu giá');
-  if (await payroll.daKhoaTuan(q.guild, snap.data().Week_Sheet)) throw new Error('Tuần đã chốt lương, không gỡ được');
-  await ref.set({ Active: false }, { merge: true });
+  await ghiTuan(q.guild, snap.data().Week_Sheet, 'Tuần đã chốt lương, không gỡ được', async t => t.set(ref, { Active: false }, { merge: true }));
   return { ok: true };
 }
 
@@ -38,17 +37,15 @@ async function suaKim(q) {
   const d = snap.data();
   if (d.Nguon === 'DAU_GIA') throw new Error('Khoản này sửa ở tab Đấu giá');
   if (d.Loai !== 'THU' && d.Loai !== 'CHI') throw new Error('Chỉ sửa được khoản Thu/Chi');
-  if (await payroll.daKhoaTuan(q.guild, d.Week_Sheet)) throw new Error('Tuần đã chốt lương, không thể sửa thu chi');
   const soKim = logic.soNhap(q.soKim);
   if (!(soKim > 0)) throw new Error('Số kim phải lớn hơn 0');
-  await ref.set({ Quy: String(q.quy || 'CHUNG'), So_Kim: soKim, Ghi_Chu: String(q.ghiChu || '').slice(0, 200) }, { merge: true });
+  await ghiTuan(q.guild, d.Week_Sheet, 'Tuần đã chốt lương, không thể sửa thu chi', async t => t.set(ref, { Quy: String(q.quy || 'CHUNG'), So_Kim: soKim, Ghi_Chu: String(q.ghiChu || '').slice(0, 200) }, { merge: true }));
   return { ok: true };
 }
 
 /** Thuong kim RIENG cho nhieu nguoi 1 luc (port cua themThuong). xacNhan=false: chi kiem tra + tra ve danh sach, chua ghi gi.
  * q: { guild, week, soKim?, ghiChu, quy, maLenh, xacNhan, stts?: [so,...], text? } */
 async function themThuong(q, by) {
-  if (await payroll.daKhoaTuan(q.guild, q.week)) throw new Error('Tuần đã chốt lương, không thể thưởng thêm');
   const roster = (await dbio.layRoster(q.guild)).filter(r => r.Status !== 'LEFT');
   const loi = [], entries = [];
   const timTen = key => {
@@ -58,10 +55,10 @@ async function themThuong(q, by) {
   };
 
   if (q.text && String(q.text).trim()) {
-    const macDinh = q.soKim ? Number(String(q.soKim).replace(',', '.')) : null;
+    const macDinh = q.soKim ? logic.soNhap(q.soKim) : null;
     String(q.text).split(/\r?\n/).map(l => l.trim()).filter(Boolean).forEach((line, i) => {
       const m = line.match(/^(.*?):\s*([\d.,]+)?\s*$/);
-      const key = (m ? m[1] : line).trim(), kim = m && m[2] ? Number(m[2].replace(',', '.')) : macDinh;
+      const key = (m ? m[1] : line).trim(), kim = m && m[2] ? logic.soNhap(m[2]) : macDinh;
       const nhan = 'Dòng ' + (i + 1) + ' (' + (key || line) + '): ';
       if (!key) { loi.push(nhan + 'thiếu tên hoặc STT'); return; }
       if (kim == null || !(kim > 0)) { loi.push(nhan + 'thiếu số kim'); return; }
@@ -71,7 +68,7 @@ async function themThuong(q, by) {
       entries.push({ stt: Number(found[0].STT), ten: found[0].Ingame_Canonical, kim });
     });
   } else {
-    const kim = Number(String(q.soKim).replace(',', '.'));
+    const kim = soChia(q.soKim);
     if (!(kim > 0)) throw new Error('Thiếu số kim');
     (q.stts || []).forEach(stt => {
       const r = roster.find(x => Number(x.STT) === Number(stt));
@@ -84,14 +81,18 @@ async function themThuong(q, by) {
   if (q.xacNhan === false) return { ok: !loi.length && entries.length > 0, loi, list: entries, tong };
   if (loi.length || !entries.length) throw new Error(loi[0] || 'Chưa có khoản thưởng nào hợp lệ');
 
-  const col = dbio.db().collection('guilds').doc(q.guild).collection('kim');
-  for (const e of entries) {
-    await col.add({
+  // Ghi 1 lan: du ca danh sach hoac khong ghi gi. Ma lenh da co roi (bam 2 lan, mang cham gui lai) thi khong ghi them.
+  const col = dbio.db().collection('guilds').doc(q.guild).collection('kim'), lenh = String(q.maLenh || '');
+  return ghiTuan(q.guild, q.week, 'Tuần đã chốt lương, không thể thưởng thêm', async t => {
+    if (lenh && !(await t.get(col.where('Ma_Lenh', '==', lenh).limit(1))).empty) return { ok: true, daCo: true, list: entries, tong };
+    entries.forEach(e => t.set(col.doc(), {
       Week_Sheet: q.week, Loai: 'RIENG', Quy: String(q.quy || 'CHUNG'), STT: e.stt, So_Kim: e.kim,
-      Ghi_Chu: String(q.ghiChu || '').slice(0, 200), Ma_Lenh: String(q.maLenh || ''), Active: true, By: by || '', Created_At: new Date().toISOString()
-    });
-  }
-  return { ok: true, list: entries, tong };
+      Ghi_Chu: String(q.ghiChu || '').slice(0, 200), Ma_Lenh: lenh, Active: true, By: by || '', Created_At: new Date().toISOString()
+    }));
+    return { ok: true, list: entries, tong };
+  });
 }
+// Nut chia deu gui len so da chia theo kieu may (33.333333333333336 hoac 1.125): do la so le, khong phai dau ngan cach nghin
+const soChia = v => (typeof v === 'number' ? v : /^\d+\.\d*[1-9]$/.test(String(v)) ? Number(v) : logic.soNhap(v));
 
 module.exports = { themKim, tatKim, suaKim, themThuong };
