@@ -130,12 +130,7 @@ function khHoi(tieu, phu, ds, chon, q) {
 }
 const theZalo = x => x.daNoi === false && !x.roiBang && S.maRieng ? h`<div class="kh-the"><div>${ic('botzalo', 24, 1.9)}<span><b>Nhận công và lương qua Zalo</b><small>Làm 1 lần, mất vài giây</small></span></div><button type="button" class="kh-nut" data-a="kichHoat">Kích hoạt Bot</button></div>` : '';
 const tenGon = t => String(t || '').replace(/\s*-\s*/g, ' ').trim();
-async function kichHoatMo() {
-  const c = tenGon(S.ca.bang) + ' ' + S.ca.stt; let ok = true; try { await navigator.clipboard.writeText(c); } catch { ok = false; } S.choNoi = true;
-  tip('Kích hoạt Bot Zalo', h`<ol class="kh-buoc"><li>Mở <b>Zalo</b>, tìm <b>${TEN_BOT}</b></li><li>${ok ? h`Nhấn giữ ô chat, chọn <b>Dán</b>` : h`Nhắn cho Bot dòng dưới đây`}</li><li>Bấm <b>Gửi</b></li></ol>
-  <div class="kh-ma"><span class="${ok ? 'ok' : ''}">${ok ? 'Đã chép sẵn để dán' : 'Nhắn cho Bot'}</span><b>${c}</b></div>
-  <a class="kh-nut" href="${LINK_BOT}" target="_blank" rel="noopener">Mở Zalo</a>${ok && h`<button type="button" class="kh-lai" data-a="chep" data-v="${c}">${ic('chep', 17, 2)}Chép lại</button>`}`);
-}
+function kichHoatMo() { S.choNoi = true; kichHoatTip(S.ca.bang, S.maRieng); }
 document.addEventListener('visibilitychange', async () => { // từ Zalo quay lại: đã nối xong thì ẩn khung mời
   if (document.hidden || !S.choNoi || !S.ca || !S.maRieng) return; const ma = S.maRieng, doi = S.caDoi;
   let r; try { r = await gui({ action: 'xemMa', ma, doi }); } catch { return; }
