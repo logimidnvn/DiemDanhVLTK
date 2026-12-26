@@ -127,6 +127,7 @@ const HANH_DONG = {
   xemCachTinh: { quyen: 'xemCachTinh', goi: (u, q) => caidat.xemCachTinh(q) },
 
   capMa: { quyen: 'capMa', goi: (u, q) => members.capMa(q) },
+  goNoi: { quyen: 'guiNgay', goi: (u, q) => members.goNoi(q) },
 
   xemThuMau: { quyen: 'xemThuMau', goi: (u, q) => thongbao.xemThuMau(q) },
   guiNgay: { quyen: 'guiNgay', goi: (u, q) => thongbao.guiNgay(q, u.ten || u.id) },
@@ -144,7 +145,7 @@ const DOC_NHO = new Set(['nhacViec', 'xem', 'xemThang', 'dsThanhVien', 'xemTongK
 // Lenh ghi chi dung toi 1 nhom du lieu. Lenh la khong khai bao o day thi coi nhu doi TAT CA, nen them lenh moi khong so quen.
 const KIM_TUAN = ['themKim', 'themThuong', 'luuDauGia', 'banTon', 'chiaGiai', 'goChiaGiai']; // chi ghi vao tuan q.week (luuDauGia co id: co the la tuan khac)
 const CHI_KIM = KIM_TUAN.concat('tatKim', 'suaKim', 'nhanKim', 'xoaDauGia');
-const NHOM_GHI = Object.assign({ chamBangTay: ['cham'], xoaCongHD: ['cham'], suaCong: ['cham'], congTen: ['cham'], tickPhat: [], boQuaRaSoat: [], guiThuCanhBao: [], guiPhieuCho: [], luuCanhBao: ['khac'], guiNgay: ['khac'], guiTinGiu: ['khac'], guiLaiLoi: ['khac'] },
+const NHOM_GHI = Object.assign({ chamBangTay: ['cham'], xoaCongHD: ['cham'], suaCong: ['cham'], congTen: ['cham'], tickPhat: [], boQuaRaSoat: [], guiThuCanhBao: [], guiPhieuCho: [], luuCanhBao: ['khac'], goNoi: ['khac'], guiNgay: ['khac'], guiTinGiu: ['khac'], guiLaiLoi: ['khac'] },
   Object.fromEntries(CHI_KIM.map(a => [a, ['kim', 'kimall']])), Object.fromEntries(['taoUser', 'suaUser', 'doiTen', 'doiMatKhau', 'datLaiTatCaMK'].map(a => [a, []])));
 const CA_HE_THONG = ['themBang', 'suaBang', 'xoaBang', 'xoaLichVaCong'];
 const chiDoc = a => /^(xem|ds)/.test(a) || ['toi', 'nhacViec', 'raSoat', 'demCongLich'].indexOf(a) >= 0;
@@ -188,6 +189,7 @@ async function thucThi(q) {
     // bo qua auth.xacThuc - chi tra ve id/ten Bang (khong du lieu nhay cam) va tu xac thuc bang STT+ten+Bang.
     if (q.action === 'dsBangCongKhai') return await players.dsBangCongKhai();
     if (q.action === 'timMaTuDong') return await players.timMaTuDong(q);
+    if (q.action === 'timNguoi') return await nho.trong(() => players.timNguoi(q));
 
     const u = await auth.xacThuc({ user: q.user, key: q.key });
     if (!u) return { ok: false, code: 'SAI_DANG_NHAP' };
