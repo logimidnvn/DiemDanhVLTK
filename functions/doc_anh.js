@@ -7,6 +7,7 @@ const dbio = require('./db');
 
 const GOC = 'https://generativelanguage.googleapis.com/v1beta/';
 const MAY = ['gemini-3.6-flash', 'gemini-3.5-flash-lite', 'gemini-flash-latest']; // het luot hoac ban thi thu ban sau
+const NGHI = { 'gemini-flash-latest': 'low' }; // muc suy nghi: mac dinh toi thieu cho nhanh, ban moi nhat chi nhan tu low
 const TOI_DA_ANH = 12, TOI_DA_BYTE = 12e6, HAN = 50000, NHO = 60000;
 const ref = () => dbio.db().collection('_he_thong').doc('gemini');
 
@@ -52,7 +53,7 @@ async function hoi(may, khoa, anh, han) {
     method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': khoa }, signal: AbortSignal.timeout(Math.max(1000, han - Date.now())),
     body: JSON.stringify({
       contents: [{ role: 'user', parts: anh.map(a => ({ inline_data: { mime_type: a.m, data: a.d } })).concat({ text: LENH }) }],
-      generationConfig: Object.assign({ responseMimeType: 'application/json', responseSchema: { type: 'OBJECT', properties: { ds: { type: 'ARRAY', items: { type: 'STRING' } } }, required: ['ds'] } }, nhanh ? { thinkingConfig: { thinkingLevel: 'low' } } : {})
+      generationConfig: Object.assign({ responseMimeType: 'application/json', responseSchema: { type: 'OBJECT', properties: { ds: { type: 'ARRAY', items: { type: 'STRING' } } }, required: ['ds'] } }, nhanh ? { thinkingConfig: { thinkingLevel: NGHI[may] || 'minimal' } } : {})
     })
   });
   let r, j;
@@ -92,7 +93,8 @@ async function docAnh(q) {
   const khoa = await layKhoa(); if (!khoa) throw new Error('Chưa bật đọc ảnh, báo tài khoản chủ nhập khoá Gemini trong Cài đặt');
   const han = Date.now() + HAN; let moi = null, loi = null;
   for (const may of MAY) {
-    try { moi = await hoi(may, khoa, anh, han); break; } catch (e) { loi = e; if (!e.thu || han - Date.now() < 5000) break; }
+    const t0 = Date.now(), ghi = kq => console.log('[doc_anh]', may, kq, (Date.now() - t0) + 'ms', anh.length + ' anh'); // chi do thoi gian, khong ghi ten
+    try { moi = await hoi(may, khoa, anh, han); ghi('xong'); break; } catch (e) { ghi('loi'); loi = e; if (!e.thu || han - Date.now() < 5000) break; }
   }
   if (!moi) throw new Error(loi.message);
   const roster = await dbio.layRoster(q.guild), cu = String(q.cu || '').split(/\r?\n/).slice(0, 300);
