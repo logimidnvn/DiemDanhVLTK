@@ -16,7 +16,8 @@ const { xoaLichVaCong } = require('./xoa_du_lieu');
 const zalo = require('./zalo');
 const { themLich, suaLich, gopLichCu, xoaLich, xemLichTuan, demCongLich, luuLichTuan } = require('./lich');
 const dauGia = require('./dau_gia');
-const { raSoat } = require('./ra_soat');
+const { raSoat, boQuaRaSoat } = require('./ra_soat');
+const canhBao = require('./canh_bao');
 const { nhacViec } = require('./viec');
 const { themKim, tatKim, suaKim, themThuong } = require('./thu_chi');
 const thongbao = require('./thongbao');
@@ -112,6 +113,12 @@ const HANH_DONG = {
   chiaGiai: { quyen: 'chiaGiai', goi: (u, q) => dauGia.chiaGiai(q, u.ten || u.id) },
   goChiaGiai: { quyen: 'goChiaGiai', goi: (u, q) => dauGia.goChiaGiai(q, u.ten || u.id) },
   raSoat: { quyen: 'raSoat', goi: (u, q) => raSoat(q) },
+  xemViecChot: { quyen: 'xemViecChot', goi: (u, q) => raSoat(q) }, // the nhac o trang Luong, cung so lieu voi raSoat
+  boQuaRaSoat: { quyen: 'boQuaRaSoat', goi: (u, q) => boQuaRaSoat(q, u.ten || u.id) },
+  guiPhieuCho: { quyen: 'guiPhieuCho', goi: (u, q) => thongbao.guiPhieuCho(q, u.ten || u.id) },
+  xemCanhBao: { quyen: 'xemCanhBao', goi: (u, q) => canhBao.xemCanhBao(q) },
+  luuCanhBao: { quyen: 'luuCanhBao', goi: (u, q) => canhBao.luuCanhBao(q) },
+  guiThuCanhBao: { quyen: 'guiThuCanhBao', goi: (u, q) => canhBao.guiThuCanhBao(q) },
   themKim: { quyen: 'themKim', goi: (u, q) => themKim(q, u.ten || u.id) },
   tatKim: { quyen: 'tatKim', goi: (u, q) => tatKim(q) },
   suaKim: { quyen: 'suaKim', goi: (u, q) => suaKim(q) },
@@ -133,11 +140,11 @@ const HANH_DONG = {
 };
 
 // Lenh chi doc, duoc dung bo nho dem (nho_dem.js). Chot luong va cac lenh ghi khong co o day nen luon doc du lieu goc.
-const DOC_NHO = new Set(['nhacViec', 'xem', 'xemThang', 'dsThanhVien', 'xemTongKet', 'xemDauGia', 'xemLichTuan']);
+const DOC_NHO = new Set(['nhacViec', 'xem', 'xemThang', 'dsThanhVien', 'xemTongKet', 'xemDauGia', 'xemLichTuan', 'xemViecChot', 'raSoat', 'xemCanhBao']);
 // Lenh ghi chi dung toi 1 nhom du lieu. Lenh la khong khai bao o day thi coi nhu doi TAT CA, nen them lenh moi khong so quen.
 const KIM_TUAN = ['themKim', 'themThuong', 'luuDauGia', 'banTon', 'chiaGiai', 'goChiaGiai']; // chi ghi vao tuan q.week (luuDauGia co id: co the la tuan khac)
 const CHI_KIM = KIM_TUAN.concat('tatKim', 'suaKim', 'nhanKim', 'xoaDauGia');
-const NHOM_GHI = Object.assign({ chamBangTay: ['cham'], xoaCongHD: ['cham'], suaCong: ['cham'], congTen: ['cham'], tickPhat: [], guiNgay: ['khac'], guiTinGiu: ['khac'], guiLaiLoi: ['khac'] },
+const NHOM_GHI = Object.assign({ chamBangTay: ['cham'], xoaCongHD: ['cham'], suaCong: ['cham'], congTen: ['cham'], tickPhat: [], boQuaRaSoat: [], guiThuCanhBao: [], guiPhieuCho: [], luuCanhBao: ['khac'], guiNgay: ['khac'], guiTinGiu: ['khac'], guiLaiLoi: ['khac'] },
   Object.fromEntries(CHI_KIM.map(a => [a, ['kim', 'kimall']])), Object.fromEntries(['taoUser', 'suaUser', 'doiTen', 'doiMatKhau', 'datLaiTatCaMK'].map(a => [a, []])));
 const CA_HE_THONG = ['themBang', 'suaBang', 'xoaBang', 'xoaLichVaCong'];
 const chiDoc = a => /^(xem|ds)/.test(a) || ['toi', 'nhacViec', 'raSoat', 'demCongLich'].indexOf(a) >= 0;
@@ -151,7 +158,6 @@ function nhomGhi(q) {
 async function chay(dn, u, q) {
   const a = q.action;
   if (DOC_NHO.has(a)) return nho.trong(() => dn.goi(u, q));
-  if (a === 'raSoat') return nho.rieng(() => dn.goi(u, q));
   if (chiDoc(a)) return dn.goi(u, q);
   const bangs = CA_HE_THONG.indexOf(a) >= 0 || !q.guild ? (await dbio.moiBang()).map(b => b.id).concat(CA_HE_THONG.indexOf(a) >= 0 && /^\w{1,40}$/.test(String(q.id || '')) ? String(q.id) : []) : [q.guild];
   return nho.ghi(Array.from(new Set(bangs)), nhomGhi(q), () => dn.goi(u, q));
