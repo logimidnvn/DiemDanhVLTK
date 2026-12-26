@@ -164,7 +164,7 @@ async function noidungPhatLuong() {
   const soLuu = Object.keys(S.plTick).length;
   const o = (ten, kim, n, cls, v) => h`<button type="button" class="pg-cell" data-a="plNhay" data-v="${v}"><span class="pg-label">${ten}${ic('phai', 12, 2.8)}</span><span class="h2p"><b class="pg-val ${cls}">${so(kim)}</b><small>${n} người</small></span></button>`;
   return [`Tuần ${d.week.slice(0, 2)}/${d.week.slice(2, 4)}: ${daPhat.length}/${all.length} đã phát`,
-  h`<div class="box" style="display:flex;justify-content:space-between;align-items:center;gap:10px"><span>${d.daChot ? 'Đã chốt, có thể tick phát lương' : 'Tuần chưa chốt nên chưa tick được'}</span><button class="btn sm nhat" data-a="doiTuanPL">Đổi tuần</button></div>
+  h`<div class="box" style="display:flex;justify-content:space-between;align-items:center;gap:10px"><span>${d.daChot ? 'Đã chốt, có thể tick phát lương' : 'Tuần chưa chốt nên chưa tick được'}</span><button class="btn sm nhat" data-a="doiTuanPL">Đổi tuần</button></div>${plKim(d, daPhat, chuaPhat, kimDaPhat, kimChuaPhat)}
   <div class="moc" id="moc"></div><div class="ghim"><div class="so4 hai4">${o('Đã phát', kimDaPhat, daPhat.length, 'ok', 'co')}${o('Chưa phát', kimChuaPhat, chuaPhat.length, 'bad', 'khong')}</div>
   <div class="loc demp" role="group" aria-label="Lọc">${[['all', 'Tất cả', all], ['khong', 'Chưa phát', chuaPhat], ['co', 'Đã phát', daPhat]].map(([v, t, L]) => h`<button type="button" data-a="plLoc" data-v="${v}" aria-pressed="${S.plLoc === v ? 'true' : 'false'}">${t} <i>${L.length}</i></button>`)}</div>
   <input id="timPL" type="search" autocomplete="off" placeholder="Tìm STT, tên ingame" aria-label="Tìm thành viên" value="${S.timPL || ''}"></div><div class="ds-loc">
