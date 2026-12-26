@@ -207,8 +207,7 @@ function timMoDo() { const g = $('.hang-l'); S.timMo = !g.classList.contains('mo
 const congCua = (r, i) => (+r.cham[i] || 0) * (+r.heSo || 1), soCong = (x, i) => i < 0 ? 0 : Math.round(x.rows.reduce((a, r) => a + congCua(r, i), 0) * 100) / 100;
 function dsCham(v) {
   const x = S.x, i = x.cot.indexOf(v + '@' + S.ngay), L = i < 0 ? [] : x.rows.filter(r => +r.cham[i] > 0).sort((a, b) => a.stt - b.stt); dlg.classList.remove('giua');
-  tam('Đã chấm "' + ((x.events.find(e => e.Event_ID === v) || {}).Ten_Hoat_Dong || '') + '"', L.length + ' người, ' + so(soCong(x, i)) + ' công', h`<div class="plist">${L.map(r => { const c = congCua(r, i); return h`<div class="prow dc"><span>${r.stt}. ${r.ten}</span>${c === 1 ? h`<i>1 công</i>` : h`<b>${so(c)} công</b>`}</div>`; })}${!L.length && h`<p class="none">Chưa có ai.</p>`}</div>
-  ${L.length > 0 && !x.daChot && co('CHAM_CONG') && h`<div class="luu mot"><button class="btn" type="button" data-a="kqSua" data-v="${v}">Xoá bớt người chấm nhầm</button></div>`}`);
+  tam('Đã chấm "' + ((x.events.find(e => e.Event_ID === v) || {}).Ten_Hoat_Dong || '') + '"', L.length + ' người, ' + so(soCong(x, i)) + ' công', h`<div class="plist">${L.map(r => { const c = congCua(r, i); return h`<div class="prow dc"><span>${r.stt}. ${r.ten}</span>${c === 1 ? h`<i>1 công</i>` : h`<b>${so(c)} công</b>`}</div>`; })}${!L.length && h`<p class="none">Chưa có ai.</p>`}</div>`);
 }
 
 /* ----- việc cần làm (nút chuông) ----- */
