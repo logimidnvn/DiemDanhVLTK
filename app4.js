@@ -109,9 +109,9 @@ function dsInfoPopup(x, v) {
   });
   const tron2 = a => Math.round(a * 100) / 100, dong = n => {
     const rieng = n.quy === 'CHUNG' && !n.k.Nguon, cl = rieng ? 'c-KHAC' : lop(n.quy), nhan = n.k.Nguon ? n.k.Nguon_Ten : rieng ? 'Riêng' : tenL(n.quy) || n.quy, giai = +n.k.Ty_Le > 0;
-    const phu = v === 'RIENG' ? n.ds.length + ' người' + (n.k.Nguon ? ' · kim đánh giải' : n.k.Ghi_Chu ? ' · ' + n.k.Ghi_Chu : '') : giai ? so(tron2(n.tong / n.goc * 100)) + '% của ' + so(n.goc) : n.k.Nguon ? n.ds.length + ' món đấu giá' : n.k.Ghi_Chu || '';
+    const phu = v === 'RIENG' ? n.ds.length + ' người' + (n.k.Nguon ? ' · kim đánh giải' : n.k.Ghi_Chu ? ' · ' + n.k.Ghi_Chu : '') : giai ? so(tron2(n.tong / n.goc * 100)) + '% của ' + so(n.goc) : n.k.Nguon ? n.ds.length + ' khoản đấu giá' : n.k.Ghi_Chu || '';
     const d = h`<span class="ichip ${cl}">${nhan}</span><span class="isub">${phu}</span><b class="${lopSo}">${dau}${so(tron2(n.tong))} kim</b>`;
-    return n.k.Nguon && v === 'THU' ? h`<details class="imo ${cl}"><summary class="irow ${cl}">${d}${ic('phai', 14, 2.6)}</summary>${n.ds.map(k => h`<div class="imon"><span>${k.Vat_Pham}${+k.So_Luong > 1 ? ' ×' + so(k.So_Luong) : ''}</span><b>${so(k.Tong_Goc || k.So_Kim)}</b></div>`)}</details>` : h`<div class="irow ${cl}">${d}</div>`;
+    return n.k.Nguon && v === 'THU' ? h`<details class="imo ${cl}" open><summary class="irow ${cl}">${d}${ic('phai', 14, 2.6)}</summary>${n.ds.map(k => h`<div class="imon"><span>${k.Vat_Pham}${+k.So_Luong > 1 ? ' ×' + so(k.So_Luong) : ''}${k.Ghi_Chu ? h`<small>${k.Ghi_Chu}</small>` : ''}</span><b>${so(k.Tong_Goc || k.So_Kim)}</b></div>`)}</details>` : h`<div class="irow ${cl}">${d}</div>`;
   };
   return tip(tieu, h`${cuaToi.length ? h`<p class="itoi">Của bạn: <b>${so(tron2(cuaToi.reduce((a, k) => a + +k.So_Kim, 0)))} kim</b></p>` : ''}<div class="iplist">${nhom.map(dong)}</div><p class="itong"><span>Tổng ${tieu.toLowerCase()}</span><b class="${lopSo}">${so(tron2(ds.reduce((a, k) => a + (Number(k.So_Kim) || 0), 0)))} kim</b></p>`);
 }
