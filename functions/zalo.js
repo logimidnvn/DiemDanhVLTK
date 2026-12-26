@@ -33,7 +33,9 @@ async function guiTinZalo(chatId, text) {
   return module.exports.zaloGoi('sendMessage', { chat_id: String(chatId), text: String(text).slice(0, 2000) });
 }
 
-const TIN_START = 'Chào bạn! Đây là bot Điểm danh của bang.\n\nĐể nhận tin điểm danh và lương tự động, bạn cần kích hoạt:\n1. Liên hệ Thư ký bang để được cấp mã định danh.\n2. Dán đúng mã đó vào đây để kích hoạt.\n\nĐã có mã thì gửi mã ngay bây giờ.';
+const TIN_START = 'Chào bạn! Đây là bot Điểm danh của bang.\n\nĐể nhận tin điểm danh và lương tự động, bạn cần kích hoạt:\n1. Mở phiếu lương bằng link của bang, bấm Kích hoạt Bot để chép mã.\n2. Dán mã đó vào đây rồi gửi.\n\n' + logic.LINK_APP;
+const TIN_CHI = 'Mở phiếu lương, bấm Kích hoạt Bot để chép mã rồi dán vào đây:\n' + logic.LINK_APP;
+const MA_TRONG_TIN = /(?:^|[^a-z0-9_])(\d{1,4}_[a-z0-9]{1,24}_[a-z0-9]{1,24}_\d{3})(?![a-z0-9_])/;
 
 /** Firestore doc rieng cho rate-limit/chong trung, thay the CacheService cua Apps Script. TTL tu don gian hoa bang truong het_han. */
 function rlDoc(key) { return dbio.db().collection('_zalo_rl').doc(key); }
@@ -67,17 +69,22 @@ async function xuLyTin(up) {
   const text = String(m.text || '').trim().toLowerCase(), uid = String(m.from.id), cid = String(m.chat.id);
 
   if (/^\/?start$/.test(text)) { await guiTinZalo(cid, TIN_START); return 'HUONG_DAN'; }
-  if (!logic.RE_MA.test(text)) return 'SAI_CU_PHAP';
+  const khop = logic.RE_MA.test(text) ? text : (MA_TRONG_TIN.exec(text) || [])[1];
+  if (!khop) { // khong phai ma: chi cach lay ma, toi da 3 lan moi gio de khong lam phien nguoi chi nhan tin choi
+    if (m.message_id != null && await daXuLy(m.message_id)) return 'LAP';
+    if (await soLanSai('nhac_' + uid) < 3) { await tangSoLanSai('nhac_' + uid); await guiTinZalo(cid, 'Tin này không có mã kích hoạt.\n\n' + TIN_CHI); }
+    return 'SAI_CU_PHAP';
+  }
   if (await soLanSai(uid) >= 5) return 'KHOA_TAM';
   if (m.message_id != null && await daXuLy(m.message_id)) return 'LAP';
 
   const guilds = await dbio.dsBangActive();
-  let ket = null;
+  let ket = null, coChu = false;
   for (const g of guilds) {
     const roster = await dbio.layRoster(g);
-    const r = roster.find(x => x.Activation_Code === text && x.Status !== 'LEFT');
+    const r = roster.find(x => x.Activation_Code === khop && x.Status !== 'LEFT');
     if (!r) continue;
-    if (r.Zalo_User_ID && String(r.Zalo_User_ID) !== uid) break; // ma da co chu khac: coi nhu ma sai
+    if (r.Zalo_User_ID && String(r.Zalo_User_ID) !== uid) { coChu = true; break; }
     if (r.Zalo_User_ID) { ket = { st: 'DA_KICH_HOAT', tin: 'Mã này đã được kích hoạt cho tài khoản Zalo của bạn rồi.' }; break; }
 
     // Zalo nay dang giu 1 ma khac o bang bat ky: go lien ket cu truoc, chi giu dung 1 lien ket hoat dong
@@ -93,10 +100,13 @@ async function xuLyTin(up) {
     const cfg = await dbio.cauHinh(g);
     ket = cu
       ? { st: 'DINH_DANH_LAI', tin: 'Đã cập nhật mã mới. Mã cũ đã bị gỡ và tài khoản đã được định danh lại bằng mã mới.\nSTT ' + r.STT + ' - ' + r.Ingame_Canonical + ' - ' + (r.Zalo_Name || '(chưa có tên Zalo)') }
-      : { st: 'KICH_HOAT', tin: 'Kích hoạt thành công!\nSTT ' + r.STT + ' - ' + r.Ingame_Canonical + ' - ' + (r.Zalo_Name || '(chưa có tên Zalo)') + '\nBang: ' + (cfg.GUILD_NAME || g) + '.\nThông tin trên sai thì liên hệ Thư ký bang để được cấp lại mã.' };
+      : { st: 'KICH_HOAT', tin: 'Kích hoạt thành công!\nSTT ' + r.STT + ' - ' + r.Ingame_Canonical + ' - ' + (r.Zalo_Name || '(chưa có tên Zalo)') + '\nBang: ' + (cfg.GUILD_NAME || g) + '\n\nTừ nay Bot tự gửi công và phiếu lương cho bạn.\n\nKhông phải bạn? Nhắn thư ký để gỡ.' };
     break;
   }
-  if (!ket) { await tangSoLanSai(uid); ket = { st: 'MA_SAI' }; }
+  if (!ket) {
+    await tangSoLanSai(uid); const het = await soLanSai(uid) >= 5;
+    ket = { st: 'MA_SAI', tin: (coChu ? 'Mã này đã được một tài khoản Zalo khác kích hoạt. Nếu đúng là mã của bạn, nhắn thư ký để gỡ.' : 'Mã này chưa đúng.\n\n' + TIN_CHI) + (het ? '\n\nBạn đã gửi sai nhiều lần, thử lại sau 1 giờ.' : '') };
+  }
   if (ket.tin) await guiTinZalo(cid, ket.tin);
   return ket.st;
 }
