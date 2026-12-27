@@ -222,8 +222,9 @@ function tinhLuong(o) {
     return r;
   });
   const sumCong = tron(rows.reduce((a, r) => a + r.tong, 0), 2), sumThuong = rows.reduce((a, r) => a + r.thuong, 0);
-  // Thuong tru vao quy, tru phan cua nguoi danh giai (Nguon GIAI): phan do chua bao gio nam trong quy bang
-  const truRieng = quy => tru ? tron(kOn.filter(k => k.Loai === 'RIENG' && k.Nguon !== 'GIAI' && (quy == null || k.Quy === quy)).reduce((a, k) => a + Number(k.So_Kim), 0), 2) : 0;
+  // Thuong tru vao quy, tru phan cua nguoi danh giai (Nguon GIAI): phan do chua bao gio nam trong quy bang.
+  // Khoan hoan (Nguon HOAN) da co dong CHI rieng, khoan Bang chu tai tro khong lay tu quy: deu khong tru them
+  const truRieng = quy => tru ? tron(kOn.filter(k => k.Loai === 'RIENG' && k.Nguon !== 'GIAI' && k.Nguon !== 'HOAN' && !k.Bang_Chu && (quy == null || k.Quy === quy)).reduce((a, k) => a + Number(k.So_Kim), 0), 2) : 0;
   const quy = o.loai.map(l => tron(cong('THU', l) - cong('CHI', l) - truRieng(l), 2));
   const vao = [cfg.Thuong_Vao_Loai, cfg.Thuong_Du_Phong == null ? 'VTT' : cfg.Thuong_Du_Phong].find(l => quy[o.loai.indexOf(l)] > 0) || ''; // nhóm đang trả thưởng công
   const congLoai = o.loai.map((l, i) => tron(rows.reduce((a, r) => a + r.theoLoai[i], 0) + (l === vao ? sumThuong : 0), 2));
