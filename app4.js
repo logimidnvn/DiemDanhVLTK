@@ -16,7 +16,7 @@ function luongChiTietTongHtml(x) {
   <div class="ln"><span>Công thưởng</span><b>${so(f.thuong)}</b></div>
   <div class="ln"><span>Tổng công</span><b>${so(f.tong)}</b></div>
   <div class="ln" style="margin-top:4px;border-top:1px solid var(--l);padding-top:6px"><span>${so(f.tong)} công × ${so(giaLe(f.donGia))}</span><b style="color:var(--i)">${so(f.luong)} kim</b></div>
-  ${+x.kimRieng > 0 ? h`<div class="ln"><span>Thưởng kim${lyDoThuong(x) ? ': ' + lyDoThuong(x) : ''}</span><b>${so(x.kimRieng)}</b></div>` : ''}
+  ${dongThuong(x).map(r => h`<div class="ln"><span>${r.ten}${r.phu ? ': ' + r.phu : ''}</span><b>${so(r.kim)}</b></div>`)}
   <div class="ln" style="margin-top:4px;border-top:1px solid var(--l);padding-top:6px"><span>Tổng nhận (đã làm tròn)</span><b>${so(x.tongKim)} kim</b></div>
   </div>`;
 }
@@ -48,7 +48,7 @@ function luongChiTietCaNhanHtml(x) {
   <p class="sub" style="font-weight:700;margin:10px 0 2px">Lương chi tiết</p>
   <p class="sub" style="margin:0 0 8px">Hệ số: ${so(f.heSo)}</p>
   <div class="formula-box">${f.dong.map(d => h`<div class="ln"><span>${d.ten}: ${d.bonusCong ? '(' + so(d.cong) + ' + ' + so(d.bonusCong) + ')' : so(d.cong)} công × ${so(giaLe(d.gia))} × hệ số ${so(f.heSo)}</span><b style="color:${d.gia ? 'var(--i)' : 'var(--m)'}">${so(d.kim)}</b></div>`)}
-  ${+x.kimRieng > 0 ? h`<div class="ln"><span>Thưởng kim${lyDoThuong(x) ? ': ' + lyDoThuong(x) : ''}</span><b>${so(x.kimRieng)}</b></div>` : ''}
+  ${dongThuong(x).map(r => h`<div class="ln"><span>${r.ten}${r.phu ? ': ' + r.phu : ''}</span><b>${so(r.kim)}</b></div>`)}
   <div class="ln" style="margin-top:4px;border-top:1px solid var(--l);padding-top:6px"><span>Tổng nhận (đã làm tròn)</span><b>${so(x.tongKim)} kim</b></div>
   </div>`;
 }
@@ -86,14 +86,21 @@ function dsInfoPopup(x, v) {
   });
   const tron2 = a => Math.round(a * 100) / 100, dong = n => {
     const rieng = n.quy === 'CHUNG' && !n.k.Nguon, cl = rieng ? 'c-KHAC' : lop(n.quy), nhan = n.k.Nguon ? n.k.Nguon_Ten : rieng ? 'Riêng' : tenL(n.quy) || n.quy, giai = +n.k.Ty_Le > 0;
-    const phu = v === 'RIENG' ? n.ds.length + ' người' + (n.k.Nguon ? ' · kim đánh giải' : n.k.Ghi_Chu ? ' · ' + n.k.Ghi_Chu : '') : giai ? so(tron2(n.tong / n.goc * 100)) + '% của ' + so(n.goc) : n.k.Nguon ? n.ds.length + ' khoản đấu giá' : n.k.Ghi_Chu || '';
+    const phu = v === 'RIENG' ? n.ds.length + ' người' + (n.k.Nguon === 'HOAN' ? '' : n.k.Nguon ? ' · kim đánh giải' : n.k.Ghi_Chu ? ' · ' + n.k.Ghi_Chu : '') : giai ? so(tron2(n.tong / n.goc * 100)) + '% của ' + so(n.goc) : n.k.Nguon === 'HOAN' ? 'cho người đi' : n.k.Nguon ? n.ds.length + ' khoản đấu giá' : n.k.Ghi_Chu || '';
     const d = h`<span class="ichip ${cl}">${nhan}</span><span class="isub">${phu}</span><b class="${lopSo}">${dau}${so(tron2(n.tong))} kim</b>`;
     return n.k.Nguon && v === 'THU' ? h`<details class="imo ${cl}" open><summary class="irow ${cl}">${d}${ic('phai', 14, 2.6)}</summary>${n.ds.map(k => h`<div class="imon"><span>${k.Vat_Pham}${+k.So_Luong > 1 ? ' ×' + so(k.So_Luong) : ''}${k.Ghi_Chu ? h`<small>${k.Ghi_Chu}</small>` : ''}</span><b>${so(k.Tong_Goc || k.So_Kim)}</b></div>`)}</details>` : h`<div class="irow ${cl}">${d}</div>`;
   };
   return tip(tieu, h`${cuaToi.length ? h`<p class="itoi">Của bạn: <b>${so(tron2(cuaToi.reduce((a, k) => a + +k.So_Kim, 0)))} kim</b></p>` : ''}<div class="iplist">${nhom.map(dong)}</div><p class="itong"><span>Tổng ${tieu.toLowerCase()}</span><b class="${lopSo}">${so(tron2(ds.reduce((a, k) => a + (Number(k.So_Kim) || 0), 0)))} kim</b></p>`);
 }
-/** Tên các khoản thưởng của một người, để ghi rõ vì sao có dòng Thưởng kim: "Lục Đại 60, Boss 20" */
-function lyDoThuong(x) { const m = {}; (x.kim || []).filter(k => k.Loai === 'RIENG' && +k.STT === +x.stt).forEach(k => { const t = k.Nguon_Ten || k.Ghi_Chu || (k.Quy && k.Quy !== 'CHUNG' ? tenL(k.Quy) : 'Thưởng riêng'); m[t] = (m[t] || 0) + (Number(k.So_Kim) || 0); }); const e = Object.entries(m); return e.length > 1 ? e.map(a => a[0] + ' ' + so(a[1])).join(', ') : e.map(a => a[0]).join(''); }
+/** Từng dòng thưởng của một người trên phiếu lương: Thưởng BHTA, Hoàn MB, Thưởng VTT... */
+function dongThuong(x) {
+  const m = new Map(); (x.kim || []).filter(k => k.Loai === 'RIENG' && +k.STT === +x.stt).forEach(k => {
+    const quy = k.Quy && k.Quy !== 'CHUNG' ? (x.dsLoai || []).find(l => l.ma === k.Quy) : null, hoan = k.Nguon === 'HOAN';
+    const ten = hoan ? k.Nguon_Ten : k.Nguon === 'GIAI' ? 'Thưởng ' + k.Nguon_Ten : 'Thưởng' + (quy ? ' ' + quy.ten : ' riêng'), phu = hoan ? '' : k.Nguon === 'GIAI' ? (k.Team ? 'Team ' + k.Team : '') : [k.Bang_Chu && 'Bang chủ tài trợ', k.Ghi_Chu].filter(Boolean).join(', ');
+    const r = m.get(ten + '|' + phu); if (r) r.kim += +k.So_Kim || 0; else m.set(ten + '|' + phu, { ten, phu, kim: +k.So_Kim || 0 });
+  });
+  const L = [...m.values()].map(r => ({ ...r, kim: Math.round(r.kim * 100) / 100 })); return L.length || !(+x.kimRieng > 0) ? L : [{ ten: 'Thưởng kim', phu: '', kim: +x.kimRieng }];
+}
 const pgI = (lb, v, ma, cls, unit) => h`<div class="pg-cell" data-a="dsInfo" data-v="${ma}"><span class="pg-label">${lb}${ic('phai', 15, 2.6)}</span><b class="pg-val ${cls || ''}">${so(v)}</b>${unit ? h`<span class="pg-unit">${unit}</span>` : ''}</div>`;
 
 const formQ = u => h`${S.dsb.length > 1 ? h`<label class="f">Áp dụng nhanh nhiều bang</label><div class="g2" role="group" aria-label="Quyền để áp dụng nhanh">${QOPT.map(q => h`<label class="ck"><input type="checkbox" class="qNhanh" value="${q[0]}">${q[1].split(':')[0]}</label>`)}</div><button class="btn sm" type="button" data-a="apDungQuyen" style="align-self:start">Áp dụng cho các bang đã tick "Quyền ở..." bên dưới</button>` : ''}

@@ -63,7 +63,7 @@ async function raSoat(q) {
 
   // 1) Dau gia: kim chua nhan, phan danh giai chua chia hoac chia lo
   const no = dg.filter(k => k.Da_Nhan === false);
-  const tien = tienPhat(kim, T.canPhat), aiNo = ke(no.map(k => (k.Nguoi_Mua || '?') + ' ' + so(k.Tong_Goc)), 5);
+  const tien = tienPhat(kim, T.canPhat, L), aiNo = ke(no.map(k => (k.Nguoi_Mua || '?') + ' ' + so(k.Tong_Goc)), 5);
   if (no.length && tien.co < tien.can) them('kim', 'do', 'Thiếu ' + so(tien.can - tien.co) + ' kim để phát đủ', 'Cần phát ' + so(tien.can) + ', đang có ' + so(tien.co) + '. Còn chờ ' + aiNo + '.', 'Đòi kim trước khi phát, hoặc phát trước cho một phần.', 'no', 'Xem ai chưa trả');
   else if (no.length) them('kim', 'vang', 'Còn ' + so(tien.cho) + ' kim đấu giá chưa nhận', aiNo + '. Số này đã tính vào lương.', 'Đòi trước khi phát. Người mua không trả thì bang chịu.', 'no', 'Xem ai chưa trả');
   // 1b) San dau: mon chua xac nhan thi chua vao quy, mon con dang dau, dieu nghi ngo, mon nhap tay trung voi san
@@ -83,12 +83,19 @@ async function raSoat(q) {
     if (c.cho < 0) them('lo_' + c.ma, 'do', c.ten + ' chia lố ' + so(-c.cho) + ' kim', 'Đã chia ' + so(c.da) + ' nhưng phần người chơi chỉ có ' + so(c.tong) + '.', 'Gỡ lần chia cũ ở tab Thưởng rồi chia lại.', 'thuong', 'Sửa lần chia');
   });
 
+  // Hoan kim tu dong: nhac neu con khoan nhap tay cho cung hoat dong, coi chung tinh 2 lan
+  const tongHoan = ma => kim.filter(k => k.Nguon === 'HOAN' && k.Loai === 'CHI' && k.Quy === ma).reduce((a, k) => a + Number(k.So_Kim), 0);
+  (L.hoan || []).filter(h => !h.bo && !h.coThu).forEach(h => {
+    const t = kim.find(k => !k.Nguon && k.Quy === h.ma && ((k.Loai === 'CHI' && Number(k.So_Kim) === h.tong) || (k.Loai === 'RIENG' && Math.abs(Number(k.So_Kim) - h.kim) < .3)));
+    if (t) them('hoan_' + h.ma, 'do', 'Hoàn ' + h.ten + ' có thể tính 2 lần', 'App đã tự hoàn ' + so(h.tong) + ' kim, nhưng còn khoản nhập tay giống vậy ở nhóm ' + h.ten + '.', 'Xoá khoản nhập tay nếu trùng.', t.Loai === 'CHI' ? 'thuchi' : 'thuong', 'Xem', DUNG);
+  });
+
   // 2) Cong thuc Chi tiet: nhom am, nhom co kim ma khong ai co cong
   if (L.theoLoai) {
     L.loai.forEach((ma, i) => {
       const con = logic.tron(L.quy[i] - (L.buNhom[i] || 0), 2);
       if (con > 0 && !(L.congLoai[i] > 0)) them('giu_' + ma, 'do', 'Nhóm ' + ten(ma) + ' có ' + so(con) + ' kim nhưng không ai có công', 'Số kim này không chia cho ai, bang giữ lại.', 'Chấm công cho nhóm này, hoặc sửa khoản thu sang nhóm khác.', 'thuchi', 'Xem Thu Chi');
-      if (L.quy[i] < 0 && !(L.thieu > 0)) them('am_' + ma, 'vang', 'Nhóm ' + ten(ma) + ' chi nhiều hơn thu ' + so(-L.quy[i]) + ' kim', 'App đã trừ phần âm này vào các nhóm còn lại theo tỷ lệ, bang không phải bù.', 'Kiểm tra khoản chi có chọn đúng nhóm không.', 'thuchi', 'Xem Thu Chi', DUNG);
+      if (L.quy[i] < 0 && !(L.thieu > 0) && !(tongHoan(ma) >= -L.quy[i])) them('am_' + ma, 'vang', 'Nhóm ' + ten(ma) + ' chi nhiều hơn thu ' + so(-L.quy[i]) + ' kim', 'App đã trừ phần âm này vào các nhóm còn lại theo tỷ lệ, bang không phải bù.', 'Kiểm tra khoản chi có chọn đúng nhóm không.', 'thuchi', 'Xem Thu Chi', DUNG);
     });
     if (L.quyChung < 0 && !(L.thieu > 0)) them('rieng_am', 'vang', 'Mục Thưởng riêng âm ' + so(-L.quyChung) + ' kim', 'App đã trừ phần âm này vào các nhóm theo tỷ lệ.', 'Kiểm tra khoản chi, thưởng có chọn đúng nhóm không.', 'thuchi', 'Xem Thu Chi', DUNG);
     if (L.quyChung > 0) them('rieng_du', 'vang', 'Mục Thưởng riêng còn ' + so(L.quyChung) + ' kim', 'Mục này không chia theo công nên bang đang giữ.', 'Muốn chia vào lương thì sửa khoản thu sang một nhóm hoạt động.', 'thuchi', 'Xem Thu Chi', DUNG);
@@ -111,7 +118,7 @@ async function raSoat(q) {
   const nhanRoi = L.rows.filter(r => roi[r.stt] && r.tongKim > 0);
   if (nhanRoi.length) them('roi', 'vang', 'Người đã rời bang còn ' + so(nhanRoi.reduce((a, r) => a + r.tongKim, 0)) + ' kim', ke(nhanRoi.map(r => roi[r.stt] + ' ' + so(r.tongKim)), 4) + '. Có trong Lương phát nhưng không hiện ở tab Phát.', 'Phát riêng cho họ, hoặc gỡ công nếu không trả.', 'luong', 'Xem Lương', DUNG);
 
-  const thuongTrung = {}; kim.filter(k => k.Loai === 'RIENG' && k.Nguon !== 'GIAI').forEach(k => { const m = [k.STT, k.So_Kim, k.Ghi_Chu || ''].join('|'); (thuongTrung[m] = thuongTrung[m] || []).push(k); });
+  const thuongTrung = {}; kim.filter(k => k.Loai === 'RIENG' && !k.Nguon).forEach(k => { const m = [k.STT, k.So_Kim, k.Ghi_Chu || ''].join('|'); (thuongTrung[m] = thuongTrung[m] || []).push(k); });
   const tt = Object.values(thuongTrung).filter(a => a.length > 1), tenStt = {}; roster.forEach(r => { tenStt[r.STT] = r.Ingame_Canonical; });
   if (tt.length) them('thuong_trung', 'vang', tt.length + ' người được thưởng giống nhau 2 lần', ke(tt.map(a => (tenStt[a[0].STT] || 'STT ' + a[0].STT) + ' ' + so(a[0].So_Kim) + ' kim'), 4) + '.', 'Nếu nhập trùng thì xoá bớt ở tab Thưởng.', 'thuong', 'Xem Thưởng', DUNG);
 
@@ -121,7 +128,7 @@ async function raSoat(q) {
   const daBao = new Set();
   if (cac.length >= 3) L.loai.forEach(ma => {
     const c = cac.map(P => thuNhom(P)[ma] || 0), co = c.filter(v => v > 0);
-    if (co.length >= Math.max(3, cac.length - 1) && !(nayThu[ma] > 0) && congNhom[ma]) { daBao.add(ma); them('khong_thu_' + ma, 'do', ten(ma) + ' tuần này chưa có thu', co.length + ' trên ' + cac.length + ' tuần trước đều có, trung bình ' + so(Math.round(tb(co))) + ' kim.', 'Có thể quên nhập đấu giá.', 'daugia', 'Nhập thu', 'Tuần này không có'); }
+    if (co.length >= Math.max(3, cac.length - 1) && !(nayThu[ma] > 0) && congNhom[ma] && !(L.hoan || []).some(h => h.ma === ma)) { daBao.add(ma); them('khong_thu_' + ma, 'do', ten(ma) + ' tuần này chưa có thu', co.length + ' trên ' + cac.length + ' tuần trước đều có, trung bình ' + so(Math.round(tb(co))) + ' kim.', 'Có thể quên nhập đấu giá.', 'daugia', 'Nhập thu', 'Tuần này không có'); }
   });
   if (L.theoLoai) L.loai.forEach((ma, i) => { if (ma !== 'BOSS' && L.congLoai[i] > 0 && !(L.gia[i] > 0) && !daBao.has(ma) && !(L.quy[i] < 0)) them('nhom_0_' + ma, 'vang', 'Nhóm ' + ten(ma) + ' có công nhưng không có kim', so(L.congLoai[i]) + ' công của nhóm này không được trả.', 'Nhập thu cho nhóm, hoặc bỏ qua nếu tuần này không có.', 'daugia', 'Nhập thu', 'Tuần này không có'); });
   const congThuong = L.rows.reduce((a, r) => a + (Number(r.thuong) || 0), 0);
@@ -135,7 +142,7 @@ async function raSoat(q) {
   const nhan = L.rows.filter(r => r.tongKim > 0), mn = nhan.length ? tb(nhan.map(r => r.tongKim)) : 0, cao = nhan.length >= 10 ? nhan.filter(r => r.tongKim >= mn * 4) : [];
   if (cao.length) them('cao', 'vang', cao.length === 1 ? (tenStt[cao[0].stt] || 'STT ' + cao[0].stt) + ' nhận ' + so(cao[0].tongKim) + ' kim' : cao.length + ' người nhận cao bất thường', (cao.length > 1 ? ke(cao.map(r => (tenStt[r.stt] || 'STT ' + r.stt) + ' ' + so(r.tongKim)), 4) + '. ' : '') + 'Gấp hơn 4 lần mức trung bình ' + so(Math.round(mn)) + ' kim một người.', 'Kiểm tra hệ số và khoản thưởng riêng.', 'luong', 'Xem Lương', DUNG);
   if (cfg.Doi_Luong_Luc && Date.parse(cfg.Doi_Luong_Luc) >= tuLuc) them('doi_cach', 'vang', 'Cách tính lương vừa đổi trong tuần', 'Cả tuần này tính theo cách mới.', 'Kiểm tra lại ở Cài đặt nếu bạn không đổi.', 'caidat', 'Mở Cài đặt', DUNG);
-  const khongTru = logic.tron(T.tongThuong - T.thuongTru - kim.filter(k => k.Loai === 'RIENG' && k.Nguon === 'GIAI').reduce((a, k) => a + Number(k.So_Kim), 0), 2);
+  const khongTru = logic.tron(T.tongThuong - T.thuongTru - kim.filter(k => k.Loai === 'RIENG' && (k.Nguon === 'GIAI' || k.Nguon === 'HOAN' || k.Bang_Chu)).reduce((a, k) => a + Number(k.So_Kim), 0), 2);
   if (khongTru > 0) them('thuong_bu', 'vang', 'Thưởng ' + so(khongTru) + ' kim không trừ vào quỹ', 'Bang phải bỏ thêm số này ngoài tiền thu tuần này.', 'Đúng ý bang thì bỏ qua.', 'thuong', 'Xem Thưởng', DUNG);
 
   // 4) Doi so cuoi cung: tru di phan da biet ly do, con lai phai nam trong muc lam tron

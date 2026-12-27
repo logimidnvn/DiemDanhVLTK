@@ -53,7 +53,7 @@ async function dsThanhVien(guildId, week) {
   const kimTheoStt = {};
   if (daChot && chot.payroll && chot.payroll.rows) chot.payroll.rows.forEach(r => { kimTheoStt[r.stt] = r.tongKim; });
   list.forEach(x => { x.kim = kimTheoStt[x.stt] || 0; x.daPhat = !!phatMap[x.stt]; });
-  if (daChot && chot.payroll && chot.payroll.on) ketQua.tien = tienPhat(await layKimTuan(guildId, week), chot.payroll.tong.canPhat);
+  if (daChot && chot.payroll && chot.payroll.on) ketQua.tien = tienPhat(await layKimTuan(guildId, week), chot.payroll.tong.canPhat, chot.payroll);
   return Object.assign(ketQua, { week, daChot });
 }
 

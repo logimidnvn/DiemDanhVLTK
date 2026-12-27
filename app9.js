@@ -6,16 +6,21 @@ const cbGio = g => String(g).replace(/^0/, '').replace(':00', 'h').replace(':', 
 
 /* ----- kim để phát lương ----- */
 function kimPhat(t, soNguoi) {
-  if (!t || !(t.can > 0)) return ''; const pt = v => Math.min(100, Math.round(v / t.can * 1000) / 10);
-  return h`<div class="kpl"><div><span>Cần phát cho ${soNguoi} người</span><b>${so(t.can)} kim</b></div><div class="kpl-t" role="img" aria-label="Đang có ${so(t.co)} trên ${so(t.can)} kim">${new Raw(`<i style="width:${pt(t.co)}%"></i><i style="width:${pt(t.cho)}%"></i>`)}</div><ul><li><span>Đang có</span><b>${so(t.co)}</b></li>${t.cho > 0 && h`<li class="cho"><span>Người mua chưa trả</span><b>${so(t.cho)}</b></li>`}${t.bu > 0 && h`<li class="bu"><span>${t.bu <= soNguoi * .5 + 1 ? 'Bang bù do làm tròn' : 'Bang phải bù'}</span><b>${so(t.bu)}</b></li>`}</ul></div>`;
+  if (!t || !(t.can > 0)) return ''; const nho = t.bu <= soNguoi * .5 + 1;
+  return h`<div class="kp">${(t.gom || []).map(r => h`<div class="kp-d"><span>${r.ten}${r.phu && h`<i>${r.n} người, ${r.phu}</i>`}</span><b>${so(r.kim)}</b></div>`)}<div class="kp-d tong"><span>Tổng phát ${soNguoi} người</span><b>${so(t.can)}</b></div>${t.cho > 0 && h`<p class="kp-n">Người mua còn nợ ${so(t.cho)} kim, đã tính trong số trên.</p>`}${t.bu > 0 && !nho && h`<p class="kp-n bad">Thiếu ${so(t.bu)} kim chưa rõ lấy từ đâu. Nếu Bang chủ tài trợ thì đánh dấu ở tab Thưởng.</p>`}</div>`;
+}
+/** Máy chủ chỉ gửi x.bangChu cho đúng tài khoản Bang chủ của bang này */
+function phanBC(b) {
+  if (!b) return ''; const d = (t, v, c) => h`<div class="kp-d"><span>${t}</span><b class="${c}">${(v < 0 ? '−' : '+') + so(Math.abs(v))}</b></div>`;
+  return h`<section class="cbl"><div><h2 class="nho">Phần của Bang chủ</h2><p class="sub">Chỉ Bang chủ thấy mục này</p></div><div class="kp">${b.ung.map(u => d(u.ten, u.kim, 'ok'))}${d('Lương của bạn', b.luong, 'ok')}${b.taiTro > 0 && d('Tài trợ thưởng bang', -b.taiTro, 'bad')}<div class="kp-d tong"><span>${b.nhan < 0 ? 'Bạn chi thêm' : 'Bạn nhận về'}</span><b class="${b.nhan < 0 ? 'bad' : 'ok'}">${so(Math.abs(b.nhan))} kim</b></div></div></section>`;
 }
 const cbNguoi = x => x.rows.filter(r => +r.tongKim > 0).length;
 const noDs = t => h`<section class="no-l"><div><h2>Người mua chưa trả</h2><b>${so(t.cho)} kim</b></div><div class="ds">${t.no.length ? t.no.map(k => h`<div class="dg-q"><span><strong>${k.ai}, ${so(k.kim)} kim</strong><span class="sub">${k.vp}</span></span><button type="button" class="btn sm nhat" data-a="cbNhan" data-v="${k.id}">Đã nhận</button></div>`) : h`<p class="none">Đã nhận đủ.</p>`}</div></section>`;
 
 /* ----- thẻ nhắc trên trang Lương (từ chủ nhật tới khi chốt) ----- */
 const cbToiNgay = x => homNay() >= x.week.end;
-const cbKhung = x => { if (!co('TINH_LUONG')) return ''; const mo = !x.daChot && cbToiNgay(x), c = CBT[S.g + x.week.sheet];
-  return h`${mo && h`<div id="cbl">${c ? cbThe(x, c) : ''}</div>`}${x.tien && (mo || x.tien.cho > 0) && x.tien.can > 0 && h`<section class="cbl"><h2 class="nho">Kim để phát lương</h2>${kimPhat(x.tien, cbNguoi(x))}${x.tien.cho > 0 && h`<button type="button" class="btn sm nhat" data-a="cbNo">Xem ai chưa trả</button>`}</section>`}`; };
+const cbKhung = x => { if (!co('TINH_LUONG') && !co('ADMIN_BANG')) return ''; const mo = !x.daChot && cbToiNgay(x), c = CBT[S.g + x.week.sheet];
+  return h`${mo && co('TINH_LUONG') && h`<div id="cbl">${c ? cbThe(x, c) : ''}</div>`}${x.tien && (mo || x.daChot || x.tien.cho > 0) && x.tien.can > 0 && h`<section class="cbl"><h2 class="nho">Kim phát kỳ này</h2>${kimPhat(x.tien, cbNguoi(x))}${x.tien.cho > 0 && h`<button type="button" class="btn sm nhat" data-a="cbNo">Xem ai chưa trả</button>`}</section>${phanBC(x.bangChu)}`}`; };
 function cbThe(x, R) {
   const g = cbGap(R), v = cbVang(R).length, con = R.gioGui ? Math.round((gioSo(x.week.end, R.gioGui) - Date.now()) / 6e4) : null, qua = homNay() > x.week.end;
   const viec = g.length ? 'Còn ' + g.length + ' việc cần làm' + (v ? ', ' + v + ' mục nên xem lại' : '') + '.' : v ? 'Còn ' + v + ' mục nên xem lại, không bắt buộc.' : 'Số liệu khớp.';
@@ -56,7 +61,7 @@ async function chot(them) {
 }
 
 /* ----- người mua chưa trả ----- */
-function cbNoMo() { const x = S.x, t = x.tien || { can: 0, co: 0, cho: 0, bu: 0, no: [] }; dlg.classList.remove('giua'); tam('Kim để phát lương', t.no.length ? 'Còn ' + t.no.length + ' món chưa nhận kim' : 'Đã nhận đủ', h`${kimPhat(t, cbNguoi(x))}${noDs(t)}<div class="luu mot"><button class="btn" type="button" data-a="${RS && RS.quay ? 'rsLai' : 'dong'}">${RS && RS.quay ? 'Quay lại rà soát' : 'Đóng'}</button></div>`, () => { if (S.doi) { S.doi = 0; ve(); } }); }
+function cbNoMo() { const x = S.x, t = x.tien || { can: 0, co: 0, cho: 0, bu: 0, no: [] }; dlg.classList.remove('giua'); tam('Kim phát kỳ này', t.no.length ? 'Còn ' + t.no.length + ' món chưa nhận kim' : 'Đã nhận đủ', h`${kimPhat(t, cbNguoi(x))}${noDs(t)}<div class="luu mot"><button class="btn" type="button" data-a="${RS && RS.quay ? 'rsLai' : 'dong'}">${RS && RS.quay ? 'Quay lại rà soát' : 'Đóng'}</button></div>`, () => { if (S.doi) { S.doi = 0; ve(); } }); }
 async function cbNhanDo(v, d, b) { b.disabled = true; try { await goi('nhanKim', { id: v, nhan: true }); } catch (e) { b.disabled = false; throw e; } CBT = {}; bao('Đã nhận kim'); if (dlg.open) { S.doi = 1; await taiX(); cbNoMo(); } else await ve(); chuong(); }
 
 /* ----- tab Phát: kim đang có trả được cho bao nhiêu người ----- */
