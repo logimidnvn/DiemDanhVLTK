@@ -7,9 +7,11 @@ const SM_CHOT = '<svg class="sm-dau" role="img" aria-label="Đã chốt" viewBox
 const SM_VACH = '<svg aria-hidden="true" class="sm-vach" viewBox="0 0 286 14" fill="none" stroke="#8a5a26" stroke-width="1.300" ><path d="M8 7H130M156 7H278"/><path d="M143 2L149 7L143 12L137 7Z" fill="#a3261d"/></svg>';
 // Dòng mã định danh, dùng chung cho cả 2 giao diện. Mã dạng stt_ingame_zalo_XXX: che từ tên Zalo trở đi
 // để chụp màn hình không lộ mã, nút chép vẫn chép đủ.
+// Zalo Bot chỉ nhận 50 người: tạm ẩn dòng mã và khung Kích hoạt Bot trên trang lương. Khi Zalo bỏ giới hạn thì đổi thành false.
+const BOT_DU_CHO = true;
 function dongMa() {
   const ma = S.maRieng || '';
-  return ma ? h`<div class="sm-ma"><span>Mã: <b>${ma.split('_').slice(0, 2).join('_')}_••••</b></span><button type="button" data-a="chep" data-v="${ma}" aria-label="Sao chép mã định danh">${ic('chep', 18, 2)}</button></div>` : '';
+  return ma && !BOT_DU_CHO ? h`<div class="sm-ma"><span>Mã: <b>${ma.split('_').slice(0, 2).join('_')}_••••</b></span><button type="button" data-a="chep" data-v="${ma}" aria-label="Sao chép mã định danh">${ic('chep', 18, 2)}</button></div>` : '';
 }
 function veSonMon(x, tk) {
   const R = s => new Raw(s), f = x.formula, chips = x.giaChips || [], hd = x.hoatDong || [], dau = so(x.tongKim);
@@ -33,7 +35,7 @@ function veSonMon(x, tk) {
   <div class="sm-tuan"><button type="button" data-a="tuanCaNhan" data-v="-1" aria-label="Tuần trước">${ic('trai', 22, 2.6)}</button><strong>${ngan(x.week.start)} – ${ngan(x.week.end)}</strong><button type="button" data-a="tuanCaNhan" data-v="1" aria-label="Tuần sau">${ic('phai', 22, 2.6)}</button></div>
   <div class="sm-ai"><strong>Đại Hiệp ${x.ingame}</strong><span>Bang <b>${x.bang}</b> · STT <b>${x.stt}</b>${x.roiBang ? ' · đã rời bang' : ''}</span>${dongMa()}</div>${theZalo(x)}
   <div class="sm-lon">${R(SM_NUI)}${x.daChot && !tam ? R(SM_CHOT) : ''}<p>${tam ? 'Công tạm tính' : 'Tổng nhận tuần này'}</p><div class="sm-so" style="font-size:${tam ? 60 : dau.length > 7 ? 42 : dau.length > 5 ? 50 : 60}px">${tam ? cong : dau}<small>${tam ? 'công' : 'kim'}</small></div><p>${tk.td}/${tk.tt} buổi${hs != null ? ' · Hệ số ' + so(hs) : ''}</p></div>
-  <p class="sm-chao">${tk.greet}</p>
+  ${x.loi && h`<p class="sm-chao">${tk.greet}</p>`}
   ${f && !tam ? h`${vach}<div class="sm-h"><h2>Lương chi tiết</h2><span>kim</span></div>${rows.length ? h`<p class="sm-chu sm-chu0">Bấm vào <i class="ibtn" aria-hidden="true">i</i> để xem cách tính</p>` : ''}${rows.length ? h`<ol class="sm-ds">${rows}</ol>` : h`<p class="sm-chu">Tuần này chưa có công.</p>`}
   ${khac.length ? h`<p class="sm-chu">Kim 1 công của hoạt động khác</p><div class="sm-khac">${khac.map(c => h`<span>${c.ten} <b>${so(lamTronCong(c.gia))}</b>${iGia('gia|' + c.ma, c.ten)}</span>`)}</div>` : ''}
   <div class="sm-tong"><span>Tổng nhận</span><b style="font-size:${dau.length > 7 ? 20 : 24}px">${dau} <small>kim</small></b></div>` : ''}
