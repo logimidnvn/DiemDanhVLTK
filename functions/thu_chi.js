@@ -13,7 +13,7 @@ async function themKim(q, by) {
   const ref = dbio.db().collection('guilds').doc(q.guild).collection('kim').doc();
   await ghiTuan(q.guild, q.week, 'Tuần đã chốt lương, không thể sửa thu chi', async t => t.set(ref, {
     Week_Sheet: q.week, Loai: loai, Quy: String(q.quy || 'CHUNG'), So_Kim: soKim,
-    Ghi_Chu: String(q.ghiChu || '').slice(0, 200), Active: true, By: by || '', Created_At: new Date().toISOString()
+    Ghi_Chu: String(q.ghiChu || '').slice(0, 200), Active: true, By: by || '', Created_At: new Date().toISOString(), ...(loai === 'CHI' && q.bangChu ? { Bang_Chu: true } : {})
   }));
   return { ok: true };
 }
@@ -39,7 +39,7 @@ async function suaKim(q) {
   if (d.Loai !== 'THU' && d.Loai !== 'CHI') throw new Error('Chỉ sửa được khoản Thu/Chi');
   const soKim = logic.soNhap(q.soKim);
   if (!(soKim > 0)) throw new Error('Số kim phải lớn hơn 0');
-  await ghiTuan(q.guild, d.Week_Sheet, 'Tuần đã chốt lương, không thể sửa thu chi', async t => t.set(ref, { Quy: String(q.quy || 'CHUNG'), So_Kim: soKim, Ghi_Chu: String(q.ghiChu || '').slice(0, 200) }, { merge: true }));
+  await ghiTuan(q.guild, d.Week_Sheet, 'Tuần đã chốt lương, không thể sửa thu chi', async t => t.set(ref, { Quy: String(q.quy || 'CHUNG'), So_Kim: soKim, Ghi_Chu: String(q.ghiChu || '').slice(0, 200), ...(d.Loai === 'CHI' && q.bangChu !== undefined ? { Bang_Chu: !!q.bangChu } : {}) }, { merge: true }));
   return { ok: true };
 }
 
@@ -87,7 +87,7 @@ async function themThuong(q, by) {
     if (lenh && !(await t.get(col.where('Ma_Lenh', '==', lenh).limit(1))).empty) return { ok: true, daCo: true, list: entries, tong };
     entries.forEach(e => t.set(col.doc(), {
       Week_Sheet: q.week, Loai: 'RIENG', Quy: String(q.quy || 'CHUNG'), STT: e.stt, So_Kim: e.kim,
-      Ghi_Chu: String(q.ghiChu || '').slice(0, 200), Ma_Lenh: lenh, Active: true, By: by || '', Created_At: new Date().toISOString()
+      Ghi_Chu: String(q.ghiChu || '').slice(0, 200), Ma_Lenh: lenh, Active: true, By: by || '', Created_At: new Date().toISOString(), ...(q.bangChu ? { Bang_Chu: true } : {})
     }));
     return { ok: true, list: entries, tong };
   });
