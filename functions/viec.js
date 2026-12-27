@@ -82,8 +82,9 @@ async function viecCuaBang(b, cap) {
   return ds.sort((a, c) => (c.gap - a.gap) || (a.gap ? bac.indexOf(a.loai) - bac.indexOf(c.loai) : 0));
 }
 
-async function nhacViec(u) {
-  const bang = (await dbio.moiBang()).filter(b => b.active !== false);
+/** guild: bang dang chon, chi bao viec cua bang do. Bo trong = moi bang (ban app cu) */
+async function nhacViec(u, guild) {
+  const bang = (await dbio.moiBang()).filter(b => b.active !== false && (!guild || b.id === guild));
   const ds = await Promise.all(bang.map(async b => {
     const cap = await auth.capCua(u, b.id); if (!cap.length) return [];
     try { return await viecCuaBang(b, cap); } catch (e) { console.error('[nhacViec] ' + b.id + ' ' + (e && e.stack || e)); return []; } // 1 bang loi khong lam mat viec cua bang khac
