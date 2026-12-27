@@ -128,6 +128,12 @@ async function doiSTT(guildId, a, b, hoanDoi, thanhVien) {
   }
 }
 
+/** STT nay sang nguoi khac: nguoi cu cung toan bo cong, luong cu chuyen sang so luu tru tu 1001 tro len, nguoi moi bat dau trang */
+async function thayNguoi(guildId, stt, roster, cu, moi) {
+  const luu = Math.max(1000, ...roster.map(r => Number(r.STT))) + 1, X = Object.assign({}, cu, { STT_Cu: stt, Status: 'LEFT' }); delete X.STT; if (!X.Roi_Luc || cu.Status !== 'LEFT') X.Roi_Luc = new Date().toISOString();
+  await doiSTT(guildId, stt, luu, false, [[luu, X], [stt, moi]]); return luu;
+}
+
 /** Toan bo lich hoat dong cua 1 bang (giong layRoster nhung doc lich_hoat_dong) */
 async function layLichHoatDong(guildId) {
   const snap = await nho.doc(guildId, 'khac', 'lich_hoat_dong', () => db().collection('guilds').doc(guildId).collection('lich_hoat_dong').get());
@@ -179,4 +185,4 @@ async function coChuNaoChua() {
   return !snap.empty;
 }
 
-module.exports = { db, layRoster, layHoatDong, thayChamCong, FieldValue, moiBang, dsBangActive, ghiBang, suaBang, chepCauHinhVaLich, layUser, ghiUser, layTatCaUser, cauHinh, datCauHinh, ghiThanhVien, suaThanhVien, xoaThanhVien, xoaCaCollection, doiSTT, layLichHoatDong, demChamCongOK, demChoDuyet, layChamCongTuan, layTuanChot, ghiTuanChot, layMauTin, ghiMauTin, xoaMauTinDoc, coChuNaoChua };
+module.exports = { db, layRoster, layHoatDong, thayChamCong, FieldValue, moiBang, dsBangActive, ghiBang, suaBang, chepCauHinhVaLich, layUser, ghiUser, layTatCaUser, cauHinh, datCauHinh, ghiThanhVien, suaThanhVien, xoaThanhVien, xoaCaCollection, doiSTT, thayNguoi, layLichHoatDong, demChamCongOK, demChoDuyet, layChamCongTuan, layTuanChot, ghiTuanChot, layMauTin, ghiMauTin, xoaMauTinDoc, coChuNaoChua };
