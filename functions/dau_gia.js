@@ -63,8 +63,8 @@ function gomPhat(on, canPhat, P) {
 }
 /** Kim de phat luong: can phat, dang co trong tay (ca phan Bang chu tai tro), nguoi mua chua tra, phan chua co nguon. kim: moi khoan cua tuan, P: payroll */
 function tienPhat(kim, canPhat, P) {
-  // Tuan da chot: khoan hoan chi co trong so dong bang
-  const on = kim.filter(chay).concat(kim.some(k => k.Nguon === 'HOAN') ? [] : (P.kim || []).filter(k => k.Nguon === 'HOAN' && chay(k))), tong = (ds, f) => ds.reduce((a, k) => a + (Number(k[f]) || 0), 0), thu = on.filter(k => k.Loai === 'THU'), dg = thu.filter(k => k.Nguon === 'DAU_GIA'), no = dg.filter(k => k.Da_Nhan === false);
+  // Tuan da chot: khoan hoan va thuong tu chia chi co trong so dong bang
+  const co0 = new Set(kim.map(k => k._id)), on = kim.filter(chay).concat((P.kim || []).filter(k => (k.Nguon === 'HOAN' || k.Tu_Chia) && chay(k) && !co0.has(k._id))), tong = (ds, f) => ds.reduce((a, k) => a + (Number(k[f]) || 0), 0), thu = on.filter(k => k.Loai === 'THU'), dg = thu.filter(k => k.Nguon === 'DAU_GIA'), no = dg.filter(k => k.Da_Nhan === false);
   const cho = tron(tong(no, 'Tong_Goc')), giu = choChia(on).reduce((a, c) => a + Math.max(0, c.cho), 0);
   const co = Math.max(0, tron(tong(thu.filter(k => k.Nguon !== 'DAU_GIA'), 'So_Kim') + tong(dg, 'Tong_Goc') - tong(on.filter(k => k.Loai === 'CHI' && k.Nguon !== 'HOAN'), 'So_Kim') + tong(on.filter(k => k.Loai === 'RIENG' && k.Bang_Chu), 'So_Kim') - giu - cho));
   const gom = gomPhat(on, canPhat, P), le = canPhat - P.rows.reduce((a, r) => a + (Number(r.luong) || 0), 0) - tong(on.filter(k => k.Loai === 'RIENG'), 'So_Kim');

@@ -85,6 +85,11 @@ async function themThuong(q, by) {
   const col = dbio.db().collection('guilds').doc(q.guild).collection('kim'), lenh = String(q.maLenh || '');
   return ghiTuan(q.guild, q.week, 'Tuần đã chốt lương, không thể thưởng thêm', async t => {
     if (lenh && !(await t.get(col.where('Ma_Lenh', '==', lenh).limit(1))).empty) return { ok: true, daCo: true, list: entries, tong };
+    if (q.tuChia && q.quy && q.quy !== 'CHUNG') { // chia deu theo loai hoat dong: chi luu tong, nguoi nhan tinh theo cong (hoan_kim.boChia)
+      const so = a => Array.from(new Set((Array.isArray(a) ? a : []).map(Number).filter(n => Number.isInteger(n) && n > 0))).slice(0, 500);
+      t.set(col.doc(), Object.assign({ Week_Sheet: q.week, Loai: 'CHIA', Quy: String(q.quy), So_Kim: logic.tron(tong, 2), Bo: so(q.bo), Them: so(q.them), Ghi_Chu: String(q.ghiChu || '').slice(0, 200), Ma_Lenh: lenh || col.doc().id, Active: true, By: by || '', Created_At: new Date().toISOString() }, q.bangChu ? { Bang_Chu: true } : {}));
+      return { ok: true, list: entries, tong: logic.tron(tong, 2) };
+    }
     entries.forEach(e => t.set(col.doc(), {
       Week_Sheet: q.week, Loai: 'RIENG', Quy: String(q.quy || 'CHUNG'), STT: e.stt, So_Kim: e.kim,
       Ghi_Chu: String(q.ghiChu || '').slice(0, 200), Ma_Lenh: lenh, Active: true, By: by || '', Created_At: new Date().toISOString(), ...(q.bangChu ? { Bang_Chu: true } : {})

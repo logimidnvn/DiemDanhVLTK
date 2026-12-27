@@ -27,7 +27,7 @@ const V = {
   themKim: ['LUONG', q => 'Thêm khoản ' + (q.loai === 'CHI' ? 'chi ' : 'thu ') + so(q.soKim) + ' kim' + ghiChu(q.ghiChu)],
   suaKim: ['LUONG', q => 'Sửa khoản thu chi thành ' + so(q.soKim) + ' kim' + ghiChu(q.ghiChu)],
   tatKim: ['LUONG', () => 'Xoá 1 khoản thu chi'],
-  goThuong: ['LUONG', (q, r) => 'Gỡ thưởng ' + so(r.tong) + ' kim của ' + r.so + ' người'], thuongBangChu: ['LUONG', (q, r) => (r.bat ? 'Ghi' : 'Bỏ ghi') + ' Bang chủ tài trợ cho thưởng của ' + r.so + ' người'],
+  goThuong: ['LUONG', (q, r) => 'Gỡ thưởng ' + so(r.tong) + ' kim' + (r.chia ? '' : ' của ' + r.so + ' người')], thuongBangChu: ['LUONG', (q, r) => (r.bat ? 'Ghi' : 'Bỏ ghi') + ' Bang chủ tài trợ cho thưởng' + (r.chia ? '' : ' của ' + r.so + ' người')],
   luuHoan: ['CAI', (q, r) => (r.bat ? 'Hoàn ' + r.ten + ' ' + so(r.kim) + ' kim mỗi người' : 'Tắt hoàn kim ' + r.ten)], luuHoanTuan: ['LUONG', (q, r) => (r.bo ? 'Bỏ hoàn ' + r.ten + ' ' : 'Hoàn ' + r.ten + ' ' + so(r.kim) + ' kim mỗi người ') + tuan(q.week)],
   datBangChu: ['CAI', (q, r) => (r.ten ? 'Đặt Bang chủ là ' + r.ten : 'Bỏ vai trò Bang chủ')],
   themThuong: ['LUONG', (q, r) => 'Thưởng ' + so(r.tong) + ' kim cho ' + (r.list || []).length + ' người' + ghiChu(q.ghiChu)],
