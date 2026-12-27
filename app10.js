@@ -7,7 +7,7 @@ async function veCaiDat() {
   return [tenQ.charAt(0).toUpperCase() + tenQ.slice(1), h`<div class="ds"><div class="row"><span><span class="sub">Tên hiển thị của bạn</span><strong style="font-size:18px">${S.me.ten}</strong><span class="sub">Tên đăng nhập: ${S.me.id}</span></span><button class="btn sm nhat" data-a="doiTen">Đổi tên</button></div><button type="button" class="row cdr" data-a="doiMatKhau"><span><strong>Đổi mật khẩu</strong></span>${ic('phai', 22, 2.2)}</button></div>
   ${quyenCua().some(k => k !== 'XEM') && h`<section class="dsev"><h2 class="cdh">Bang</h2><div class="ds">${di(mot ? 'bangct' : 'bang', 'Quản lý bang', mot ? tenBang() : 'Lịch, lương, chấm công, form người mới')}</div></section>`}
   <section class="dsev"><h2 class="cdh">Ứng dụng</h2><div class="ds"><div class="row cdm"><strong>Màu nền</strong>${seg([['auto', 'Theo máy'], ['sang', 'Sáng'], ['toi', 'Tối']], nho.doc('vl_mau') || 'auto', 'mau', 'Màu nền')}</div>${di('huongdan', 'Hướng dẫn', 'Các bước cho từng việc')}</div></section>
-  ${chu() && h`<section class="dsev"><h2 class="cdh">Hệ thống</h2><div class="ds">${gmDong()}${di('user', 'Người dùng và quyền', 'Thêm, sửa, khoá')}<button type="button" class="row cdr" data-a="xoaLichCong"><span><strong class="bad">Xoá lịch, chấm công, thu chi thưởng</strong><span class="sub">Áp dụng cho mọi bang</span></span></button></div></section>`}<button class="btn wide" data-a="ra">Đăng xuất</button>`];
+  ${chu() && h`<section class="dsev"><h2 class="cdh">Hệ thống</h2><div class="ds">${gmDong()}${di('user', 'Người dùng và quyền', 'Thêm, sửa, khoá')}${di('nhatky', 'Nhật ký thao tác', 'Ai làm gì, lúc nào')}<button type="button" class="row cdr" data-a="xoaLichCong"><span><strong class="bad">Xoá lịch, chấm công, thu chi thưởng</strong><span class="sub">Áp dụng cho mọi bang</span></span></button></div></section>`}<button class="btn wide" data-a="ra">Đăng xuất</button>`];
 }
 
 /* ----- Quản lý bang: chọn bang rồi mọi cài đặt của bang nằm một chỗ ----- */
@@ -233,5 +233,5 @@ Object.assign(CB_A, {
     const L = [].concat(FM.tra[c.id]), o2 = b.closest('[data-fmq]'); o2.querySelectorAll('.fm-c').forEach(n => n.setAttribute('aria-pressed', L.includes(c.lc[+n.dataset.v]) ? 'true' : 'false')); if (c.kieu === 'MOT' && c.khac) o2.querySelector('[data-fq]').value = ''; if (fmCo(c)) fmHetLoi(c.id); fmNhap(); },
   fmSuaDon: () => { FM.tra = JSON.parse(JSON.stringify(FM.tt.tra)); FM.sua = true; FM.buoc = 0; FM.loi.clear(); FM.kt = null; fmBuocVe(); },
   fmKichHoat: () => kichHoatTip(FM.bang, FM.tt.ma), fmXemPhieu: () => vaoCaNhan(FM.tt.ma, true),
-  fmXemLuong: async () => { const r = await gui({ action: 'timNguoi', guild: FM.g, tu: FM.trung.ingame, stt: FM.trung.stt }); if (!r.ok) return bao('Chưa mở được phiếu, nhắn Thư ký để lấy link'); await vaoCaNhan(r.ma, true); }
+  fmXemLuong: async () => { const r = await gui({ action: 'timNguoi', mk: 1, guild: FM.g, tu: FM.trung.ingame, stt: FM.trung.stt }); if (!r.ok) return bao('Chưa mở được phiếu, nhắn Thư ký để lấy link'); await moPhieu({ guild: FM.g, stt: r.stt }, { luu: true }); }
 });
