@@ -80,8 +80,10 @@ async function xemCaNhan(q, quanTri) {
   const loiGH = loi({ kind: daChot ? 'LUONG' : week.end <= homNayVN() ? 'CONG7' : 'TRANG', ten: r.Ingame_Canonical, stt, start: week.start, x: dem(chamCuaToi), y: dem(cham),
     nghi: !!r.Nghi_Den && r.Nghi_Den >= week.start && (r.Nghi_Tu || '') <= week.end, kim: row ? row.tongKim : 0, ngau: Math.random() });
 
+  const san = q.doi || r.Status === 'LEFT' ? null : await require('./san_dau').tomNguoi(guildId, r).catch(() => null); // nut San dau tren phieu
+
   return {
-    ok: true, ma: r.Activation_Code || '', daChot, stt, loi: loiGH, ingame: r.Ingame_Canonical, zalo: r.Zalo_Name, bang: tenBang, roiBang: r.Status === 'LEFT', daNoi: !!r.Zalo_Chat_ID,
+    san, ok: true, ma: r.Activation_Code || '', daChot, stt, loi: loiGH, ingame: r.Ingame_Canonical, zalo: r.Zalo_Name, bang: tenBang, roiBang: r.Status === 'LEFT', daNoi: !!r.Zalo_Chat_ID,
     week: { start: week.start, end: week.end, sheet: week.sheet },
     luong: row && daChot ? row.luong : 0, tongKim: row && daChot ? row.tongKim : 0, kimRieng: row && daChot ? row.kimRieng : 0, congGoc: row ? row.goc : 0,
     heSo: row ? row.heSo : (r.He_So !== '' && r.He_So != null ? Number(r.He_So) : null),
