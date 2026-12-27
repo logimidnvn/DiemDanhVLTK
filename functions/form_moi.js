@@ -10,6 +10,7 @@ const dbio = require('./db');
 const nho = require('./nho_dem');
 const auth = require('./auth');
 const zalo = require('./zalo');
+const nd = require('./nhan_dien');
 const { dauTuanNay } = require('./lich_tuan');
 
 const STT_TOI_DA = 100, KET = 6e4; // don ket o DANG qua 60 giay thi duyet lai duoc
@@ -184,17 +185,22 @@ async function guiForm(q) {
 }
 
 /* ----- phan thu ky ----- */
+/** Nguoi da roi bang giong nguoi gui don: trung ten ingame, hoac trung ten Zalo (khi Zalo do khong phai cua ai dang o bang) */
+function nguoiCu(roster, d, dangCo) {
+  const roi = roster.filter(r => r.Status === 'LEFT'); if (!roi.length) return null; const idx = nd.chuanBi(roi), a = idx.filter(r => nd.dungTen(d.Ingame, r)), b = dangCo ? [] : idx.filter(r => nd.dungZalo(d.Zalo, r)), c = a.find(r => b.indexOf(r) >= 0) || a[a.length - 1] || b[b.length - 1];
+  return c ? roi.find(r => Number(r.STT) === c.stt) : null;
+}
 async function xemDonMoi(q) {
   const g = q.guild;
   if (q.xong) { const s = await goc(g).collection('don_moi').where('TT', '==', 'DUYET').limit(200).get(); return { ok: true, list: s.docs.map(d => Object.assign({ id: d.id }, d.data())).sort((a, b) => (a.Duyet_Luc < b.Duyet_Luc ? 1 : -1)).map(d => ({ id: d.id, stt: d.STT, ingame: d.Ingame, zalo: d.Zalo, dong: d.Dong || [], luc: d.Duyet_Luc, by: d.Duyet_Boi })) }; }
   const [ds, roster, f] = await Promise.all([dsDon(g), dbio.layRoster(g), layForm(g)]), on = roster.filter(r => r.Status !== 'LEFT'), giong = (a, b) => !!logic.khoa(a) && logic.khoa(a) === logic.khoa(b);
   const trong = await sttTrong(g);
   const list = ds.filter(d => d.TT !== 'TU_CHOI').sort((a, b) => (a.Gui_Luc < b.Gui_Luc ? -1 : 1)).map(d => {
-    const cb = [], z = on.find(r => String(r.Zalo_Name || '').split('/').concat(r.Zalo_Name).some(x => giong(x, d.Zalo))), t = on.find(r => giong(r.Ingame_Canonical, d.Ingame)), cu = roster.find(r => r.Status === 'LEFT' && logic.khoaDau(r.Ingame_Canonical) === logic.khoaDau(d.Ingame));
+    const cb = [], z = on.find(r => String(r.Zalo_Name || '').split('/').concat(r.Zalo_Name).some(x => giong(x, d.Zalo))), t = on.find(r => giong(r.Ingame_Canonical, d.Ingame)), cu = nguoiCu(roster, d, z);
     if (t) cb.push('Tên ingame gần giống STT ' + t.STT + ' - ' + t.Ingame_Canonical + '. Kiểm tra có phải cùng một người không.');
     if (z && z !== t) cb.push('Tên Zalo trùng với STT ' + z.STT + ' - ' + z.Ingame_Canonical + '. Có thể là acc thứ hai, kiểm tra trước khi duyệt.');
-    if (cu) cb.push('Người này từng ở bang, STT ' + cu.STT + ', đã rời.');
-    return { id: d.id, stt: d.STT, ingame: d.Ingame, zalo: d.Zalo, dong: d.Dong || [], luc: d.Gui_Luc, daNoi: !!d.Zalo_Chat_ID, canhBao: cb };
+    if (cu) cb.push('Giống người cũ ' + cu.Ingame_Canonical + (cu.Zalo_Name ? ', Zalo ' + cu.Zalo_Name : '') + ', STT ' + (cu.STT_Cu || cu.STT) + ', đã rời bang.');
+    return { id: d.id, stt: d.STT, ingame: d.Ingame, zalo: d.Zalo, dong: d.Dong || [], luc: d.Gui_Luc, daNoi: !!d.Zalo_Chat_ID, canhBao: cb, cu: cu ? Number(cu.STT) : 0 };
   });
   return { ok: true, list, mo: f.mo, soTrong: trong.length };
 }
@@ -216,7 +222,7 @@ async function layDonDeDuyet(g, id) {
     t.set(ref, { TT: 'DANG', Dang_Luc: Date.now() }, { merge: true }); return Object.assign({ id: s.id }, d);
   });
 }
-/** Duyet: dua nguoi nay vao danh sach bang, noi Zalo da tam kich hoat va nhan tin ket qua. q: { guild, id, stt? } (stt: doi so khac neu so cu da co nguoi) */
+/** Duyet: dua nguoi nay vao danh sach bang, noi Zalo da tam kich hoat va nhan tin ket qua. q: { guild, id, stt?, cu? } (stt: doi so khac neu so cu da co nguoi; cu: STT cua nguoi cu quay lai, cong luong cu di theo) */
 async function duyetDon(q, by) {
   const g = q.guild, b = (await dbio.moiBang()).find(x => x.id === g), d = await layDonDeDuyet(g, q.id), ref = refDon(g, d.id), tra = () => ref.set({ TT: 'CHO' }, { merge: true });
   let ma, stt;
@@ -226,14 +232,18 @@ async function duyetDon(q, by) {
     if (trung && trung.STT === stt && trung.Activation_Code === d.Ma) { ma = d.Ma; } // lan truoc da ghi xong thanh vien roi moi loi
     else {
       if (trung) throw new Error('Tên ' + d.Ingame + ' đã có trong bang ở STT ' + trung.STT);
-      if (!trong.includes(stt)) { await tra(); return loi('STT_HET', { stt, trong }); }
+      const cu = q.cu ? roster.find(r => Number(r.STT) === Number(q.cu)) : null; if (q.cu && (!cu || cu.Status !== 'LEFT')) throw new Error('Người cũ này không còn trong danh sách đã rời bang');
+      if (!trong.includes(stt) && !(cu && Number(cu.STT) === stt)) { await tra(); return loi('STT_HET', { stt, trong }); }
       ma = stt === d.STT ? d.Ma : await maMoi(stt, d.Ingame, d.Zalo, g);
       const T = d.Tra || {}, moi = { Discord_Raw: [stt, d.Ingame, d.Zalo].join(' - '), Ingame_Canonical: d.Ingame, Zalo_Name: d.Zalo, Phai: logic.chuanPhai(T.phai || ''), Cap: String(T.cap || ''), Vai_Tro: '', He_So: 1, Status: 'ACTIVE', Activation_Code: ma, Vao_Luc: nay() };
       if (d.Zalo_User_ID) { await zalo.goNoiCu(d.Zalo_User_ID); Object.assign(moi, { Zalo_User_ID: d.Zalo_User_ID, Zalo_Chat_ID: d.Zalo_Chat_ID, Activated_At: nay() }); }
-      if (cho) { // so cua nguoi da roi: chuyen nguoi cu cung toan bo cong, luong cu sang so luu tru tu 1001 tro len, nguoi moi bat dau trang
-        const luu = Math.max(1000, ...roster.map(r => Number(r.STT))) + 1, X = Object.assign({}, cho); delete X.STT;
-        await dbio.doiSTT(g, stt, luu, false, [[luu, Object.assign(X, { STT_Cu: stt })], [stt, moi]]);
-      } else await dbio.ghiThanhVien(g, stt, moi);
+      if (cu) { // nguoi cu quay lai: giu cong, luong, mat khau, he so cu; ten cu thanh cach goi khac
+        const X = Object.assign({}, cu); delete X.STT; const ten = logic.khoaDau(cu.Ingame_Canonical) === k ? cu.Aliases || '' : [cu.Aliases, cu.Ingame_Canonical].filter(Boolean).join('|');
+        const gop = Object.assign(X, moi, { Aliases: ten, STT_Cu: '', Roi_Luc: '', Vai_Tro: cu.Vai_Tro || '', He_So: cu.He_So == null || cu.He_So === '' ? 1 : cu.He_So });
+        if (Number(cu.STT) === stt) await dbio.ghiThanhVien(g, stt, gop);
+        else { if (cho) await dbio.thayNguoi(g, stt, roster, cho, null); await dbio.doiSTT(g, Number(cu.STT), stt, false, [[stt, gop], [Number(cu.STT), null]]); }
+      } else if (cho) await dbio.thayNguoi(g, stt, roster, cho, moi);
+      else await dbio.ghiThanhVien(g, stt, moi);
     }
   } catch (e) { await tra(); throw e; }
   await ref.set({ TT: 'DUYET', STT: stt, Ma: ma, Duyet_Luc: nay(), Duyet_Boi: by }, { merge: true });
@@ -280,4 +290,4 @@ async function xemBangCT(q) {
   return { ok: true, itDi: it.bat, soNguoi: r.filter(x => x.Status !== 'LEFT').length, hoatDong: Array.from(new Set(lich.filter(e => e.An !== true && logic.bat(e.Active)).map(e => e.Ten_Hoat_Dong).filter(Boolean))), coLuong: logic.bat(cfg.Tinh_Luong), cach: cfg.Cach_Chia || 'TONG', nguoiXem: cfg.Hien_Thi_CT_Nguoi_Choi || 'TONG', thuTu: cfg.Thu_Tu_Ten_Anh || 'INGAME_ZALO', formMo: f.mo, cho: don.length };
 }
 
-module.exports = { moForm, xemDon, kiemTenMoi, guiForm, xemForm, luuForm, xemDonMoi, duyetDon, tuChoiDon, choDuyet, timDonTheoMa, timDonCho, tamNoi, dsBangTT, xemBangCT, CAU_MAU };
+module.exports = { sttTrong, moForm, xemDon, kiemTenMoi, guiForm, xemForm, luuForm, xemDonMoi, duyetDon, tuChoiDon, choDuyet, timDonTheoMa, timDonCho, tamNoi, dsBangTT, xemBangCT, CAU_MAU };

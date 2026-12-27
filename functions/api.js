@@ -30,6 +30,7 @@ const docAnh = require('./doc_anh');
 const matKhau = require('./mat_khau');
 const nhatKy = require('./nhat_ky');
 const luotXem = require('./luot_xem');
+const kiemTen = require('./kiem_ten');
 const taiNguyen = require('./tai_nguyen');
 
 /** Nhung action da port xong. moi muc: { quyen?: ten quyen trong auth.QUYEN (bo qua = khong kiem tra theo bang),
@@ -69,6 +70,7 @@ const HANH_DONG = {
   xoaCongHD: { quyen: 'xoaCongHD', goi: (u, q) => xoaCongHD(q, u.ten || u.id) },
   suaCong: { quyen: 'suaCong', goi: (u, q) => suaCong(q, u.ten || u.id) },
   duyet: { quyen: 'duyet', goi: (u, q) => duyet(q, u.ten || u.id) },
+  chonTen: { quyen: 'chonTen', goi: (u, q) => kiemTen.chonTen(q, u.ten || u.id) },
   duyetThem: { quyen: 'duyetThem', goi: (u, q) => duyetThem(q, u.ten || u.id) },
   congTen: { quyen: 'congTen', goi: (u, q) => congTen(q, u.ten || u.id) },
 

@@ -5,6 +5,7 @@ const dbio = require('./db');
 const nho = require('./nho_dem');
 const { tienPhat } = require('./dau_gia');
 const { layKimTuan } = require('./luong');
+const nd = require('./nhan_dien');
 
 /** Sinh ma kich hoat cho nguoi chua co, hoac dang cam ma sai cu phap cu (truoc khi bo doan "bang" cho gon),
  * trong 1 bang (hoac 1 stt neu truyen vao + reset). Ma khong trung giua moi bang.
@@ -93,7 +94,11 @@ async function napDanhSach(q) {
   (q.list || []).forEach(v => { const name = String(v.ingame || '').trim(), stt = Number(v.stt); if (!name || !Number.isInteger(stt)) return;
     const sttCu = tenDaDung[logic.khoaDau(name)]; if (sttCu != null && sttCu !== stt && !bySTT[stt]) dangNhuong[sttCu] = true; });
 
-  const loi = [], capNhat = [], moi = [], doiStt = [], sttDung = {};
+  const loi = [], capNhat = [], moi = [], doiStt = [], sttDung = {}, thay = [], quayLai = [], daVe = new Set();
+  const idx = nd.chuanBi(roster), cua = s => idx.find(x => x.stt === Number(s)), gan = (a, b) => logic.giong(logic.khoa(a), logic.khoa(b)) >= 0.75;
+  /** Nguoi da roi bang trung ten ingame, hoac trung ten Zalo khong ai dang dung */
+  const nguoiCu = (name, zl) => { const roi = idx.filter(x => !x.active && !daVe.has(x.stt)), a = roi.filter(x => nd.dungTen(name, x)), b = zl && !idx.some(x => x.active && nd.dungZalo(zl, x)) ? roi.filter(x => nd.dungZalo(zl, x)) : [], c = a.find(x => b.indexOf(x) >= 0) || a[a.length - 1] || b[b.length - 1]; return c ? bySTT[c.stt] : null; };
+  const moiVao = (stt, name, v, heSo, phai, capDo) => ({ STT: stt, Discord_Raw: [stt, name].concat(v.zalo || []).join(' - '), Ingame_Canonical: name, Zalo_Name: v.zalo || '', He_So: heSo, Phai: phai, Cap: capDo, Status: 'ACTIVE', Vao_Luc: new Date().toISOString() });
   (q.list || []).forEach((v, i) => {
     const nhan = 'Dòng ' + (i + 1) + ' (' + (v.ingame || 'trống') + '): ', name = String(v.ingame || '').trim();
     if (!name) return loi.push(nhan + 'thiếu tên ingame');
@@ -104,33 +109,48 @@ async function napDanhSach(q) {
     const phai = String(v.phai || '').trim(), capDo = String(v.cap || '').trim();
     const cu = bySTT[stt];
     if (cu && dangNhuong[stt]) return loi.push(nhan + 'số ' + stt + ' vừa có người khác nhường lại trong file này, cần nạp lại lần 2 để xử lý tiếp');
-    if (cu) {
-      capNhat.push({ stt, ingameCu: cu.Ingame_Canonical, ingame: name, zalo: v.zalo || cu.Zalo_Name || '', heSo: heSo !== '' ? heSo : cu.He_So, phai: phai || cu.Phai || '', cap: capDo || cu.Cap || '' });
+    const cungTen = cu && (nd.dungTen(name, cua(stt)) || gan(name, cu.Ingame_Canonical)), cungZalo = cu && !!v.zalo && !!cu.Zalo_Name && nd.hopZalo(v.zalo, cua(stt));
+    if (cu && !cungTen && !cungZalo && cu.Ingame_Canonical && (cu.Status === 'LEFT' || (v.zalo && cu.Zalo_Name)) && tenDaDung[logic.khoaDau(name)] == null) { // khac ca ten lan Zalo: so nay da sang nguoi khac
+      thay.push({ stt, cuTen: cu.Ingame_Canonical, moi: moiVao(stt, name, v, heSo, phai, capDo) }); tenDaDung[logic.khoaDau(name)] = stt;
+    } else if (cu && cu.Status === 'LEFT') { quayLai.push({ stt, cu: stt, tenCu: cu.Ingame_Canonical, ingame: name, zalo: v.zalo || cu.Zalo_Name || '', heSo: heSo !== '' ? heSo : cu.He_So, phai: phai || cu.Phai || '', cap: capDo || cu.Cap || '' }); daVe.add(stt); tenDaDung[logic.khoaDau(name)] = stt;
+    } else if (cu) {
+      capNhat.push({ cungZalo, stt, ingameCu: cu.Ingame_Canonical, ingame: name, zalo: v.zalo || cu.Zalo_Name || '', heSo: heSo !== '' ? heSo : cu.He_So, phai: phai || cu.Phai || '', cap: capDo || cu.Cap || '' });
     } else {
       const sttCu = tenDaDung[logic.khoaDau(name)];
       if (sttCu != null && sttCu !== stt) {
         const r0 = bySTT[sttCu];
         doiStt.push({ sttCu, sttMoi: stt, ingame: name, zalo: v.zalo || r0.Zalo_Name || '', heSo: heSo !== '' ? heSo : r0.He_So, phai: phai || r0.Phai || '', cap: capDo || r0.Cap || '' });
       } else if (sttCu != null) { return loi.push(nhan + 'tên đã có ở STT ' + sttCu); }
-      else { moi.push({ STT: stt, Discord_Raw: [stt, name].concat(v.zalo || []).join(' - '), Ingame_Canonical: name, Zalo_Name: v.zalo || '', He_So: heSo, Phai: phai, Cap: capDo, Status: 'ACTIVE', Vao_Luc: new Date().toISOString() }); }
+      else {
+        const r0 = nguoiCu(name, v.zalo);
+        if (r0) { quayLai.push({ stt, cu: Number(r0.STT), tenCu: r0.Ingame_Canonical, ingame: name, zalo: v.zalo || r0.Zalo_Name || '', heSo: heSo !== '' ? heSo : r0.He_So, phai: phai || r0.Phai || '', cap: capDo || r0.Cap || '' }); daVe.add(Number(r0.STT)); }
+        else moi.push(moiVao(stt, name, v, heSo, phai, capDo));
+      }
       tenDaDung[logic.khoaDau(name)] = stt;
     }
   });
   const xem = {
     capNhat: capNhat.map(c => ({ stt: c.stt, ingameCu: c.ingameCu, ingame: c.ingame, zalo: c.zalo, heSo: c.heSo, phai: c.phai, cap: c.cap })),
     doiStt: doiStt.map(c => ({ sttCu: c.sttCu, sttMoi: c.sttMoi, ingame: c.ingame })),
+    thay: thay.map(c => ({ stt: c.stt, ten: c.cuTen, ingame: c.moi.Ingame_Canonical })), quayLai: quayLai.map(c => ({ stt: c.stt, ten: c.tenCu, ingame: c.ingame })),
     moi: moi.map(m => ({ stt: m.STT, ingame: m.Ingame_Canonical, zalo: m.Zalo_Name, heSo: m.He_So, phai: m.Phai, cap: m.Cap }))
   };
-  if (q.xacNhan === false) return { ok: !loi.length && (capNhat.length + moi.length + doiStt.length > 0), xemTruoc: true, loi, list: xem };
+  if (q.xacNhan === false) return { ok: !loi.length && (capNhat.length + moi.length + doiStt.length + thay.length + quayLai.length > 0), xemTruoc: true, loi, list: xem };
 
-  for (const c of capNhat) await dbio.suaThanhVien(q.guild, c.stt, Object.assign({ Ingame_Canonical: c.ingame, Zalo_Name: c.zalo, He_So: c.heSo, Phai: c.phai, Cap: c.cap }, logic.khoaDau(c.ingame) !== logic.khoaDau(c.ingameCu) ? Object.assign({ MK: null }, dauTen({ Ingame_Canonical: c.ingameCu })) : {}));
+  for (const c of capNhat) await dbio.suaThanhVien(q.guild, c.stt, Object.assign({ Ingame_Canonical: c.ingame, Zalo_Name: c.zalo, He_So: c.heSo, Phai: c.phai, Cap: c.cap }, logic.khoaDau(c.ingame) !== logic.khoaDau(c.ingameCu) ? Object.assign(c.cungZalo ? { Aliases: [bySTT[c.stt].Aliases, c.ingameCu].filter(Boolean).join('|') } : { MK: null }, dauTen({ Ingame_Canonical: c.ingameCu })) : {}));
   for (const c of doiStt) {
     const ban = await snapshotThanhVien(q.guild, c.sttCu);
     await dbio.doiSTT(q.guild, c.sttCu, c.sttMoi, false, [[c.sttMoi, Object.assign({}, ban, { Ingame_Canonical: c.ingame, Zalo_Name: c.zalo, He_So: c.heSo, Phai: c.phai, Cap: c.cap })], [c.sttCu, null]]);
   }
+  for (const c of quayLai) { // nguoi cu vao lai: giu cong, luong, mat khau cu
+    const ban = Object.assign(await snapshotThanhVien(q.guild, c.cu), { Ingame_Canonical: c.ingame, Zalo_Name: c.zalo, He_So: c.heSo, Phai: c.phai, Cap: c.cap, Status: 'ACTIVE', Roi_Luc: '', STT_Cu: '', Vao_Luc: new Date().toISOString(), Discord_Raw: [c.stt, c.ingame].concat(c.zalo || []).join(' - ') });
+    if (logic.khoaDau(c.tenCu) !== logic.khoaDau(c.ingame)) ban.Aliases = [ban.Aliases, c.tenCu].filter(Boolean).join('|');
+    if (c.cu === c.stt) await dbio.ghiThanhVien(q.guild, c.stt, ban); else await dbio.doiSTT(q.guild, c.cu, c.stt, false, [[c.stt, ban], [c.cu, null]]);
+  }
+  for (const c of thay) { const m = c.moi; delete m.STT; const R = await dbio.layRoster(q.guild); await dbio.thayNguoi(q.guild, c.stt, R, R.find(r => Number(r.STT) === c.stt), m); }
   for (const m of moi) { const stt = m.STT; delete m.STT; await dbio.ghiThanhVien(q.guild, stt, m); }
   const ma = await sinhMa(q.guild);
-  return { ok: true, capNhat: capNhat.length, doiStt: doiStt.length, them: moi.length, loi, list: xem, codes: ma };
+  return { ok: true, thay: thay.length, quayLai: quayLai.length, capNhat: capNhat.length, doiStt: doiStt.length, them: moi.length, loi, list: xem, codes: ma };
 }
 
 /** Xoa toan bo danh sach thanh vien cua 1 bang */

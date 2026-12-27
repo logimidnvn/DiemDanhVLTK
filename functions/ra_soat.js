@@ -42,7 +42,7 @@ async function raSoat(q) {
   const congStt = {}; ok.forEach(r => { congStt[r.STT] = (congStt[r.STT] || 0) + 1; });
   const chung = { ok: true, daChot, gioGui: phieu, giuPhieu: !!(chot && chot.Phieu_Cho), soPhieu: roster.filter(r => r.Status !== 'LEFT' && r.Zalo_Chat_ID).length, coCong: ok.length > 0 };
 
-  if (cho) them('duyet', 'chan', cho + ' tên chờ duyệt', 'Người này chưa được tính công.', 'Duyệt hết rồi mới chốt được.', 'duyet', 'Duyệt tên');
+  if (cho) them('duyet', 'chan', cho + ' tên cần chọn', 'Người này chưa được tính công.', 'Chọn hết rồi mới chốt được.', 'duyet', 'Kiểm tra tên');
   if (trong.length) them('trong', 'do', trong.length + ' buổi chưa có công', ke(trong, 4) + '.', 'Chấm bù. Buổi nào không diễn ra thì bỏ qua hoặc tắt trong Lịch hoạt động.', 'cham', 'Chấm công', 'Không diễn ra');
   const conBuoi = lich.filter(e => logic.bat(e.Active) && hienTuan(e, w.start)).map(e => ({ e, d: logic.congNgay(w.start, Number(e.Thu) - 2) })).filter(x => logic.giay(x.d, x.e.Gio) > Date.now()).sort((a, b) => (a.d + a.e.Gio < b.d + b.e.Gio ? -1 : 1));
   if (conBuoi.length) them('con_buoi', 'do', 'Còn ' + conBuoi.length + ' buổi chưa diễn ra', ke(conBuoi.map(x => x.e.Ten_Hoat_Dong + ' ' + x.e.Gio + ' ' + logic.ngayNgan(x.d)), 3) + '. Chốt bây giờ thì không chấm thêm được.', 'Chờ hết buổi cuối rồi chốt.', '', '', 'Không diễn ra');

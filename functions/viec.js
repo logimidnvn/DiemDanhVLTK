@@ -34,7 +34,7 @@ async function viecCuaBang(b, cap) {
     const w = W[i], cho = await doc('cham', 'cho duyet ' + w.sheet, col('cham_cong').where('Week_Sheet', '==', w.sheet).where('Status', '==', 'NEED_REVIEW'));
     if (cho.length) {
       const buoi = {}; cho.forEach(r => { buoi[r.Date + '|' + r.Event_ID] = (ten[r.Event_ID] || 'Hoạt động') + ', ' + ngay(r.Date); }); const k = Object.keys(buoi).sort();
-      them(true, 'DUYET_TEN', cho.length + ' tên chờ duyệt', ke(k.map(x => buoi[x]), 2), 'Duyệt', 'Duyet', { week: w.sheet, soLuong: cho.length, ngay: k[0].split('|')[0], ev: k[0].split('|')[1] });
+      them(true, 'DUYET_TEN', cho.length + ' tên cần chọn', ke(k.map(x => buoi[x]), 2), 'Chọn', 'Duyet', { week: w.sheet, soLuong: cho.length, ngay: k[0].split('|')[0], ev: k[0].split('|')[1] });
     }
     if (i === 1 && !coCham) continue; // tuan truoc bang chua dung app
     const qua = lich.filter(e => logic.bat(e.Active) && hienTuan(e, w.start)).map(e => ({ e, d: logic.congNgay(w.start, Number(e.Thu) - 2) })).filter(x => logic.giay(x.d, x.e.Gio) + CHO_ANH <= Date.now());

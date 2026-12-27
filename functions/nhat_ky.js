@@ -14,10 +14,11 @@ const CC = { TONG: 'tính gộp', THEO_LOAI: 'chi tiết' }, XEM = { TAT: 'tắt
 
 // loai: CONG cham cong | LUONG luong, thu chi | TV thanh vien | CAI cai dat. Lenh ghi khong co o day thi ghi chung bang ten lenh.
 const V = {
-  chamBangTay: ['CONG', (q, r) => 'Chấm công ' + (r.ten || '') + ' ' + ngan(q.date) + ': ' + r.granted + ' người' + (r.review ? ', ' + r.review + ' chờ duyệt' : '')],
+  chamBangTay: ['CONG', (q, r) => 'Chấm công ' + (r.ten || '') + ' ' + ngan(q.date) + ': ' + r.granted + ' người' + (r.review ? ', ' + r.review + ' cần chọn' : '')],
   congTen: ['CONG', (q, r) => 'Thêm công ' + (r.ten || '') + ' ' + ngan(q.date) + ' cho ' + r.granted + ' người'],
   suaCong: ['CONG', (q, r) => 'Sửa công ' + ds(Array.from(new Set((q.doi || []).map(d => d.stt == null ? q.stt : d.stt)))) + ': thêm ' + r.them + ', gỡ ' + r.go],
   xoaCongHD: ['CONG', (q, r) => 'Xoá công ' + r.ten + ' ' + ngan(q.date) + ', ' + r.count + ' người'],
+  chonTen: ['CONG', () => 'Trả lời 1 dòng ở Kiểm tra tên'],
   duyet: ['CONG', (q, r) => (r.status === 'OK' ? 'Duyệt công chờ cho STT ' + r.stt : 'Bỏ 1 dòng công chờ duyệt')],
   duyetThem: ['TV', (q, r) => 'Thêm STT ' + r.stt + ' ' + r.ingame + ' từ dòng công chờ duyệt'],
   chotLuong: ['LUONG', (q, r) => (r.already ? '' : 'Chốt lương ' + tuan(q.week))],
@@ -33,7 +34,7 @@ const V = {
   luuGiai: ['CAI', q => (q.ma ? 'Sửa' : 'Thêm') + ' hoạt động đánh giải ' + q.ten + ', bang nhận ' + so(q.tl) + '%'], xoaGiai: ['CAI', () => 'Xoá 1 hoạt động đánh giải'],
   boQuaRaSoat: ['LUONG', () => 'Bỏ qua 1 mục rà soát lương'], guiPhieuCho: ['LUONG', q => 'Gửi phiếu lương đang giữ, ' + tuan(q.week)],
   themTV: ['TV', (q, r) => ((r.list || []).length === 1 ? 'Thêm STT ' + r.list[0].stt + ' ' + r.list[0].ingame : 'Thêm ' + (r.list || []).length + ' thành viên')],
-  napDanhSach: ['TV', (q, r) => 'Nhập danh sách từ file: thêm ' + r.them + ', cập nhật ' + r.capNhat + ', đổi STT ' + r.doiStt],
+  napDanhSach: ['TV', (q, r) => 'Nhập danh sách từ file: thêm ' + r.them + ', cập nhật ' + r.capNhat + ', đổi STT ' + r.doiStt + (r.thay ? ', thay người ' + r.thay : '') + (r.quayLai ? ', người cũ quay lại ' + r.quayLai : '')],
   xoaDanhSach: ['TV', (q, r) => 'Xoá toàn bộ danh sách, ' + r.soLuong + ' người'],
   suaTV: ['TV', q => 'Sửa STT ' + q.stt], capMa: ['TV', q => (q.stt ? (q.restore ? 'Dùng lại mã cũ' : 'Cấp mã định danh mới') + ' cho STT ' + q.stt : 'Cấp mã cho người còn thiếu')], goNoi: ['TV', q => 'Gỡ nối Zalo của STT ' + q.stt],
   capMK: ['TV', q => 'Cấp mật khẩu tạm cho STT ' + q.stt],

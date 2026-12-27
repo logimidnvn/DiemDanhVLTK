@@ -4,6 +4,7 @@ const logic = require('./logic_thuan');
 const dbio = require('./db');
 const payroll = require('./payroll');
 const members = require('./members');
+const nd = require('./nhan_dien');
 const { ghiTuan } = require('./khoa_tuan');
 
 const loiKhoa = week => 'Tuần ' + week + ' đã chốt lương, không thể sửa công';
@@ -35,18 +36,18 @@ async function chamBangTay(q, by) {
   if (lines.length > 300) throw new Error('Mỗi lần dán tối đa 300 dòng');
 
   const roster = await dbio.layRoster(q.guild);
-  const idx = logic.chuanBiRoster(roster), thay = {}, rows = [];
+  const idx = nd.chuanBi(roster), thay = {}, rows = [];
   const week = logic.tuanCua(q.date, 'END');
   lines.forEach(l => {
-    const r = logic.doiSoatCapDoi(l, idx); if (!r) return;
-    const k = r.status === 'OK' ? 'S' + r.stt : 'R' + logic.khoa(l); if (thay[k]) return; thay[k] = 1;
-    rows.push({ Created_At: new Date().toISOString(), Guild_ID: q.guild, Week_Sheet: week.sheet, Event_ID: q.eventId, Date: q.date, Source: 'MANUAL',
-      Raw_Text: l.slice(0, 200), STT: r.stt, Match_Method: r.method, Confidence: r.conf, Status: r.status, Reason: r.reason, Suggest_STT: r.suggest });
+    const r = nd.nhanDien(l, idx); if (!r) return;
+    const k = r.status === 'OK' ? 'S' + r.stt : 'R' + logic.khoa(l); const cu = thay[k]; if (cu) { if (r.hoi && !cu.Hoi) Object.assign(cu, { Hoi: r.hoi, Raw_Text: l.slice(0, 200) }); return; } // 2 nguoi chung acc cung vao 1 buoi: 1 cong, van hoi lai nguoi thu 2
+    rows.push(thay[k] = { Created_At: new Date().toISOString(), Guild_ID: q.guild, Week_Sheet: week.sheet, Event_ID: q.eventId, Date: q.date, Source: 'MANUAL',
+      Raw_Text: l.slice(0, 200), STT: r.stt, Match_Method: r.method, Confidence: r.conf, Status: r.status, Reason: r.status === 'OK' ? '' : r.reason, Suggest_STT: (r.status !== 'OK' && r.ung[0]) || '', Hoi: r.hoi });
   });
   await dbio.thayChamCong(q.guild, q.eventId, q.date, rows, by, week.sheet);
   const ok = rows.filter(r => r.Status === 'OK');
   return {
-    ok: true, ten: ev.Ten_Hoat_Dong, week: week.sheet, granted: ok.length, review: rows.length - ok.length, total: lines.length,
+    ok: true, ten: ev.Ten_Hoat_Dong, week: week.sheet, granted: ok.length, review: rows.length - ok.length, thayDoi: ok.filter(r => r.Hoi).length, total: lines.length,
     review_list: rows.filter(r => r.Status !== 'OK').map(r => ({ raw: r.Raw_Text, reason: r.Reason, suggest: r.Suggest_STT }))
   };
 }
@@ -198,4 +199,4 @@ async function congTen(q, by) {
   });
 }
 
-module.exports = { chamBangTay, xoaCongHD, suaCong, duyet, duyetThem, congTen };
+module.exports = { ganCong, chamBangTay, xoaCongHD, suaCong, duyet, duyetThem, congTen };

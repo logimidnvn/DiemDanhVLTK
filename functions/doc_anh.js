@@ -3,6 +3,7 @@
 // khong bao gio tra ve web va khong ghi ra log. Chua co khoa thi app an nut Chon anh, cham cong van dan tay nhu cu.
 'use strict';
 const logic = require('./logic_thuan');
+const nd = require('./nhan_dien');
 const dbio = require('./db');
 
 const GOC = 'https://generativelanguage.googleapis.com/v1beta/';
@@ -75,11 +76,11 @@ const sach = t => String(t == null ? '' : t).replace(/[\u0000-\u001f\u007f]+/g, 
 
 /** Gop dong cu (dang co trong o) voi dong moi, moi nguoi 1 dong; dem so dong nhan ra va liet ke dong chua khop */
 function gop(cu, moi, roster) {
-  const idx = logic.chuanBiRoster(roster), thay = new Set(), ds = [], la = []; let khop = 0;
+  const idx = nd.chuanBi(roster), thay = new Set(), ds = [], la = []; let khop = 0;
   cu.concat(moi).map(sach).filter(Boolean).forEach(l => {
-    const r = logic.doiSoatCapDoi(l, idx), ok = r && r.status === 'OK', k = ok ? 'S' + r.stt : 'R' + (logic.khoa(l) || l);
+    const r = nd.nhanDien(l, idx), ok = r && r.status === 'OK', k = ok ? 'S' + r.stt : 'R' + (logic.khoa(l) || l);
     if (thay.has(k)) return; thay.add(k); ds.push(l);
-    if (ok) khop++; else la.push({ dong: l, ly: (r && r.reason) || 'Không ai có tên gần giống, chấm sẽ bỏ qua dòng này' });
+    if (ok) khop++; else la.push({ dong: l, ly: (r && r.reason) || 'Chỉ có số, chấm sẽ bỏ qua dòng này' });
   });
   return { ds: ds.slice(0, 300), khop, la };
 }
