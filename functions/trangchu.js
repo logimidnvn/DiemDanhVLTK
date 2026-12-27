@@ -8,6 +8,7 @@ const { xemLuongTuan } = require('./luong');
 const { hienTuan } = require('./lich_tuan');
 const { tienPhat } = require('./dau_gia');
 const { layKimTuan } = require('./luong');
+const { dsKiem } = require('./kiem_ten');
 
 /** Xem du lieu 1 tuan (ca cot/rows cham cong lan so lieu luong) de ve man hinh Cham cong + Luong. q: { guild, date } */
 async function xem(guildId, date) {
@@ -74,7 +75,7 @@ async function xem(guildId, date) {
     tinhLuong: !!payrollInfo.on, coSheet: true,
     kim: payrollInfo.kim || [], quy: payrollInfo.quy || [], congLoai: payrollInfo.congLoai || [], trong,
     gia: payrollInfo.gia || [], tong: payrollInfo.tong || {}, sumCong: payrollInfo.sumCong || 0,
-    rows: rowsOut, review, images: []
+    rows: rowsOut, review, kiem: daChot ? { can: [], doi: [] } : dsKiem(chamRows, roster), images: []
   };
 }
 
