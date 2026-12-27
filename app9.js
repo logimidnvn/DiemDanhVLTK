@@ -39,7 +39,7 @@ async function raSoatMo(chot) {
 async function rsToiDo(v) {
   if (v === 'no') return cbNoMo(); if (dlg.open) await dgDong();
   if (['thuchi', 'daugia', 'thuong', 'luong'].includes(v)) { S.luongTab = v; if (S.t === 'luong') { scrollTo(0, 0); return ve(); } return den('luong'); }
-  if (v === 'duyet') return den('cham'); if (v === 'cham') S.tg = 'tuan'; den(v);
+  if (v === 'duyet') return den('kiemten'); if (v === 'cham') S.tg = 'tuan'; den(v);
 }
 async function rsBoDo(v) { const x = RS && RS.r.ds.find(y => y.id === v); if (!x) return; const y = dlg.scrollTop; await goi('boQuaRaSoat', { week: S.x.week.sheet, id: v, ky: x.ky }); await raSoatMo(RS.chot); dlg.scrollTop = y; cbTai(); }
 async function rsChotDo(v, d, b) { b.disabled = true; const t = RS && RS.r.tong; await dgDong(); await chot(t ? { xacNhanTrong: true, canPhat: t.canPhat } : { xacNhanTrong: true }); }

@@ -146,14 +146,13 @@ async function veCham() {
   if (!ds.some(k => k.e.Event_ID === S.ev)) { const q = kha.filter(k => k.st !== 'sau'); S.ev = (kha.find(k => k.st === 'cho') || q[q.length - 1] || kha[0] || ds[0] || { e: {} }).e.Event_ID; } // chọn sẵn việc đang thiếu, bỏ qua hoạt động đang tắt
   const E = id => x.events.find(e => e.Event_ID === id) || { Gio: '', Ten_Hoat_Dong: id }, anh = x.images.filter(i => i.Date === S.ngay && i.Status !== 'PROCESSING');
   let gan = ''; if (!ds.length) for (let i = 1; i < 8 && !gan; i++) { const d = cong(S.ngay, -i); if (x.events.some(e => batJs(e.Active) && +e.Thu === thu(d))) gan = d; }
-  const T = x.review.length > 0 && co('CHAM_CONG') ? (S.tv = await goi('dsThanhVien', { week: x.week.sheet })) : null;
   return [phuNgay(ds), h`${boLoc()}
-  ${duyetBlock(x, T)}
+  ${duyetBlock(x)}
   ${x.daChot && h`<div class="box">Tuần này đã chốt, không chấm thêm được.</div>`}
   ${ds.length ? h`<div class="dsev" id="dsev">${ds.map(oHd)}</div>` : oNghi(x, gan)}
   ${(() => { const d = kha.find(k => k.e.Event_ID === S.ev && k.st === 'xong'); return d && co('CHAM_CONG') && h`<button class="btn sm nhat wide" data-a="kqKiemTra">${ic('duyet', 20, 2.2)}Kiểm tra ${d.n} người đã chấm</button>`; })()}
-  ${(() => { const kq = ketQuaCham(); return kq && h`<div class="box" style="display:flex;flex-direction:column;gap:8px"><p><b class="ok">Đã chấm công cho ${kq.granted} người</b>${kq.review ? h`, ${kq.review} dòng chưa khớp ai` : ''}.</p>
-  ${kq.review > 0 && h`<p class="sub">Những dòng này chưa cộng công, có thể gõ sai tên hoặc người đó chưa có trong Bang. Danh sách cần duyệt đã hiện ở trên, chọn đúng người ngay tại đó.</p>`}</div>`; })()}
+  ${(() => { const kq = ketQuaCham(); return kq && h`<div class="box" style="display:flex;flex-direction:column;gap:8px"><p><b class="ok">Đã chấm công cho ${kq.granted} người</b>${kq.review ? h`, ${kq.review} dòng cần bạn chọn` : ''}.</p>
+</div>`; })()}
   <div id="cat"></div><div id="kqa" class="dcg10"></div>
   ${anh.length > 0 && h`<details class="xo"><summary>${anh.length} ảnh đã gửi trong ngày</summary>${anh.map(i => h`<div class="row"><span><strong>${tenHd(E(i.Event_ID))}</strong><span class="sub ${i.Status === 'ERROR' ? 'bad' : ''}">${i.Status === 'ERROR' ? 'Đọc lỗi, gửi lại ảnh này' : String(i.Note).replace('OK', 'Nhận')} · ${i.By}</span></span>${i.Status === 'DONE' && !x.daChot && h`<button class="btn sm" data-a="chuyen" data-v="${i.Dedupe_Key}" data-e="${i.Event_ID}">Chuyển</button>`}</div>`)}</details>`}
   <button class="btn sm chu" data-a="chonNgay" style="align-self:center">Chọn ngày khác</button>`, false, () => { if (S.files.length) veCat(); }, mo && nutAnh()];
@@ -228,47 +227,6 @@ async function chamAnh() {
   if (nut) { nut.disabled = false; nut.closest('.card').remove(); }
   chuong();
   const x = await taiX(), m = $('#dsev'), hd = $('.hd'); if (S.t !== 'cham' || !m || S.ngay !== ngay) return; const ds2 = hoatDong(x, ngay), sau = !cho && ds2.find(k => k.st === 'cho'); if (sau && xong) S.ev = sau.e.Event_ID; m.innerHTML = out(ds2.map(oHd)); $('#phu').textContent = phuNgay(ds2); if (hd) { hd.innerHTML = out(cho ? h`<button type="button" class="btn main big" data-a="scrollDuyet">Duyệt ${cho} tên</button>` : nutAnh()); hd.hidden = false; }
-  const wrap = $('#duyetwrap'); if (x.review.length > 0 && co('CHAM_CONG')) { const T = S.tv && S.tv.week === x.week.sheet ? S.tv : (S.tv = await goi('dsThanhVien', { week: x.week.sheet })); const wrapHtml = out(duyetBlock(x, T)); if (wrap) wrap.outerHTML = wrapHtml; else m.insertAdjacentHTML('beforebegin', wrapHtml); } else if (wrap) wrap.remove();
-}
-async function veKiemTen() {
-  const K = S.kt; if (!K || K.g !== S.g) { setTimeout(() => den('cham')); return ['', XUONG]; }
-  const N = K.k.nguoi, t = s => N[s] || { ten: '?', zalo: '' }, dem = {}; K.k.list.forEach(l => { if (l.tt === 'OK') (dem[l.ung[0].stt] = dem[l.ung[0].stt] || []).push(l.raw); });
-  const canh = K.k.list.map((l, i) => ({ l, i })).filter(x => x.l.tt !== 'OK'), dung = Object.keys(dem).map(Number).sort((a, b) => a - b), moi = dung.filter(s => !t(s).daCo), daCo = dung.filter(s => t(s).daCo), doi = dung.filter(s => dem[s].length > 1), so1 = [...K.chon].filter(s => !t(s).daCo).length;
-  const cach = s => (K.k.list.find(l => l.tt === 'OK' && l.ung[0].stt === s) || { ung: [{}] }).ung[0].cach, nguoi = (s, on) => h`<div class="row"><span><strong>${s}. ${t(s).ten}</strong><span class="sub">${t(s).zalo || 'chưa có Zalo'}</span></span><span class="the">${on || cach(s)}</span></div>`;
-  return [K.ten + '. Chưa cộng công cho ai.', h`${canh.map(({ l, i }) => h`<section class="canh"><div><strong>${l.tt === 'TRUNG' ? h`"${l.raw}" trùng ${l.ung.length} người` : l.tt === 'GAN' ? h`"${l.raw}" chưa khớp hẳn` : h`"${l.raw}" không tìm thấy`}</strong><span class="sub">${l.tt === 'TRUNG' ? 'Chọn người được cộng công. Chọn nhiều người cũng được.' : l.tt === 'GAN' ? 'Có phải người dưới đây không? Không phải thì bỏ trống.' : l.ly || 'Tìm trong danh sách, hoặc bỏ qua dòng này.'}</span></div>
-  ${l.ung.map(u => h`<label class="ung" aria-pressed="${K.chon.has(u.stt) ? 'true' : 'false'}"><b>${u.stt}</b><span><strong>${t(u.stt).ten}</strong><span class="sub">${[t(u.stt).zalo && 'Zalo ' + t(u.stt).zalo, t(u.stt).daCo && 'đã có công'].filter(Boolean).join(', ') || 'chưa có Zalo'}</span></span><input type="checkbox" data-c="kt" value="${u.stt}" ${K.chon.has(u.stt) ? 'checked' : ''} ${t(u.stt).daCo ? 'disabled' : ''} aria-label="Cộng công cho ${t(u.stt).ten}"></label>`)}${l.tt !== 'TRUNG' && h`<button class="btn sm nhat" data-a="ktTim" data-v="${i}">Tìm người</button>`}</section>`)}
-  ${doi.map(s => h`<section class="canh"><div><strong>${dem[s].map(x => '"' + x + '"').join(' và ')} là một người</strong><span class="sub">Cùng là ${s}. ${t(s).ten} nên chỉ cộng 1 công.</span></div></section>`)}
-  ${moi.length > 0 && h`<div class="ds"><h2 class="pt12">Nhận đúng ${moi.length} người</h2>${moi.map(s => nguoi(s))}</div>`}
-  ${daCo.length > 0 && h`<div class="ds"><h2 class="pt12">Đã có công, không cộng thêm</h2>${daCo.map(s => nguoi(s, 'đã có'))}</div>`}`, false, null, so1 ? h`<button class="btn main big" data-a="ktCong">${ic('xong', 22, 2.6)}Cộng công cho ${so1} người</button>` : h`<button class="btn big" data-a="danTen">Sửa danh sách</button>`];
-}
-function duyetItem(x, T, r) {
-  const e = x.events.find(v => v.Event_ID === r.Event_ID) || { Gio: '', Ten_Hoat_Dong: '' }, L = T.list.filter(t => !t.roiBang), tim = s => L.find(t => t.stt === +s);
-  const sm = (String(r.Raw_Text).match(/^\D{0,3}0*(\d{1,4})(?!\d)/) || [])[1];
-  const ung = [tim(r.Suggest_STT), tim(sm)].filter((t, i, a) => t && a.indexOf(t) === i);
-  if (!(r.Log_ID in S.duyetChon)) S.duyetChon[r.Log_ID] = ung[0] ? ung[0].stt : 0;
-  const chon = S.duyetChon[r.Log_ID]; let c = tim(chon); if (c && !ung.includes(c)) ung.unshift(c);
-  const hoc = S.duyetHoc[r.Log_ID] !== false;
-  return h`<div class="box" style="border:1px solid var(--l);display:flex;flex-direction:column;gap:10px">
-  <div><p class="sub">${tenHd(e)}, ${thuDai(r.Date)} ${ngan(r.Date)}</p><p style="font-size:18px;line-height:1.3;font-weight:800;margin-top:2px;overflow-wrap:anywhere">${r.Raw_Text}</p><p class="bad" style="font-size:14px;margin-top:6px">${r.Reason}</p></div>
-  <div class="dsev">${ung.map(t => h`<button type="button" class="ung" aria-pressed="${t.stt === chon ? 'true' : 'false'}" data-a="duyetUng" data-v="${r.Log_ID}" data-s="${t.stt}"><b>${t.stt}</b><span><strong>${t.ingame}</strong><span class="sub">${[t.zalo, t.stt === +sm ? 'số khớp' : t.stt === +r.Suggest_STT ? 'tên gần giống' : ''].filter(Boolean).join(' · ')}</span></span>${ic('xong', 24, 2.6)}</button>`)}</div>
-  <label class="ck" style="font-size:14px;min-height:36px">Nhớ cách viết này cho lần sau<input class="tg" type="checkbox" role="switch" data-hoc-duyet="${r.Log_ID}" ${hoc ? 'checked' : ''}></label>
-  <div class="g2"><button class="btn sm" data-a="duyetKhac" data-v="${r.Log_ID}">Tìm người khác</button><button class="btn sm" data-a="boTen" data-v="${r.Log_ID}">Bỏ tên này</button></div>
-  ${c ? h`<button class="btn main" data-a="dung" data-v="${r.Log_ID}" data-s="${c.stt}">${ic('xong', 20, 2.4)}Đúng, là ${c.ingame}</button>` : h`<button class="btn nhat wide" data-a="themDuyet" data-v="${r.Log_ID}">${ic('tv', 18, 2)}Thêm người mới vào bang</button>`}
-  </div>`;
-}
-function duyetBlock(x, T) {
-  if (!x.review.length || !T || !co('CHAM_CONG')) return '';
-  return h`<div class="box" style="border:2px solid var(--r);display:flex;flex-direction:column;gap:12px" id="duyetwrap">
-  <strong class="bad" style="font-size:17px;display:flex;align-items:center;gap:8px">${ic('duyet', 20, 2.2)}${x.review.length} tên chưa chắc, cần duyệt</strong>
-  <p class="sub" style="margin-top:-8px">Gõ sai tên hoặc Bang chưa có người này. Chọn đúng người, hoặc bỏ qua.</p>
-  ${x.review.map(r => duyetItem(x, T, r))}</div>`;
-}
-function doanTen(raw) {
-  let s = String(raw || '').replace(/\s+/g, ' ').trim();
-  const m = s.match(/^\W{0,3}(\d{1,4})\s*[-.:_)]\s*(.*)$/) || s.match(/^\W{0,3}(\d{1,4})\s+(\D.*)$/);
-  const stt = m ? m[1] : '', rest = m ? m[2] : s;
-  const p = rest.split(/[-_]/).map(x => x.trim()).filter(Boolean);
-  return { stt, ingame: p[0] || '', zalo: p.slice(1).join(' - ') };
 }
 async function chonNguoi(tieu) { const L = (S.tv || await goi('dsThanhVien', {})).list.filter(t => !t.roiBang); const r = await hoi(tieu, h`<label class="f">Gõ STT hoặc tên<input name="q" list="dsn" required autocomplete="off"></label><datalist id="dsn">${L.map(t => h`<option value="${t.stt} - ${t.ingame} - ${t.zalo}"></option>`)}</datalist>`, 'Chọn'); if (!r) return 0;
   const m = r.q.match(/^\s*(\d+)/), k = khoa(r.q), c = m ? L.filter(t => t.stt === +m[1]) : L.filter(t => khoa(t.ingame).includes(k) || khoa(t.zalo).includes(k)); if (c.length !== 1) { bao(c.length ? 'Có ' + c.length + ' người khớp, gõ thêm hoặc dùng STT' : 'Không tìm thấy người này'); return 0; } return c[0].stt; }
@@ -284,7 +242,7 @@ async function veTV() {
   <label class="timo"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.500 15.500l5 5"/></svg><input id="tim" type="search" placeholder="Tìm STT, ingame, Zalo" aria-label="Tìm thành viên" autocomplete="off" value="${S.tim}"><button type="button" class="xoa" data-a="xoaTimTV" aria-label="Xoá tìm kiếm">✕</button></label>
   <div class="chips" role="group" aria-label="Lọc thành viên">${chipTV('all', 'Tất cả')}${chipTV('moi', 'Mới')}${chipTV('roi', 'Đã rời')}${chipTV('co', 'Đã nối Zalo')}${chipTV('khong', 'Chưa nối Zalo')}</div>
   </div>
-  ${loc.length || (cho && cho.length) ? h`<div class="ds" id="ds">${cho && cho.map(tvCho)}${loc.map(t => h`<div class="row" data-k="${t.stt + ' ' + khoa(t.ingame) + ' ' + khoa(t.zalo)}"><div><strong>${t.stt}. ${t.ingame || '(trống)'}${tvMoi(t) && tvTag('Mới')}</strong><span class="sub">${[t.zalo, t.phai, t.cap && 'cấp ' + t.cap, t.vaiTro, t.heSo && 'hệ số ' + so(t.heSo)].filter(Boolean).join(' · ')}</span>${S.loc === 'moi' ? h`<span class="sub">Vào bang ${ngan(new Date(Date.parse(t.vaoLuc) + 252e5).toISOString().slice(0, 10))}, còn thẻ Mới ${tvCon(t)} ngày</span>` : ql && h`<span class="sub">${t.ma}</span>`}</div>
+  ${loc.length || (cho && cho.length) ? h`<div class="ds" id="ds">${cho && cho.map(tvCho)}${loc.map(t => h`<div class="row" data-k="${t.stt + ' ' + khoa(t.ingame) + ' ' + khoa(t.zalo)}"><div><strong>${t.stt}. ${t.ingame || '(trống)'}${tvMoi(t) && tvTag('Mới')}${tagChung(t.zalo)}</strong><span class="sub">${[zaloRa(t.zalo), t.phai, t.cap && 'cấp ' + t.cap, t.vaiTro, t.heSo && 'hệ số ' + so(t.heSo)].filter(Boolean).join(' · ')}</span>${S.loc === 'moi' ? h`<span class="sub">Vào bang ${ngan(new Date(Date.parse(t.vaoLuc) + 252e5).toISOString().slice(0, 10))}, còn thẻ Mới ${tvCon(t)} ngày</span>` : ql && h`<span class="sub">${t.ma}</span>`}</div>
   ${ql && h`<button class="btn sm nhat" data-a="suaTV" data-v="${t.stt}" aria-label="Sửa ${t.ingame}">Sửa</button>`}</div>`)}</div>` : h`<p class="none">Không có ai trong mục này.</p>`}`, false, locTen];
 }
 async function vePhatLuong() { return noidungPhatLuong(); }
