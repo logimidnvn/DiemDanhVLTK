@@ -83,4 +83,44 @@ async function xemDaChot(guildId, week) {
   return Object.assign({ ok: true }, t.payroll, { daPhatSTT: map, daPhat, lockedBy: t.Locked_By, lockedAt: t.Locked_At });
 }
 
-module.exports = { cotTrong, daKhoaTuan, chotLuong, tickPhat, xemDaChot };
+/* ----- Gop them kim cho tuan DA CHOT (chi tai khoan chu) -----
+ * Khong mo khoa tuan: cong, he so, chi, thuong trong so da chot giu nguyen, chi them 1 khoan THU roi chia lai theo cong.
+ * Ban chot cu luu nguyen o guilds/{g}/chot_cu/{week}_{luc}. Chi dung cho cach tinh gop, va khi chua ai duoc danh dau da nhan luong. */
+function gopVao(p, kim, khoan) {
+  if (!p || !p.on || p.theoLoai) throw new Error('Chỉ góp thêm được ở bang tính lương gộp');
+  if (!(p.sumCong > 0)) throw new Error('Tuần này chưa có công để chia');
+  const conLai = logic.tron(p.tong.conLai + kim, 2);
+  const rows = p.rows.map(r => { const luong = conLai > 0 ? logic.xuong2(r.tong * conLai / p.sumCong) : 0; return Object.assign({}, r, { luong, tongKim: logic.lamTronKim(luong + r.kimRieng) }); });
+  const cong = k => rows.reduce((a, r) => a + r[k], 0);
+  return Object.assign({}, p, { rows, quyChung: logic.tron((p.quyChung || 0) + kim, 2), kim: (p.kim || []).concat(khoan || []),
+    tong: Object.assign({}, p.tong, { thu: logic.tron(p.tong.thu + kim, 2), conLai, donGia: conLai > 0 ? conLai / p.sumCong : 0, luongDu: logic.tron(conLai - cong('luong'), 2), canPhat: logic.tron(cong('tongKim'), 2) }) });
+}
+function soGop(q, u) {
+  if (!u.chu) throw new Error('Chỉ tài khoản chủ góp thêm được vào tuần đã chốt');
+  const kim = logic.soNhap(q.soKim); if (!(kim > 0 && kim <= 1e6)) throw new Error('Số kim phải lớn hơn 0'); return kim;
+}
+function sanGop(t) {
+  if (!t || t.Status !== 'LOCKED' || !t.payroll) throw new Error('Tuần này chưa chốt lương, thêm ở + Thu khác');
+  if (Object.values(t.Da_Phat_STT || {}).some(Boolean)) throw new Error('Đã có người nhận lương tuần này, bỏ đánh dấu ở mục Phát rồi mới góp thêm được');
+}
+/** Xem truoc, khong ghi gi. q: { guild, week, soKim } */
+async function xemGopChot(q, u) {
+  const kim = soGop(q, u), t = await dbio.layTuanChot(q.guild, q.week); sanGop(t); const m = gopVao(t.payroll, kim), cu = {}; t.payroll.rows.forEach(r => { cu[r.stt] = r.tongKim; });
+  return { ok: true, kim, cu: t.payroll.tong, moi: m.tong, list: m.rows.map(r => ({ stt: r.stt, cu: cu[r.stt], moi: r.tongKim })) };
+}
+/** Ghi that. q: { guild, week, soKim, ghiChu, maLenh, cu: tong luong dang chot, moi: tong luong moi da xem truoc } */
+async function gopChot(q, u) {
+  const kim = soGop(q, u), lenh = String(q.maLenh || '').slice(0, 40), ten = String(q.ghiChu || '').trim().slice(0, 100); if (!lenh || !ten) throw new Error('Thiếu tên khoản góp');
+  const G = dbio.db().collection('guilds').doc(q.guild), ref = G.collection('tuan_chot').doc(String(q.week)), k = G.collection('kim').doc(), luc = new Date().toISOString(), by = u.ten || u.id;
+  return dbio.db().runTransaction(async t => {
+    const s = await t.get(ref), d = s.exists ? s.data() : null; sanGop(d); if ((d.Gop || []).some(g => g.lenh === lenh)) return { ok: true, daCo: true, canPhat: d.payroll.tong.canPhat };
+    const khoan = { Week_Sheet: String(q.week), Loai: 'THU', Quy: 'CHUNG', So_Kim: kim, Ghi_Chu: ten, Active: true, Bo_Sung: true, By: by, Created_At: luc };
+    const m = gopVao(d.payroll, kim, [Object.assign({ Kim_ID: k.id, _id: k.id }, khoan)]);
+    if (Number(q.cu) !== d.payroll.tong.canPhat || Number(q.moi) !== m.tong.canPhat) throw new Error('Số liệu vừa đổi, xem lại rồi góp');
+    t.set(G.collection('chot_cu').doc(q.week + '_' + luc.replace(/[:.]/g, '-')), { week: String(q.week), luc, by, payroll: d.payroll });
+    t.set(k, khoan); t.update(ref, { payroll: m, Gop: (d.Gop || []).concat({ lenh, kim, ten, by, luc }) });
+    return { ok: true, kim, cu: d.payroll.tong.canPhat, canPhat: m.tong.canPhat };
+  });
+}
+
+module.exports = { gopVao, xemGopChot, gopChot, cotTrong, daKhoaTuan, chotLuong, tickPhat, xemDaChot };
