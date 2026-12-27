@@ -1,10 +1,10 @@
 // Nhat ky thao tac: ai lam gi, luc nao, o bang nao. Moi ngay (gio VN) gom vao 1 doc nhat_ky/{YYYY-MM-DD}: ghi 1 thao tac = 1 luot ghi, xem 1 tuan = 7 luot doc.
-// Giu 90 ngay, qua thi don (donCu, goi tu ham hen gio). Khong bao gio ghi mat khau, khoa, noi dung tin nhan. Khong co lenh sua hay xoa tung dong.
+// Giu 14 ngay, qua thi don (donCu, goi tu ham hen gio). Khong bao gio ghi mat khau, khoa, noi dung tin nhan. Khong co lenh sua hay xoa tung dong.
 'use strict';
 const crypto = require('crypto');
 const dbio = require('./db');
 
-const GIU = 90, NGAY = 864e5, ngayVN = t => new Date((t == null ? Date.now() : t) + 7 * 36e5).toISOString().slice(0, 10), lui = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') - n * NGAY).toISOString().slice(0, 10);
+const GIU = 14, NGAY = 864e5, ngayVN = t => new Date((t == null ? Date.now() : t) + 7 * 36e5).toISOString().slice(0, 10), lui = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') - n * NGAY).toISOString().slice(0, 10);
 const col = () => dbio.db().collection('nhat_ky');
 const so = n => { const v = Number(typeof n === 'string' ? n.replace(',', '.') : n); return Number.isFinite(v) ? v.toLocaleString('vi-VN', { maximumFractionDigits: 2 }) : String(n); };
 const ngan = d => (/^\d{4}-\d\d-\d\d$/.test(d || '') ? d.slice(8) + '/' + d.slice(5, 7) : ''), tuan = w => (/^\d{6}/.test(w || '') ? 'tuần đến ' + w.slice(0, 2) + '/' + w.slice(2, 4) : 'tuần này');
