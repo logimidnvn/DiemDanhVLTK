@@ -3,6 +3,7 @@
 const logic = require('./logic_thuan');
 const dbio = require('./db');
 const nho = require('./nho_dem');
+const { tinhHoan } = require('./hoan_kim');
 
 // Danh sach loai cong mac dinh khi bang chua cau hinh Danh_Sach_Loai (khop voi LOP cung hardcode ben frontend).
 const MA_LOAI_MAC_DINH = ['PLD', 'QUA', 'BOSS', 'MB', 'VTT', 'CTC'];
@@ -13,7 +14,7 @@ const MA_LOAI_MAC_DINH = ['PLD', 'QUA', 'BOSS', 'MB', 'VTT', 'CTC'];
  * cau_hinh/config co them truong Danh_Sach_Loai: ['PLD','CTC','VTT',...] (thu tu hien thi, tuong duong cot loai cu).
  */
 async function xemLuongTuan(guildId, week) {
-  const [roster, cfg, heSo, rules, kim] = await Promise.all([
+  const [roster, cfg, heSo, rules, kimGhi] = await Promise.all([
     dbio.layRoster(guildId),
     dbio.cauHinh(guildId),
     layDanhSach(guildId, 'he_so_cong'),
@@ -33,6 +34,9 @@ async function xemLuongTuan(guildId, week) {
     const o = congTheoStt[r.STT] = congTheoStt[r.STT] || {};
     o[loai] = (o[loai] || 0) + 1;
   });
+
+  // Hoan kim cho nguoi di: sinh ra tu cong cua tuan, khong nam trong collection kim
+  const { khoan, hoan } = tinhHoan(cfg, week, loaiDung, congTheoStt, kimGhi), kim = khoan.length ? kimGhi.concat(khoan) : kimGhi;
 
   // Loai da xoa (Loai_An) van duoc tinh trong tuan nao co cong hoac thu/chi cua no: xoa loai khong duoc lam doi luong.
   const coDung = new Set(kim.filter(k => k.Week_Sheet === week && logic.bat(k.Active)).map(k => String(k.Quy)));
@@ -60,7 +64,7 @@ async function xemLuongTuan(guildId, week) {
   // mau: chi so mau trong bang mau cua FE - 6 ma mac dinh dung dung thu tu cua chung (khop CSS co san .c-PLD..c-CTC),
   // ma tu them (ngoai 6 ma nay) dung Mau_Loai_<MA> da luu khi tao (xem themNhomPL trong caidat.js).
   const dsLoai = loaiDanhSach.map(ma => Object.assign({ ma, ten: cfg['Ten_Loai_' + ma] || ma, mau: mauCuaMa(ma, cfg) }, loaiAn.indexOf(ma) >= 0 ? { an: true } : {}));
-  return Object.assign({}, ketQua, { loai: loaiDanhSach, dsLoai, kim: kimTuan, heSoStt });
+  return Object.assign({}, ketQua, { loai: loaiDanhSach, dsLoai, kim: kimTuan, heSoStt, hoan });
 }
 
 /** Mau (chi so) dung de to nhom phan loai ben FE. 6 ma mac dinh: chi so = vi tri trong MA_LOAI_MAC_DINH (0..5).
