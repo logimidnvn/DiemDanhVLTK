@@ -58,13 +58,28 @@ async function veLuongThuChi() {
   const tay = (k, ten, phu, am, coSua) => { const than = h`<span class="lv-ten"><strong>${ten}</strong><span class="tom">${phu}</span></span><b class="so-tc">${so2(k.So_Kim, am)}</b>`; return sua ? lvDong(than, ten, coSua && ['tcSua', k.Kim_ID], ['boKim', k.Kim_ID]) : h`<div class="vh"><div class="dg-tinh">${than}<i class="cho-mui"></i></div></div>`; };
   const nhom = (ten, t, am, L) => L.length > 0 && h`<section class="nh-tc"><div class="dau-tc"><h2>${ten}</h2><b class="${am ? 'bad' : 'ok'}">${so2(t, am)}</b></div><div class="vds">${L}</div></section>`, nguoi = s => (x.rows.find(r => r.stt === +s) || { ten: 'STT ' + s }).ten;
   const L = S.tcLoc || '', hien = v => !L || L === v, o = (t, v, c, l) => h`<button type="button" class="pg-cell" ${l ? new Raw(`data-a="tcNhay" data-v="${l}"`) : new Raw('disabled')}><span class="pg-label">${t}${l && ic('phai', 12, 2.8)}</span><b class="pg-val ${c} ${so(v).length > 7 ? 'dai' : ''}">${so(v)}</b></button>`;
-  const trai = hien('thu') ? [nhom('Thu từ Đấu giá', tong(dgia), false, tcGom(dgia).map(r => tu(r.ten, r.n + ' khoản' + (r.tl != null ? ', bang nhận ' + so(r.tl) + '%' : ''), r.t, 'daugia'))), nhom('Thu khác', tong(khac), false, khac.map(k => tay(k, k.Ghi_Chu || 'Thu', nh(k.Quy), false, true)))] : [];
+  const trai = hien('thu') ? [nhom('Thu từ Đấu giá', tong(dgia), false, tcGom(dgia).map(r => tu(r.ten, r.n + ' khoản' + (r.tl != null ? ', bang nhận ' + so(r.tl) + '%' : ''), r.t, 'daugia'))), nhom('Thu khác', tong(khac), false, khac.map(k => tay(k, k.Ghi_Chu || 'Thu', k.Bo_Sung ? 'Bổ sung sau khi chốt' : nh(k.Quy), false, true)))] : [];
   const phai = [hien('thuong') && nhom('Thưởng', tong(giai) + tong(rieng), false, tcGom(giai).map(r => tu('Đánh giải ' + r.ten, r.n + ' người', r.t, 'thuong')).concat(rieng.map(k => tay(k, nguoi(k.STT), h`${nh(k.Quy)}${k.Ghi_Chu ? ' ' + k.Ghi_Chu : ''}`, false, false)))), hien('chi') && nhom('Chi', tong(chi), true, chi.map(k => tay(k, k.Ghi_Chu || 'Chi', nh(k.Quy), true, true)))];
   const co1 = trai.some(Boolean), co2 = phai.some(Boolean), vuot = sua && ((hien('thu') && khac.length) || (hien('chi') && chi.length) || (hien('thuong') && rieng.length));
-  return [phu, h`${dau}${sua && h`<div class="nut-tc"><button class="btn main" type="button" data-a="tcThem" data-v="CHI">+ Khoản chi</button><button class="btn" type="button" data-a="tcThem" data-v="THU">+ Thu khác</button></div>`}
+  return [phu, h`${dau}${sua && h`<div class="nut-tc"><button class="btn main" type="button" data-a="tcThem" data-v="CHI">+ Khoản chi</button><button class="btn" type="button" data-a="tcThem" data-v="THU">+ Thu khác</button></div>`}${x.daChot && chu() && x.cachChia !== 'THEO_LOAI' && h`<button class="btn wide" type="button" data-a="gopMo">Góp thêm kim cho tuần đã chốt</button>`}
   <div class="moc" id="moc"></div><div class="ghim"><div class="so4">${o('Thu', T.thu, 'ok', 'thu')}${o('Thưởng', T.tongThuong, 'ok', 'thuong')}${o('Chi', T.chi, 'bad', 'chi')}${o('Còn lại', T.conLai, '')}</div>
   <div class="loc" role="group" aria-label="Lọc">${[['', 'Tất cả'], ['thu', 'Thu'], ['thuong', 'Thưởng'], ['chi', 'Chi']].map(([v, t]) => h`<button type="button" data-a="tcLoc" data-v="${v}" aria-pressed="${L === v ? 'true' : 'false'}">${t}</button>`)}</div></div>
   <div class="ds-loc">${co1 || co2 ? h`<div class="cot-tc">${co1 && h`<div>${trai}</div>`}${co2 && h`<div>${phai}</div>`}</div>${vuot ? lvNhac() : ''}` : h`<div class="ds"><p class="none">Chưa có khoản nào.</p></div>`}</div>`];
+}
+/* Góp thêm kim vào tuần đã chốt: xem trước từng người rồi mới ghi */
+let GOP = null;
+function gopMo() {
+  GOP = { lenh: Math.random().toString(36).slice(2, 12) + Date.now().toString(36) };
+  tam('Góp thêm kim', 'Chia theo công của tuần đã chốt', h`<label class="kimto"><input id="gkim" inputmode="decimal" autocomplete="off" placeholder="0" aria-label="Số kim">kim</label><label class="f">Tên khoản<input id="gten" maxlength="60" autocomplete="off" value="Bang góp thêm"></label><p class="bad" id="dloi" role="alert" hidden></p><div class="luu"><button class="btn" type="button" data-a="dong">Huỷ</button><button class="btn main" type="button" data-a="gopXem">Xem trước</button></div>`);
+}
+async function gopXem(v, d, nut) {
+  const kim = soNhap(dgV('#gkim')), ten = dgV('#gten'); if (!(kim > 0)) return dgLoi('Nhập số kim'); if (!ten) return dgLoi('Nhập tên khoản'); let r;
+  if (!await dgGuiNut(nut, async () => { r = await goi('xemGopChot', { week: S.x.week.sheet, soKim: kim }); return r; })) return;
+  Object.assign(GOP, { kim, ten, cu: r.cu.canPhat, moi: r.moi.canPhat }); const doi = (t, a, b) => h`<div class="dg-q"><span>${t}</span><span class="sub">${so(a)} thành <b>${so(b)}</b></span></div>`, tenN = s => (S.x.rows.find(z => z.stt === s) || {}).ten || '';
+  tam('Xem trước', ten + ', ' + so(kim) + ' kim', h`<div>${doi('Thu', r.cu.thu, r.moi.thu)}${doi('Còn lại', r.cu.conLai, r.moi.conLai)}${doi('Kim 1 công', Math.round(r.cu.donGia * 100) / 100, Math.round(r.moi.donGia * 100) / 100)}${doi('Lương phát', r.cu.canPhat, r.moi.canPhat)}</div><details class="xo"><summary><span>${r.list.length} người, xem từng người</span></summary>${r.list.map(z => doi(z.stt + '. ' + tenN(z.stt), z.cu, z.moi))}</details><p class="bad" id="dloi" role="alert" hidden></p><div class="luu"><button class="btn" type="button" data-a="dong">Huỷ</button><button class="btn main" type="button" data-a="gopGhi">Ghi vào lương</button></div>`);
+}
+async function gopGhi(v, d, nut) {
+  const G = GOP; if (await dgGuiNut(nut, () => goi('gopChot', { week: S.x.week.sheet, soKim: G.kim, ghiChu: G.ten, maLenh: G.lenh, cu: G.cu, moi: G.moi }))) { await dgXong('Đã góp ' + so(G.kim) + ' kim, lương phát ' + so(G.moi)); chuong(); }
 }
 let TCF = null;
 function tcForm(loai, k) {
