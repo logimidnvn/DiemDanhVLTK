@@ -192,6 +192,8 @@ async function suaTV(q) {
     // Doi STT: neu so moi dang co nguoi (doiCho=true) thi hoan doi 2 doc; neu khong, chi doi ten doc + cap nhat tham chieu noi khac
     const cu = Number(q.stt), A = await snapshotThanhVien(q.guild, cu), B = chuCho ? await snapshotThanhVien(q.guild, m) : null;
     await dbio.doiSTT(q.guild, cu, m, !!chuCho, [[m, A], [cu, B]]);
+    const bc = (await dbio.cauHinh(q.guild)).Bang_Chu, moi = bc && bc.user ? (Number(bc.stt) === cu ? m : chuCho && Number(bc.stt) === m ? cu : 0) : 0; // Bang chu di theo nguoi, khong theo so
+    if (moi) await dbio.datCauHinh(q.guild, 'Bang_Chu', Object.assign({}, bc, { stt: moi }));
   }
   return { ok: true, stt: m, _nk: nhatKySua(r, p, m) };
 }

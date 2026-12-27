@@ -45,12 +45,16 @@ const A_TH = {
 
 Object.assign(CB_A, A_TH);
 
-/* ----- vai trò Bang chủ (màn Người dùng, chỉ tài khoản chủ) ----- */
-const bcForm = u => h`<fieldset class="bcf"><legend>Vai trò Bang chủ</legend><p class="sub">Thấy thêm Phần của Bang chủ ở trang Lương. Mỗi bang một người.</p>${S.dsb.map(b => { const c = S.bc[b.id] || {}, la = c.user === u.id; return h`<label class="ck"><input type="checkbox" name="bc_${b.id}" ${la ? 'checked' : ''}><span>Bang chủ ${b.ten}${la ? h`<span class="sub">Trong bang là ${c.stt}. ${c.ten}</span>` : c.user ? h`<span class="sub">Đang là ${c.ten}</span>` : ''}</span></label><label class="f">STT của người này trong ${b.ten}<input name="bcs_${b.id}" inputmode="numeric" autocomplete="off" value="${la ? c.stt : ''}"></label>`; })}</fieldset>`;
-async function bcLuu(u, r) {
-  for (const b of S.dsb) {
-    const c = S.bc[b.id] || {}, la = c.user === u.id, on = !!r['bc_' + b.id], stt = Number(String(r['bcs_' + b.id] || '').trim());
-    if (on && !(stt > 0)) throw new Error('Nhập STT của Bang chủ trong ' + b.ten);
-    if (on && (!la || stt !== +c.stt)) await goi('datBangChu', { guild: b.id, user: u.id, stt }); else if (!on && la) await goi('datBangChu', { guild: b.id, user: u.id, stt: 0 });
-  }
+/* ----- vai trò Bang chủ (phiếu thành viên ở menu Bang, chỉ tài khoản chủ thấy) ----- */
+let BCT = null;
+async function bcTai(v) {
+  const e = $('#bcb'); if (!e) return; BCT = null;
+  try { const r = await goi('dsUser', {}, 1), c = (r.bangChu || {})[S.g] || {}, la = c.stt === +v; if (e !== $('#bcb')) return; BCT = { ...c, la };
+    e.innerHTML = out(h`<label class="ck"><input type="checkbox" name="bc" id="bcC" ${la ? 'checked' : ''}><span>Bang chủ<span class="sub">${la || !c.user ? 'Thấy thêm Phần của Bang chủ ở trang Lương' : 'Đang là ' + c.stt + '. ' + c.ten + ', lưu sẽ đổi sang người này'}</span></span></label><label class="f" id="bcT" ${la ? '' : 'hidden'}>Tài khoản đăng nhập của Bang chủ<select name="bcU">${r.list.filter(u => u.active).map(u => h`<option value="${u.id}" ${u.id === (la ? c.user : S.me.id) ? 'selected' : ''}>${u.ten} (${u.id})</option>`)}</select></label>`);
+    $('#bcC').onchange = x => { $('#bcT').hidden = !x.target.checked; };
+  } catch (er) { if (e === $('#bcb')) e.innerHTML = out(h`<p class="sub">Chưa tải được vai trò Bang chủ: ${er.message}</p>`); }
+}
+async function bcLuu(c, r, stt) {
+  if (!c) return;
+  if (r.bc && (!c.la || r.bcU !== c.user)) await goi('datBangChu', { user: r.bcU, stt }); else if (!r.bc && c.la) await goi('datBangChu', { user: c.user, stt: 0 });
 }
