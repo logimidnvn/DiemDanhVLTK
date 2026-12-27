@@ -25,6 +25,7 @@ async function dgTai() {
 /* ----- tab Đấu giá ----- */
 async function veDauGia() {
   const x = await taiX(), dau = tabBarLuong('daugia'); if (!co('TINH_LUONG')) return ['', h`${tuan(x)}${dau}<p class="none">Tài khoản này chưa có quyền tính lương nên không xem được đấu giá.</p>`]; if (!x.tinhLuong) return ['', h`${tuan(x)}${dau}<p class="none">Bang này đang tắt tính lương. Tài khoản chủ bật trong Cài đặt, Quản lý bang, Cách tính lương.</p>`];
+  if (dgPhan() === 'san') return veSanQT(h`${dau}${sdThanh()}`);
   const d = await dgTai(), N = dgNguon(), ban = DG.xem === 'ban', sua = !d.daChot; if (DG.loc && !N.some(n => n.ma === DG.loc)) DG.loc = '';
   const no = d.khoan.filter(k => !k.nhan).reduce((a, k) => a + k.kim, 0); if (!no) DG.no = false;
   const L = (ban ? d.khoan : d.ton).filter(k => (!DG.loc || k.n === DG.loc) && (!ban || !DG.no || !k.nhan)), cho = d.cho.filter(c => c.cho > 0), lc = N.find(n => n.ma === DG.loc);
@@ -32,7 +33,7 @@ async function veDauGia() {
   const ten = (k, phu) => h`<span class="lv-ten"><strong>${k.vp}${k.sl > 1 ? h` <i>×${so(k.sl)}</i>` : ''}</strong><span class="tom"><span class="nh ${dgLop(k)}">${k.ten}</span> ${phu}</span></span>`;
   const dong = k => ban ? than(k, ten(k, h`${k.knb ? 'thu thẳng' : k.ai}${k.tl != null ? h`<span class="tl">Bang ${l2(k.bang)}, người chơi ${l2(k.kim - k.bang)}</span>` : ''}${dgGc(k)}`), h`<span class="gia-dg"><b>${so(k.kim)}</b>${!k.nhan ? h`<button type="button" class="st-dg" data-a="dgNhan" data-v="${k.id}" aria-label="Chưa nhận kim, bấm khi đã nhận">Chưa nhận</button>` : ''}</span>`)
     : than(k, ten(k, dgGia(k) ? h`${(k.kim ? 'giá ' : 'gợi ý ') + so(dgGia(k)) + ' kim'}${dgGc(k)}` : h`chưa có giá${dgGc(k)}`), sua ? h`<button type="button" class="ban-dg" data-a="dgBan" data-v="${k.id}">Bán</button>` : '');
-  return [d.daChot ? 'Tuần đã chốt.' : 'Tuần đang mở, số còn thay đổi.', h`${tuan(x)}${dau}
+  return [d.daChot ? 'Tuần đã chốt.' : 'Tuần đang mở, số còn thay đổi.', h`${dau}${sdThanh()}${tuan(x)}
   <section class="the-dg"><div><span>Thu vào quỹ bang tuần này</span><strong>${l2(d.khoan.reduce((a, k) => a + k.bang, 0))} <small>kim</small></strong></div>${no ? h`<button type="button" class="no-dg" data-a="dgNo" aria-pressed="${DG.no ? 'true' : 'false'}">Chưa nhận<b>${so(no)} kim</b></button>` : ''}</section>
   ${cho.length ? h`<button type="button" class="cho-dg" data-a="luongTab" data-v="thuong"><span><strong>Người đánh giải chờ chia ${l2(cho.reduce((a, c) => a + c.cho, 0))} kim</strong><span class="sub">${cho.map(c => c.ten + ' ' + l2(c.cho)).join(', ')}. Chia ở tab Thưởng</span></span>${ic('phai', 17, 2.4)}</button>` : ''}
   <div class="loc dem-dg" role="group" aria-label="Danh mục">${[['ban', 'Khoản thu', d.khoan.length], ['ton', 'Hàng tồn', d.ton.length]].map(([k, t, n]) => h`<button type="button" data-a="dgXem" data-v="${k}" aria-pressed="${DG.xem === k ? 'true' : 'false'}">${t} <i>${n}</i></button>`)}</div>
@@ -223,6 +224,7 @@ async function viecMo(v) {
   if (S.g !== w.guild) { S.g = w.guild; nho.ghi('vl_g', S.g, true); S.tvN = null; S.files = []; } S.wtv = ''; S.tg = ''; S.nb = {};
   if (w.week) { const s = w.week; S.ngay = w.ngay || '20' + s.slice(4, 6) + '-' + s.slice(2, 4) + '-' + s.slice(0, 2); if (S.ngay > homNay()) S.ngay = homNay(); S.x = null; } if (w.ev) S.ev = w.ev;
   if (w.loai === 'CHUA_PHAT') { S.wpl = w.week; S.plTick = {}; S.plLoc = 'khong'; S.timPL = ''; } if (w.loai === 'CHUA_CHOT') S.moRaSoat = 1; if (w.loai === 'CHUA_NOI_ZALO') { S.loc = 'khong'; S.tim = ''; }
+  if (w.tab === 'daugia') nho.ghi('vl_dgp', w.san ? 'san' : 'tay', true); if (w.san) SD.loc = w.loai === 'SAN_CHO' ? 'cho' : '';
   if (w.loai === 'CHUA_NHAN' || w.loai === 'TON_LAU') DG = { loc: '', xem: w.loai === 'TON_LAU' ? 'ton' : 'ban', no: w.loai === 'CHUA_NHAN' };
   if (w.loai === 'DON_MOI') S.dmXong = ''; if (w.tab) S.luongTab = w.tab; den({ Duyet: 'kiemten', ChamCong: 'cham', Luong: 'luong', ThanhVien: 'tv', DuyetMoi: 'duyetmoi', ItDi: 'itdi' }[w.toi] || 'cham');
 }
