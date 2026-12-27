@@ -100,7 +100,7 @@ const vaoCaNhan = (ma, luu) => moPhieu({ ma }, { luu });
 async function doiTuanCaNhan(d) {
   const doi = S.caDoi + d; let r; try { r = await gui({ action: 'xemMa', ma: S.maRieng, doi, may: S.mayTam || mayCua({ ma: S.maRieng }) }); } catch (e) { return bao(e.message); }
   if (r.code) return moPhieu({ ma: S.maRieng }, { doi });
-  S.caDoi = doi; S.ca = r; vePersonal();
+  S.caDoi = doi; S.ca = r; vePersonal(); if (d < 0) lxBam('TT'); lxMo();
 }
 function vePersonal() {
   const x = S.ca; document.title = 'Lương của tôi - Điểm Danh Jx1';

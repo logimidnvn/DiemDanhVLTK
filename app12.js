@@ -20,7 +20,7 @@ async function moPhieu(q, t = {}) {
   if (q.guild && r.ma && !t.may && mayCua(q) && mayDoc()[q.guild + '|' + q.stt] !== r.ma) mayNho(r.ma, mayCua(q), q);
   S.ca = r; S.maRieng = r.ma || q.ma; S.mayTam = t.may || ''; S.caDoi = doi;
   if (t.luu) { nho.ghi('vl_vt', 'player', true); nho.ghi('vl_ma', S.maRieng, true); }
-  scrollTo(0, 0); vePersonal();
+  scrollTo(0, 0); vePersonal(); lxMo();
 }
 function mkKhung(tieu, phu, than, lai) {
   document.title = 'Xem công và lương - Điểm Danh Jx1'; hdDon();
@@ -77,18 +77,67 @@ const tvCho = d => h`<div class="row" data-k="${khoa(d.ingame) + ' ' + khoa(d.za
 /* ----- Nhật ký thao tác ----- */
 const NK_LOAI = [['', 'Tất cả'], ['CONG', 'Chấm công'], ['LUONG', 'Lương'], ['TV', 'Thành viên'], ['CAI', 'Cài đặt']]; let NK = null;
 async function veNhatKy() {
-  if (!NK || !NK.giu) { const r = await goi('xemNhatKy', {}); NK = { list: r.list, tiep: r.tiep, ngay: r.giu, loai: '', g: '', u: '' }; } NK.giu = false;
+  if (!NK || !NK.giu) { const [r, tn] = await Promise.all([goi('xemNhatKy', {}), goi('xemTaiNguyen', {}).catch(() => null)]); TN = tn; NK = { list: r.list, tiep: r.tiep, ngay: r.giu, loai: '', g: '', u: '' }; } NK.giu = false;
   const L = NK.list.filter(x => (!NK.loai || x.l === NK.loai) && (!NK.g || x.g === NK.g) && (!NK.u || x.u === NK.u)), ai = Array.from(new Set(NK.list.map(x => x.u))).sort(), tenG = g => (S.bang.find(b => b.id === g) || {}).ten || g, vn = t => new Date(t + 252e5).toISOString(), nhom = [];
   L.forEach(x => { const d = vn(x.t).slice(0, 10); if (!nhom.length || nhom[nhom.length - 1][0] !== d) nhom.push([d, []]); nhom[nhom.length - 1][1].push(x); });
   const chon = (k, nhan, ds) => h`<select data-nk="${k}" aria-label="${nhan}"><option value="">${nhan}</option>${ds.map(([v, t]) => h`<option value="${v}" ${NK[k] === v ? 'selected' : ''}>${t}</option>`)}</select>`, nay = homNay();
-  return ['Lưu ' + NK.ngay + ' ngày gần nhất', h`<div class="chips" role="group" aria-label="Lọc loại việc">${NK_LOAI.map(([v, t]) => h`<button class="lchip ${NK.loai === v ? 'on' : ''}" aria-pressed="${NK.loai === v ? 'true' : 'false'}" data-a="nkLoai" data-v="${v}">${t}</button>`)}</div><div class="g2 nkl">${chon('g', 'Mọi bang', S.bang.map(b => [b.id, b.ten]))}${chon('u', 'Mọi người', ai.map(a => [a, a]))}</div>
+  return ['Lưu ' + NK.ngay + ' ngày gần nhất', h`${tnHop()}<div class="chips" role="group" aria-label="Lọc loại việc">${NK_LOAI.map(([v, t]) => h`<button class="lchip ${NK.loai === v ? 'on' : ''}" aria-pressed="${NK.loai === v ? 'true' : 'false'}" data-a="nkLoai" data-v="${v}">${t}</button>`)}</div><div class="g2 nkl">${chon('g', 'Mọi bang', S.bang.map(b => [b.id, b.ten]))}${chon('u', 'Mọi người', ai.map(a => [a, a]))}</div>
   ${nhom.map(([d, l]) => h`<section class="dsev"><h2 class="cdh">${d === nay ? 'Hôm nay, ' : d === cong(nay, -1) ? 'Hôm qua, ' : ''}${ngan(d)}</h2><div class="ds">${l.map(x => h`<div class="row nkr"><time>${vn(x.t).slice(11, 16)}</time><div><strong>${x.v}</strong><span class="sub">${x.u}${x.g && ' · ' + tenG(x.g)}</span></div></div>`)}</div></section>`)}
   ${!L.length && h`<p class="none">${NK.list.length ? 'Không có thao tác nào khớp bộ lọc.' : 'Chưa có thao tác nào trong những ngày này.'}</p>`}
   ${NK.tiep && h`<button type="button" class="btn wide" data-a="nkCu">Xem 7 ngày trước đó</button>`}`];
 }
 document.addEventListener('change', e => { const k = e.target.dataset && e.target.dataset.nk; if (k && NK) { NK[k] = e.target.value; NK.giu = true; ve(); } });
 
+/* ----- tài nguyên máy chủ, đầu trang Nhật ký (chỉ tài khoản chủ) ----- */
+let TN = null; const TN_DAU = '2026-12-27';
+const tnMuc = p => p >= 100 ? 'het' : p >= 80 ? 'gan' : '', thanhV = (p, c) => h`<i class="tvh ${c || ''}"><i style="width:${Math.min(100, Math.max(p > 0 ? 1 : 0, p))}%"></i></i>`;
+const tnPt = x => Math.max(x.d / TN.doc, x.g / TN.ghi) * 100;
+function tnHop() {
+  if (!TN) return ''; const x = TN.homNay, m = tnMuc(tnPt(x)), dong = (t, a, b) => h`<span class="tnd"><span>${t}</span><span><b>${so(a)}</b> / ${so(b)}</span>${thanhV(a / b * 100, tnMuc(a / b * 100) || 'ok')}</span>`;
+  return h`<button type="button" class="box tnb" data-a="tnMo"><span class="tnh"><strong>Tài nguyên hôm nay</strong><b class="${m || 'ok'}">${m === 'het' ? 'Vượt mức miễn phí' : m ? 'Sắp hết mức miễn phí' : 'Miễn phí'}</b></span>${dong('Lượt đọc', x.d, TN.doc)}${dong('Lượt ghi', x.g, TN.ghi)}<span class="sub">Tính lại lúc ${TN.gio}:00 mỗi ngày. Bấm để xem ${TN.giu} ngày.</span></button>`;
+}
+
+/* ----- Lượt xem lương ----- */
+const LX_NUT = [['DD', 'Điểm danh từng hoạt động', 'Điểm danh'], ['CT', 'Cách tính kim', 'Cách tính kim'], ['TT', 'Xem tuần trước', 'Xem tuần trước'], ['NK', 'Ngân khố bang', 'Ngân khố bang']];
+// phía người chơi: báo đã mở (30 phút gộp 1 lần), đã xem tuần đã chốt, đã bấm nút nào (mỗi nút 1 lần mỗi tuần). Báo hỏng thì bỏ qua, không làm phiền người xem
+let lxCho = new Set(), lxHen = 0;
+const lxDoc = () => { try { return JSON.parse(nho.doc('vl_lx') || '{}'); } catch { return {}; } }, lxTuan = () => cong(homNay(), 2 - thu(homNay()));
+async function lxGui(p) {
+  const ma = S.maRieng, may = S.mayTam || mayCua({ ma }); if (!ma || !may) return false;
+  try { return !!(await gui({ action: 'ghiXem', ma, may, ...p })).ok; } catch { return false; }
+}
+function lxLuu(ma, f) { const o = lxDoc(), w = lxTuan(), x = o[ma] && o[ma].w === w ? o[ma] : { w, t: o[ma] ? o[ma].t : 0, c: o[ma] ? o[ma].c : '', k: [] }; f(x); o[ma] = x; nho.ghi('vl_lx', JSON.stringify(o), true); }
+async function lxMo() {
+  const x = S.ca, ma = S.maRieng, cu = lxDoc()[ma] || {}, p = {}; if (!x || S.caDoi > 0) return;
+  if (!S.caDoi && !(Date.now() - (cu.t || 0) < 18e5)) p.mo = 1; if (x.daChot && S.caDoi >= -1 && cu.c !== x.week.sheet) p.chot = x.week.sheet;
+  if ((p.mo || p.chot) && await lxGui(p)) lxLuu(ma, o => { if (p.mo) o.t = Date.now(); if (p.chot) o.c = p.chot; });
+}
+function lxBam(k) { const cu = lxDoc()[S.maRieng]; if (lxCho.has(k) || (cu && cu.w === lxTuan() && cu.k.includes(k))) return; lxCho.add(k); clearTimeout(lxHen); lxHen = setTimeout(lxXa, 3000); }
+async function lxXa() { const k = [...lxCho], ma = S.maRieng; lxCho = new Set(); clearTimeout(lxHen); if (k.length && await lxGui({ k })) lxLuu(ma, o => { o.k = o.k.concat(k); }); }
+document.addEventListener('visibilitychange', () => { if (document.hidden) lxXa(); });
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-a=piTip],[data-a=hdInfo]'); if (b && S.ca && b.closest('.smon,.ph')) lxBam(b.dataset.a === 'hdInfo' ? 'DD' : /^(thu|chi|thuong|conlai)$/.test(b.dataset.v) ? 'NK' : 'CT'); });
+
+// phía quản trị
+let LX = null, lxTab = 'chua', lxLui = '0'; const lxDa = x => x.n > 0 || x.c > 0;
+function lxDong() { if (!co('ADMIN_BANG')) return ''; const g = S.g; goi('xemLuotXem', { lui: 0 }, 1).then(r => { const e = $('#lxd'); if (e && S.g === g) e.textContent = r.list.filter(lxDa).length + '/' + r.list.length + ' người đã mở tuần này'; }, () => {}); return di('luotxem', 'Lượt xem lương', h`<span id="lxd">Ai đã mở, hay bấm vào đâu</span>`); }
+const lxLuc = t => { const v = new Date(t + 252e5).toISOString(), d = v.slice(0, 10), n = homNay(), g = v.slice(11, 16); return d === n ? g + ' hôm nay' : d === cong(n, -1) ? g + ' hôm qua' : d > cong(n, -7) ? g + ' ' + thuDai(d).toLowerCase() : ngan(d); };
+async function veLuotXem() {
+  const r = LX = await goi('xemLuotXem', { lui: +lxLui }), da = r.list.filter(lxDa).sort((a, b) => Math.max(b.l, b.c) - Math.max(a.l, a.c)), chua = r.list.filter(x => !lxDa(x)), chot = r.list.filter(x => x.c).length, ten = r.lui ? 'tuần trước' : 'tuần này';
+  const hang = (x, p) => h`<button type="button" class="row cdr" data-a="lxNguoi" data-v="${x.stt}"><span><strong>${x.stt}. ${x.ten}</strong><span class="sub">${p}</span></span>${ic('phai', 22, 2.2)}</button>`;
+  return ['Tuần ' + ngan(r.start) + ' đến ' + ngan(r.end), h`${seg([['0', 'Tuần này'], ['1', 'Tuần trước']], lxLui, 'lxTuanChon', 'Chọn tuần')}
+  <div class="box lxh"><span class="tnh"><strong>Đã mở ${ten}</strong><span><b>${da.length}</b> / ${r.list.length} người</span></span>${thanhV(r.list.length ? da.length / r.list.length * 100 : 0)}<span class="sub">Sau khi chốt lương: ${r.daChot ? chot + ' người đã xem' : 'chưa có, ' + ten + ' chưa chốt'}</span>${r.start <= TN_DAU && h`<span class="sub">App bắt đầu đếm từ trưa ${ngan(TN_DAU)}, lượt mở trước đó không tính.</span>`}</div>
+  ${seg([['chua', 'Chưa mở ' + chua.length], ['da', 'Đã mở ' + da.length], ['nut', 'Hay bấm']], lxTab, 'lxTabChon', 'Lọc')}
+  ${lxTab === 'chua' ? chua.length ? h`<button type="button" class="btn main wide" data-a="lxChep">Chép tên ${chua.length} người chưa mở</button><div class="ds">${chua.map(x => hang(x, x.cu ? 'Mở gần nhất ' + lxLuc(x.cu) : 'Chưa mở lần nào'))}</div>` : h`<p class="none">Cả bang đã mở.</p>`
+    : lxTab === 'da' ? da.length ? h`<div class="ds">${da.map(x => hang(x, x.n ? 'Mở ' + x.n + ' lần, gần nhất ' + lxLuc(Math.max(x.l, x.c)) : 'Xem sau khi chốt, ' + lxLuc(x.c)))}</div>` : h`<p class="none">Chưa có ai mở.</p>`
+    : h`<div class="box lxn">${LX_NUT.map(([k, t]) => [t, da.filter(x => x.k.includes(k)).length]).sort((a, b) => b[1] - a[1]).map(([t, n]) => h`<span class="tnd"><span>${t}</span><b>${n} người</b>${thanhV(da.length ? n / da.length * 100 : 0)}</span>`)}</div><p class="sub">Tính trên ${da.length} người đã mở ${ten}.</p>`}`];
+}
+
 const MK_A = {
+  tnMo: () => tam('Tài nguyên ' + TN.giu + ' ngày', 'Phần trăm mức miễn phí đã dùng', h`<div class="tnl">${TN.list.map(x => { const p = tnPt(x); return h`<span class="sub">${tThu(thu(x.ngay))} ${ngan(x.ngay)}</span>${thanhV(p, tnMuc(p) || 'ok')}<b>${p > 0 && p < 1 ? '<1' : Math.round(p)}%</b>`; })}</div>${!TN.list.length && h`<p class="none">Chưa có số liệu.</p>`}<p class="sub">Mỗi ngày tính từ ${TN.gio}:00 tới ${TN.gio}:00 hôm sau, lấy số cao hơn giữa lượt đọc và lượt ghi. App bắt đầu đếm từ trưa ${ngan(TN_DAU)}.</p>`),
+  lxTuanChon: v => { lxLui = v; return ve(); }, lxTabChon: v => { lxTab = v; return ve(); },
+  lxChep: () => chep(LX.list.filter(x => !lxDa(x)).map(x => x.stt + '. ' + x.ten).join('\n')),
+  lxNguoi: v => { const x = LX.list.find(y => y.stt === +v), co1 = k => x.k.includes(k) ? 'Có xem' : 'Chưa xem', l = Math.max(x.l, x.c, x.cu), d = (a, b) => h`<div class="row"><span class="sub">${a}</span><b>${b}</b></div>`;
+    tam(x.stt + '. ' + x.ten, 'Tuần ' + ngan(LX.start) + ' đến ' + ngan(LX.end), h`<div class="ds lxc">${d('Mở trong tuần', x.n + ' lần')}${d('Mở gần nhất', l ? lxLuc(l) : 'Chưa mở')}${d('Xem sau khi chốt', !LX.daChot ? 'Chưa chốt' : x.c ? 'Có xem' : 'Chưa xem')}${LX_NUT.map(([k, , t]) => d(t, co1(k)))}</div>`); },
   mkHien: (v, d, b) => { const o1 = b.previousElementSibling, hien = o1.type === 'password'; o1.type = hien ? 'text' : 'password'; b.innerHTML = out(matIc(hien)); b.setAttribute('aria-label', (hien ? 'Ẩn' : 'Hiện') + ' mật khẩu'); if (MKT && b.closest('#mkb')) MKT.hien = hien; },
   mkCap: async (v, d, b) => { if (!MKT) return; if (v === 'thoi') { MKT.hoi = false; return mkVe(); } if (!v && MKT.co) { MKT.hoi = true; return mkVe(); } b.disabled = true; const s = MKT.stt; try { const r = await goi('capMK', { stt: s }); MKT = { ...r, stt: s, hien: true }; mkVe(); bao('Đã cấp, chép gửi cho người chơi'); } catch (e) { b.disabled = false; bao(e.message); } },
   mkChep: () => { const t = S.tv.list.find(x => x.stt === MKT.stt); return chep('Đại hiệp ' + t.ingame + ', mật khẩu xem lương của bạn là: ' + MKT.mk + (MKT.tam ? '\nĐây là mật khẩu tạm, vào xong bạn tạo mật khẩu mới nhé.' : '') + '\nXem tại: ' + location.href.split(/[?#]/)[0] + '#bang=' + S.g); },
