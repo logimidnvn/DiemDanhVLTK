@@ -214,9 +214,9 @@ function dsCham(v) {
 /* ----- việc cần làm (nút chuông) ----- */
 const soGap = () => S.viec.filter(v => v.gap).length;
 async function veViec() {
-  const L = S.viec, n = soGap(), nut = { Duyet: 'Chọn', ChamCong: 'Chấm' }, nhieu = S.bang.length > 1;
-  const nhom = (t, c, ds) => ds.length > 0 && h`<section class="nh-tc"><div class="dau-tc"><h2 class="${c}">${t}</h2></div><div class="ds">${ds.map(v => h`<div class="dg-q viec"><span><strong>${v.noiDung}</strong><span class="sub">${nhieu && h`<b>${v.bang}</b>${v.phu ? ' · ' : ''}`}${v.phu || ''}</span></span><button type="button" class="btn sm ${v.gap ? 'main' : 'nhat'}" data-a="viec" data-v="${L.indexOf(v)}">${v.nut || nut[v.toi] || 'Xem'}</button></div>`)}</div></section>`;
-  return [n ? n + ' việc cần làm ngay. Làm xong tự biến mất.' : L.length ? 'Không có việc gấp.' : 'Đã xong hết.', h`${nhom('Cần làm ngay', 'bad', L.filter(v => v.gap))}${nhom('Khi rảnh', '', L.filter(v => !v.gap))}${!L.length && h`<p class="none">Không còn việc nào.</p>`}<button class="btn wide" data-a="chuong">Kiểm tra lại</button>`];
+  const L = S.viec, n = soGap(), nut = { Duyet: 'Chọn', ChamCong: 'Chấm' };
+  const nhom = (t, c, ds) => ds.length > 0 && h`<section class="nh-tc"><div class="dau-tc"><h2 class="${c}">${t}</h2></div><div class="ds">${ds.map(v => h`<div class="dg-q viec"><span><strong>${v.noiDung}</strong><span class="sub">${v.phu || ''}</span></span><button type="button" class="btn sm ${v.gap ? 'main' : 'nhat'}" data-a="viec" data-v="${L.indexOf(v)}">${v.nut || nut[v.toi] || 'Xem'}</button></div>`)}</div></section>`;
+  return [(S.bang.length > 1 ? 'Bang ' + tenBang() + ': ' : '') + (n ? n + ' việc cần làm ngay.' : L.length ? 'không có việc gấp.' : 'đã xong hết.'), h`${nhom('Cần làm ngay', 'bad', L.filter(v => v.gap))}${nhom('Khi rảnh', '', L.filter(v => !v.gap))}${!L.length && h`<p class="none">Không còn việc nào.</p>`}<button class="btn wide" data-a="chuong">Kiểm tra lại</button>`];
 }
 async function viecMo(v) {
   const w = S.viec[+v]; if (!w) return ve();
