@@ -333,7 +333,7 @@ addEventListener('hashchange', () => { hdDon(); if (linkBang() || fmMoi()) retur
 S.url = API_URL || nho.doc('vl_url'); S.user = nho.doc('vl_user'); S.key = nho.doc('vl_key');
 if (linkXem()) moLinkXem();
 else if (fmMoi()) veMoi();
-else if (linkBang()) { const ma = nho.doc('vl_vt') === 'player' && nho.doc('vl_ma'); ma ? vaoCaNhan(ma) : veTimMa(); }
+else if (linkBang()) { S.vaoSan = sdLink(); const ma = maCuaBang(linkBang()); ma ? vaoCaNhan(ma) : veTimMa(); }
 else if (S.url && S.user && S.key) vao();
 else if (nho.doc('vl_vt') === 'player') { const ma = nho.doc('vl_ma'); ma ? vaoCaNhan(ma) : veTimMa(); }
 else veBanLaAi();
