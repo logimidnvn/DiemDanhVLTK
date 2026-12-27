@@ -128,7 +128,7 @@ function khHoi(tieu, phu, ds, chon, q) {
   <div class="sm-nut"><button type="button" data-kh="lai">Không phải, nhập lại</button></div></div><div class="sm-mep"></div></div>`);
   app.querySelectorAll('[data-kh]').forEach(n => { n.onclick = () => { if (n.dataset.kh === 'lai') return veTimMa('', q); app.querySelectorAll('[data-kh]').forEach(m => { m.disabled = true; }); chon(ds[+n.dataset.kh]); }; });
 }
-const theZalo = x => x.daNoi === false && !x.roiBang && S.maRieng ? h`<div class="kh-the"><div>${ic('botzalo', 24, 1.9)}<span><b>Nhận công và lương qua Zalo</b><small>Làm 1 lần, mất vài giây</small></span></div><button type="button" class="kh-nut" data-a="kichHoat">Kích hoạt Bot</button></div>` : '';
+const theZalo = x => !BOT_DU_CHO && x.daNoi === false && !x.roiBang && S.maRieng ? h`<div class="kh-the"><div>${ic('botzalo', 24, 1.9)}<span><b>Nhận công và lương qua Zalo</b><small>Làm 1 lần, mất vài giây</small></span></div><button type="button" class="kh-nut" data-a="kichHoat">Kích hoạt Bot</button></div>` : '';
 const tenGon = t => String(t || '').replace(/\s*-\s*/g, ' ').trim();
 function kichHoatMo() { S.choNoi = true; kichHoatTip(S.ca.bang, S.maRieng); }
 document.addEventListener('visibilitychange', async () => { // từ Zalo quay lại: đã nối xong thì ẩn khung mời
