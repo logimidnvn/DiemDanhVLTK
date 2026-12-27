@@ -23,7 +23,6 @@ function veSonMon(x, tk) {
     return dong(d.ten, h`${d.bonusCong ? '(' + so(d.cong) + ' + ' + so(d.bonusCong) + ')' : so(d.cong)} công × ${so(giaLe(d.gia))} × hệ số ${so(f.heSo)}`, so(d.kim), g && iGia('gia|' + ma, d.ten));
   }) : tong ? [dong('Công của bạn', h`${so(f.tong)} công × ${so(giaLe(f.donGia))} kim <br>Gốc ${so(f.congGoc)} · Thưởng ${so(f.thuong)}`, so(f.luong), iGia('giadc', 'kim 1 công'))] : [];
   if (f) dongThuong(x).forEach(r => rows.push(dong(r.ten, r.phu, so(r.kim))));
-  const khac = theoLoai ? chips.filter(c => !f.dong.some(d => d.ten === c.ten)) : [];
   const ngay = [2, 3, 4, 5, 6, 7, 8].map(t => { const ds = hd.filter(d => d.thu === t), n = ds.filter(d => d.co).length; return h`<div class="${tk.homNay === t ? 'nay' : ''}"><span>${t === 8 ? 'CN' : 'T' + t}</span><b class="${n ? 'co' : ''}" title="${n}/${ds.length} buổi">${ds.length ? n : '–'}</b></div>`; });
   const kho = (ma, ten, v, cls) => h`<button type="button" data-a="piTip" data-v="${ma}"><span>${ten}<i class="ibtn" aria-hidden="true">i</i></span><b class="${cls}">${so(v)}</b></button>`;
   const vach = R(SM_VACH), t = x.tongBang || {};
@@ -37,7 +36,6 @@ function veSonMon(x, tk) {
   <div class="sm-lon">${R(SM_NUI)}${x.daChot && !tam ? R(SM_CHOT) : ''}<p>${tam ? 'Công tạm tính' : 'Tổng nhận tuần này'}</p><div class="sm-so" style="font-size:${tam ? 60 : dau.length > 7 ? 42 : dau.length > 5 ? 50 : 60}px">${tam ? cong : dau}<small>${tam ? 'công' : 'kim'}</small></div><p>${tk.td}/${tk.tt} buổi${hs != null ? ' · Hệ số ' + so(hs) : ''}</p></div>
   ${x.loi && h`<p class="sm-chao">${tk.greet}</p>`}
   ${f && !tam ? h`${vach}<div class="sm-h"><h2>Lương chi tiết</h2><span>kim</span></div>${rows.length ? h`<p class="sm-chu sm-chu0">Bấm vào <i class="ibtn" aria-hidden="true">i</i> để xem cách tính</p>` : ''}${rows.length ? h`<ol class="sm-ds">${rows}</ol>` : h`<p class="sm-chu">Tuần này chưa có công.</p>`}
-  ${khac.length ? h`<p class="sm-chu">Kim 1 công của hoạt động khác</p><div class="sm-khac">${khac.map(c => h`<span>${c.ten} <b>${so(lamTronCong(c.gia))}</b>${iGia('gia|' + c.ma, c.ten)}</span>`)}</div>` : ''}
   <div class="sm-tong"><span>Tổng nhận</span><b style="font-size:${dau.length > 7 ? 20 : 24}px">${dau} <small>kim</small></b></div>` : ''}
   ${vach}<div class="sm-h"><h2>Điểm danh tuần</h2><span>${tk.td}/${tk.tt} buổi</span></div><div class="sm-ngay">${ngay}</div>
   ${tk.streak >= 2 ? h`<p class="sm-chu"><b>${tk.streak} ngày liền</b> đi đủ hoạt động</p>` : ''}
