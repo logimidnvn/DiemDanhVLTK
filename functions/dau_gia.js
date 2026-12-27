@@ -206,4 +206,4 @@ async function goChiaGiai(q) {
   return { ok: true };
 }
 
-module.exports = { xemDauGia, luuDauGia, banTon, nhanKim, xoaDauGia, luuGiai, xoaGiai, chiaGiai, goChiaGiai, choChia, tienPhat };
+module.exports = { xemDauGia, luuDauGia, banTon, nhanKim, xoaDauGia, luuGiai, xoaGiai, chiaGiai, goChiaGiai, choChia, tienPhat, nguon, kiemMon, banKim, banTonKho };
