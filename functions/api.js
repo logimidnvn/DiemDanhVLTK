@@ -29,6 +29,8 @@ const itDi = require('./it_di');
 const docAnh = require('./doc_anh');
 const matKhau = require('./mat_khau');
 const nhatKy = require('./nhat_ky');
+const luotXem = require('./luot_xem');
+const taiNguyen = require('./tai_nguyen');
 
 /** Nhung action da port xong. moi muc: { quyen?: ten quyen trong auth.QUYEN (bo qua = khong kiem tra theo bang),
  * can: 'q'|'guild'|'guildWeek'|'none', goi: async (nguoiGoi, q) => ket qua } */
@@ -137,6 +139,8 @@ const HANH_DONG = {
   xemMK: { quyen: 'xemMK', goi: (u, q) => matKhau.xemMK(q) },
   capMK: { quyen: 'capMK', goi: (u, q) => matKhau.capMK(q, u.ten || u.id) },
   xemNhatKy: { goi: (u, q) => nhatKy.xemNhatKy(u, q) }, // tu chan: chi tai khoan chu
+  xemLuotXem: { quyen: 'xemLuotXem', goi: (u, q) => luotXem.xemLuotXem(q) },
+  xemTaiNguyen: { goi: (u) => taiNguyen.xemTaiNguyen(u) }, // tu chan: chi tai khoan chu
   capMa: { quyen: 'capMa', goi: (u, q) => members.capMa(q) },
   dsBangTT: { goi: (u) => formMoi.dsBangTT(u) }, // tu loc theo quyen tung bang
   xemBangCT: { quyen: 'xemBangCT', goi: (u, q) => formMoi.xemBangCT(q) },
@@ -163,7 +167,7 @@ const HANH_DONG = {
 };
 
 // Lenh chi doc, duoc dung bo nho dem (nho_dem.js). Chot luong va cac lenh ghi khong co o day nen luon doc du lieu goc.
-const DOC_NHO = new Set(['nhacViec', 'xem', 'xemThang', 'dsThanhVien', 'xemTongKet', 'xemDauGia', 'xemLichTuan', 'xemViecChot', 'raSoat', 'xemCanhBao', 'dsBangTT', 'xemBangCT', 'xemDonMoi', 'xemItDi', 'docAnh']);
+const DOC_NHO = new Set(['nhacViec', 'xem', 'xemThang', 'dsThanhVien', 'xemTongKet', 'xemDauGia', 'xemLichTuan', 'xemViecChot', 'raSoat', 'xemCanhBao', 'dsBangTT', 'xemBangCT', 'xemDonMoi', 'xemItDi', 'xemLuotXem', 'docAnh']);
 // Lenh ghi chi dung toi 1 nhom du lieu. Lenh la khong khai bao o day thi coi nhu doi TAT CA, nen them lenh moi khong so quen.
 const KIM_TUAN = ['themKim', 'themThuong', 'luuDauGia', 'banTon', 'chiaGiai', 'goChiaGiai']; // chi ghi vao tuan q.week (luuDauGia co id: co the la tuan khac)
 const CHI_KIM = KIM_TUAN.concat('tatKim', 'suaKim', 'nhanKim', 'xoaDauGia');
@@ -228,6 +232,7 @@ async function thucThi(q, ip, chung) {
     if (q.action === 'taoMK') { nhieuQua('tao|' + ip, 30); return await nhatKy.nguoiChoi(await matKhau.taoMK(q), 'tự tạo mật khẩu xem lương'); }
     if (q.action === 'doiMK') return await nhatKy.nguoiChoi(await matKhau.doiMK(q), 'đổi mật khẩu tạm sang mật khẩu mới');
     if (q.action === 'vaoMK') { nhieuQua('vao|' + ip, 60); const r = await matKhau.vaoMK(q); delete r._ai; return r; }
+    if (q.action === 'ghiXem') { nhieuQua('lx|' + ip, 300); return await luotXem.ghiXem(q); } // trang luong bao da mo, da bam gi
     // 'dsBangCongKhai': man hinh nguoi choi, khong co tai khoan, chi tra ve id/ten bang.
     if (q.action === 'dsBangCongKhai') return await players.dsBangCongKhai();
     if (q.action === 'timNguoi') return await nho.trong(() => players.timNguoi(q));
@@ -267,10 +272,11 @@ async function xuLy(req, res) {
   if (body.action === 'nhieu') {
     const ds = Array.isArray(body.ds) ? body.ds : [], chung = {};
     if (ds.length > NHIEU_TOI_DA) return res.json({ ok: false, code: 'LOI', message: 'Quá nhiều lệnh cùng lúc' }); // 1 lan goi khong the keo theo hang nghin luot doc
-    const list = await Promise.all(ds.map(q => thucThi(Object.assign({}, q, { user: body.user, key: body.key }), ip, chung)));
+    const list = await Promise.all(ds.map(q => thucThi(Object.assign({}, q, { user: body.user, key: body.key }), ip, chung))); await taiNguyen.xa(20);
     return res.json({ ok: true, list });
   }
-  res.json(await thucThi(body, ip));
+  const kq = await thucThi(body, ip); await taiNguyen.xa(body.user === '_giu_nong_' ? 10 : 20); // lan goi giu am 5 phut 1 lan gop ghi so dem, nguoi dung it phai doi
+  res.json(kq);
 }
 
 module.exports = { HANH_DONG, thucThi, xuLy };
