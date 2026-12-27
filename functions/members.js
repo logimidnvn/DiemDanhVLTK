@@ -40,7 +40,7 @@ async function dsThanhVien(guildId, week) {
   }
   const list = roster.sort((a, b) => a.STT - b.STT).map(r => ({
     stt: Number(r.STT), ingame: r.Ingame_Canonical, zalo: r.Zalo_Name, phai: r.Phai, vaiTro: r.Vai_Tro, heSo: r.He_So, cap: r.Cap,
-    aliases: r.Aliases, roiBang: r.Status === 'LEFT', daKetNoiZalo: !!r.Zalo_Chat_ID, ma: r.Activation_Code || ''
+    aliases: r.Aliases, roiBang: r.Status === 'LEFT', daKetNoiZalo: !!r.Zalo_Chat_ID, vaoLuc: r.Vao_Luc || '', ma: r.Activation_Code || ''
   }));
   const on = list.filter(x => !x.roiBang);
   const ketQua = { ok: true, list, tong: { thanhVien: on.length, ketNoi: on.filter(x => x.daKetNoiZalo).length } };
@@ -123,7 +123,7 @@ async function napDanhSach(q) {
   };
   if (q.xacNhan === false) return { ok: !loi.length && (capNhat.length + moi.length + doiStt.length > 0), xemTruoc: true, loi, list: xem };
 
-  for (const c of capNhat) await dbio.suaThanhVien(q.guild, c.stt, Object.assign({ Ingame_Canonical: c.ingame, Zalo_Name: c.zalo, He_So: c.heSo, Phai: c.phai, Cap: c.cap }, logic.khoaDau(c.ingame) !== logic.khoaDau(c.ingameCu) ? dauTen({ Ingame_Canonical: c.ingameCu }) : {}));
+  for (const c of capNhat) await dbio.suaThanhVien(q.guild, c.stt, Object.assign({ Ingame_Canonical: c.ingame, Zalo_Name: c.zalo, He_So: c.heSo, Phai: c.phai, Cap: c.cap }, logic.khoaDau(c.ingame) !== logic.khoaDau(c.ingameCu) ? Object.assign({ MK: null }, dauTen({ Ingame_Canonical: c.ingameCu })) : {}));
   for (const c of doiStt) {
     const ban = await snapshotThanhVien(q.guild, c.sttCu);
     await dbio.doiSTT(q.guild, c.sttCu, c.sttMoi, false, [[c.sttMoi, Object.assign({}, ban, { Ingame_Canonical: c.ingame, Zalo_Name: c.zalo, He_So: c.heSo, Phai: c.phai, Cap: c.cap })], [c.sttCu, null]]);
@@ -173,7 +173,15 @@ async function suaTV(q) {
     const cu = Number(q.stt), A = await snapshotThanhVien(q.guild, cu), B = chuCho ? await snapshotThanhVien(q.guild, m) : null;
     await dbio.doiSTT(q.guild, cu, m, !!chuCho, [[m, A], [cu, B]]);
   }
-  return { ok: true, stt: m };
+  return { ok: true, stt: m, _nk: nhatKySua(r, p, m) };
+}
+/** Mo ta ngan cho nhat ky: chi ghi nhung muc that su doi */
+function nhatKySua(r, p, m) {
+  const ai = 'STT ' + r.STT + ' ' + r.Ingame_Canonical, d = [], t = v => (v === '' || v == null ? 'trống' : String(v).replace('.', ','));
+  if (p.Status && p.Status !== r.Status) return p.Status === 'LEFT' ? 'Cho ' + ai + ' rời bang' : 'Cho ' + ai + ' vào lại bang';
+  if (m !== Number(r.STT)) d.push('đổi sang STT ' + m);
+  [['Ingame_Canonical', 'tên'], ['Zalo_Name', 'Zalo'], ['Phai', 'môn phái'], ['Cap', 'cấp'], ['Vai_Tro', 'vai trò'], ['He_So', 'hệ số']].forEach(([k, n]) => { if (p[k] !== undefined && String(p[k]) !== String(r[k] == null ? '' : r[k])) d.push(n + ' ' + t(r[k]) + ' thành ' + t(p[k])); });
+  return d.length ? 'Sửa ' + ai + ': ' + d.join(', ') : 'Lưu ' + ai + ', không đổi gì';
 }
 async function snapshotThanhVien(guildId, stt) {
   const d = await dbio.db().collection('guilds').doc(guildId).collection('thanh_vien').doc(String(stt)).get();
