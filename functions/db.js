@@ -153,8 +153,9 @@ async function demChoDuyet(guildId, week) {
 }
 /** Toan bo dong cham_cong con hieu luc (OK + NEED_REVIEW) cua 1 tuan, kem id doc (dung cho man hinh Xem/Duyet) */
 async function layChamCongTuan(guildId, week) {
-  const snap = await nho.doc(guildId, 'cham', 'cham_cong ' + week, () => db().collection('guilds').doc(guildId).collection('cham_cong')
-    .where('Week_Sheet', '==', week).where('Status', 'in', ['OK', 'NEED_REVIEW']).get());
+  const logic = require('./logic_thuan'), w = /^\d{6}_Lương$/.test(String(week)) && logic.tuanCua('20' + week.slice(4, 6) + '-' + week.slice(2, 4) + '-' + week.slice(0, 2), 'END'), ngay = w && w.sheet === week ? Array.from({ length: 7 }, (_, i) => logic.congNgay(w.start, i)) : [];
+  const hoi = d => { const q = db().collection('guilds').doc(guildId).collection('cham_cong').where('Week_Sheet', '==', week); return (d ? q.where('Date', '==', d) : q).where('Status', 'in', ['OK', 'NEED_REVIEW']).get(); };
+  const snap = ngay.length ? await nho.docTuan(guildId, 'cham_cong ' + week, ngay, () => hoi(), hoi) : await hoi();
   const da = new Set(); // 1 nguoi 1 buoi chi 1 cong, du co lo ghi 2 dong
   return snap.docs.map(d => Object.assign({ _id: d.id }, d.data())).filter(r => { if (r.Status !== 'OK') return true; const k = r.Event_ID + '@' + r.Date + '@' + r.STT; if (da.has(k)) return false; da.add(k); return true; });
 }
