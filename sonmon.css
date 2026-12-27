@@ -46,8 +46,6 @@
 .smon .sm-chu0{padding:0;display:flex;align-items:center}
 .sm-chu svg{vertical-align:-2px}
 .smon .sm-chu .ibtn{margin:0 5px}
-.sm-khac{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:6px;font-size:13px}
-.sm-khac span{display:inline-flex;align-items:center;gap:4px;min-height:32px}
 .sm-tong{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:54px;margin-top:8px;padding:0 16px;background:#5b120d;border:1.500px solid #c9953e;border-radius:10px;color:#f7dc94}
 .sm-tong span{white-space:nowrap;font-size:15px;font-weight:600}
 .sm-tong b{font:700 24px/1.150 'Philosopher',serif;white-space:nowrap}
