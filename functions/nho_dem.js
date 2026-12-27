@@ -8,7 +8,7 @@
 const { AsyncLocalStorage } = require('node:async_hooks');
 const { getFirestore, FieldValue } = require('firebase-admin/firestore');
 
-const NHOM = ['cham', 'kim', 'khac', 'kimall', 'don'], SONG = 2 * 36e5, TOI_DA = 8000; // giu toi da 2 gio va 8.000 dong
+const NHOM = ['cham', 'kim', 'khac', 'kimall', 'don'], SONG = 12 * 36e5, TOI_DA = 8000; // giu toi da 12 gio va 8.000 dong; co ai sua thi so dem doi nen van doc ban moi ngay
 const als = new AsyncLocalStorage(), kho = new Map();
 const refPB = g => getFirestore().collection('_phien_ban').doc(String(g));
 
