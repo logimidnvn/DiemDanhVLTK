@@ -83,6 +83,8 @@ async function raSoat(q) {
     if (c.cho < 0) them('lo_' + c.ma, 'do', c.ten + ' chia lố ' + so(-c.cho) + ' kim', 'Đã chia ' + so(c.da) + ' nhưng phần người chơi chỉ có ' + so(c.tong) + '.', 'Gỡ lần chia cũ ở tab Thưởng rồi chia lại.', 'thuong', 'Sửa lần chia');
   });
 
+  (L.chiaTrong || []).forEach(c => them('chia_trong_' + String(c.lenh).replace(/\W/g, '').slice(0, 40), 'do', 'Thưởng ' + ten(c.quy) + ' ' + so(c.kim) + ' kim chưa có ai nhận', 'Không ai có công ' + ten(c.quy) + ' tuần này nên khoản này chưa chia được.', 'Chấm công thì app tự chia. Không thưởng nữa thì gỡ ở tab Thưởng.', 'thuong', 'Xem Thưởng'));
+
   // Hoan kim tu dong: nhac neu con khoan nhap tay cho cung hoat dong, coi chung tinh 2 lan
   const tongHoan = ma => kim.filter(k => k.Nguon === 'HOAN' && k.Loai === 'CHI' && k.Quy === ma).reduce((a, k) => a + Number(k.So_Kim), 0);
   (L.hoan || []).filter(h => !h.bo && !h.coThu).forEach(h => {
