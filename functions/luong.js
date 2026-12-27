@@ -65,7 +65,9 @@ async function xemLuongTuan(guildId, week) {
   // mau: chi so mau trong bang mau cua FE - 6 ma mac dinh dung dung thu tu cua chung (khop CSS co san .c-PLD..c-CTC),
   // ma tu them (ngoai 6 ma nay) dung Mau_Loai_<MA> da luu khi tao (xem themNhomPL trong caidat.js).
   const dsLoai = loaiDanhSach.map(ma => Object.assign({ ma, ten: cfg['Ten_Loai_' + ma] || ma, mau: mauCuaMa(ma, cfg) }, loaiAn.indexOf(ma) >= 0 ? { an: true } : {}));
-  return Object.assign({}, ketQua, { loai: loaiDanhSach, dsLoai, kim: kimTuan, heSoStt, hoan });
+  // Thuong chia deu ma khong con ai co cong: bao ra (ra soat, tab Thuong) thay vi lang le bien mat
+  const coNhan = new Set(kimGhi.map(k => k.Ma_Lenh)), chiaTrong = kimLuu.filter(k => k.Loai === 'CHIA' && logic.bat(k.Active) && !coNhan.has(k.Ma_Lenh)).map(k => ({ lenh: k.Ma_Lenh, quy: k.Quy, kim: Number(k.So_Kim) }));
+  return Object.assign({}, ketQua, { loai: loaiDanhSach, dsLoai, kim: kimTuan, heSoStt, hoan }, chiaTrong.length ? { chiaTrong } : {});
 }
 
 /** Mau (chi so) dung de to nhom phan loai ben FE. 6 ma mac dinh: chi so = vi tri trong MA_LOAI_MAC_DINH (0..5).
