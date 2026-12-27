@@ -6,26 +6,23 @@ const dbio = require('./db');
 const { xemLuongTuan } = require('./luong');
 const { chayTuan } = require('./lich_tuan');
 const { loi } = require('./loi_giang_ho');
+const mk = require('./mat_khau');
 
 function homNayVN() {
   const vn = new Date(Date.now() + 7 * 3600 * 1000); // quy doi UTC -> gio VN (UTC+7)
   return vn.toISOString().slice(0, 10);
 }
 
-async function timTheoMa(ma) {
-  const snap = await dbio.db().collectionGroup('thanh_vien').where('Activation_Code', '==', ma).limit(1).get();
-  if (snap.empty) return null;
-  const doc = snap.docs[0];
-  return { guildId: doc.ref.parent.parent.id, stt: Number(doc.id), r: doc.data() };
-}
-
-/** Xem cong/luong 1 nguoi theo Ma kich hoat rieng, khong can tai khoan. q: { ma, doi? } (doi: -1|1 lui/toi 1 tuan) */
-async function xemCaNhan(q) {
-  const ma = String(q.ma || '').trim();
-  if (!ma) return { ok: false, code: 'MA_SAI' };
-  const found = await timTheoMa(ma);
+/** Xem cong/luong 1 nguoi, khong can tai khoan. q: { ma | guild+stt, may, doi? } (may: khoa may da nho, doi: -1|1 lui/toi 1 tuan)
+ * May chua duoc nho thi tra ma loi TAO_MK / CAN_MK / DA_ROI (mat_khau.js). quanTri(guild) = true: thu ky dang dang nhap xem ho. */
+async function xemCaNhan(q, quanTri) {
+  const found = await mk.tim(q);
   if (!found) return { ok: false, code: 'MA_SAI' };
-  const { guildId, stt, r } = found;
+  const { g: guildId, stt, r } = found, chan = mk.chan(q, r);
+  if (chan && !(quanTri && await quanTri(guildId))) {
+    const b = (await dbio.db().collection('guilds').doc(guildId).get()).data() || {};
+    return chan === 'DA_ROI' ? { ok: false, code: chan } : { ok: false, code: chan, guild: guildId, stt, ingame: r.Ingame_Canonical, bang: b.ten || '' };
+  }
 
   const [bangDoc, cfg] = await Promise.all([
     dbio.db().collection('guilds').doc(guildId).get(),
@@ -84,7 +81,7 @@ async function xemCaNhan(q) {
     nghi: !!r.Nghi_Den && r.Nghi_Den >= week.start && (r.Nghi_Tu || '') <= week.end, kim: row ? row.tongKim : 0, ngau: Math.random() });
 
   return {
-    ok: true, daChot, stt, loi: loiGH, ingame: r.Ingame_Canonical, zalo: r.Zalo_Name, bang: tenBang, roiBang: r.Status === 'LEFT', daNoi: !!r.Zalo_Chat_ID,
+    ok: true, ma: r.Activation_Code || '', daChot, stt, loi: loiGH, ingame: r.Ingame_Canonical, zalo: r.Zalo_Name, bang: tenBang, roiBang: r.Status === 'LEFT', daNoi: !!r.Zalo_Chat_ID,
     week: { start: week.start, end: week.end, sheet: week.sheet },
     luong: row && daChot ? row.luong : 0, tongKim: row && daChot ? row.tongKim : 0, kimRieng: row && daChot ? row.kimRieng : 0, congGoc: row ? row.goc : 0,
     heSo: row ? row.heSo : (r.He_So !== '' && r.He_So != null ? Number(r.He_So) : null),
@@ -99,29 +96,6 @@ async function xemCaNhan(q) {
 async function dsBangCongKhai() {
   const ds = await dbio.moiBang();
   return { ok: true, list: ds.filter(b => b.active !== false).map(b => ({ id: b.id, ten: b.ten })) };
-}
-
-/** Nguoi choi tu tim lai Ma kich hoat rieng bang 3 thong tin da co san trong du lieu Bang (khong can admin cap
- * tay): STT + Ten ingame + Bang. STT+Bang da du de tra ra dung 1 nguoi (STT la id rieng trong tung Bang);
- * Ten ingame chi dung de XAC THUC (khong dung de tim) - tranh truong hop do STT la so de doan (1,2,3...) ma
- * khong co lop xac thuc nao thi ai cung do duoc ra ma cua nguoi khac. So sanh ten bo dau/hoa-thuong/khoang
- * trang (logic.khoa) de khong bat nguoi dung phai go dau/hoa-thuong y het du lieu admin da nhap.
- * q: { guild, stt, ingame }. Khong tiet lo rieng STT sai hay ten sai (deu tra KHONG_KHOP) de tranh do ngươc. */
-async function timMaTuDong(q) {
-  const guildId = String(q.guild || '').trim();
-  const stt = Number(q.stt);
-  const ingame = String(q.ingame || '').trim();
-  if (!guildId || !Number.isInteger(stt) || stt < 1 || !ingame) return { ok: false, code: 'THIEU_THONG_TIN' };
-
-  const doc = await dbio.db().collection('guilds').doc(guildId).collection('thanh_vien').doc(String(stt)).get();
-  if (!doc.exists) return { ok: false, code: 'KHONG_KHOP' };
-  const r = doc.data();
-  if (r.Status === 'LEFT') return { ok: false, code: 'KHONG_KHOP' };
-  if (logic.khoa(r.Ingame_Canonical) !== logic.khoa(ingame)) return { ok: false, code: 'KHONG_KHOP' };
-  if (!r.Activation_Code) return { ok: false, code: 'KHONG_KHOP' };
-
-  const bangDoc = await dbio.db().collection('guilds').doc(guildId).get();
-  return { ok: true, ma: r.Activation_Code, ingame: r.Ingame_Canonical, bang: (bangDoc.data() || {}).ten || '' };
 }
 
 /** Tim nguoi theo STT, ten ingame hoac ten Zalo trong danh sach. So khop STT thi lay STT, con lai phai dung du ten. chiZalo: chi so ten Zalo */
@@ -143,7 +117,8 @@ async function timNguoi(q) {
   if (!ra.length) return sai;
   const ten = r => ({ stt: r.STT, ingame: r.Ingame_Canonical, zalo: r.Zalo_Name || '' });
   if (ra.length > 1) return { ok: false, code: 'NHIEU_NGUOI', list: ra.slice(0, 20).map(ten) };
-  return Object.assign({ ok: true, ma: ra[0].Activation_Code, theoStt }, ten(ra[0]));
+  if (!q.mk) return { ok: false, code: 'LOI', message: 'App vừa có bản mới. Tải lại trang rồi thử lại.' }; // trang ban cu con mo
+  return Object.assign({ ok: true, theoStt }, ten(ra[0])); // khong tra ma: go STT cua nguoi khac khong con mo duoc phieu cua ho
 }
 
-module.exports = { xemCaNhan, dsBangCongKhai, timMaTuDong, timNguoi, khopNguoi };
+module.exports = { xemCaNhan, dsBangCongKhai, timNguoi, khopNguoi };
