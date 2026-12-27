@@ -37,6 +37,19 @@ function tinhHoan(cfg, week, loai, cong, kim) {
   return { khoan, hoan };
 }
 
+/** Thuong chia deu theo loai hoat dong: collection kim chi giu 1 dong Loai 'CHIA' (So_Kim = tong). Nguoi nhan = nguoi co cong loai do trong tuan,
+ *  tru Bo (admin bo tick) va them Them (admin tick nguoi khong di), nen bo sung hay go cong thi tu chia lai. Chot luong thi nam trong so dong bang. */
+function boChia(kim, cong) {
+  if (!kim.some(k => k.Loai === 'CHIA')) return kim;
+  const ra = [];
+  kim.forEach(k => {
+    if (k.Loai !== 'CHIA') return ra.push(k); if (!chay(k)) return;
+    const bo = new Set((k.Bo || []).map(Number)), ds = Array.from(new Set(Object.keys(cong).filter(s => cong[s][k.Quy] > 0).map(Number).filter(s => !bo.has(s)).concat((k.Them || []).map(Number)))).sort((a, b) => a - b);
+    const { Bo, Them, ...chung } = k; ds.forEach(stt => ra.push(Object.assign({}, chung, { _id: k._id + '_' + stt, Loai: 'RIENG', STT: stt, So_Kim: Number(k.So_Kim) / ds.length, Tu_Chia: true })));
+  });
+  return ra;
+}
+
 /** Luu cai dat hoan kim cua 1 loai hoat dong, ap dung tu tuan dang xem ve sau. q: { guild, week, ma, bat, kim, khi, nguon } */
 async function luuHoan(q) {
   const cfg = await dbio.cauHinh(q.guild), ma = String(q.ma || ''), ds = cfg.Danh_Sach_Loai !== undefined ? cfg.Danh_Sach_Loai : require('./luong').MA_LOAI_MAC_DINH;
@@ -65,18 +78,18 @@ async function luuHoanTuan(q) {
 async function lanThuong(q) {
   const lenh = String(q.lenh || ''); if (!lenh) throw new Error('Thiếu mã lần thưởng');
   const s = await dbio.db().collection('guilds').doc(q.guild).collection('kim').where('Ma_Lenh', '==', lenh).get();
-  const ds = s.docs.filter(d => { const k = d.data(); return k.Loai === 'RIENG' && !k.Nguon && k.Week_Sheet === q.week && k.Active !== false; });
+  const ds = s.docs.filter(d => { const k = d.data(); return (k.Loai === 'RIENG' || k.Loai === 'CHIA') && !k.Nguon && k.Week_Sheet === q.week && k.Active !== false; });
   if (!ds.length) throw new Error('Không tìm thấy lần thưởng này'); return ds;
 }
 /** Go ca 1 lan thuong. q: { guild, week, lenh } */
 async function goThuong(q) {
   const ds = await lanThuong(q); await ghiTuan(q.guild, q.week, KHOA, async t => ds.forEach(d => t.set(d.ref, { Active: false }, { merge: true })));
-  return { ok: true, so: ds.length, tong: tron(ds.reduce((a, d) => a + Number(d.data().So_Kim), 0)) };
+  return { ok: true, so: ds.length, chia: ds[0].data().Loai === 'CHIA', tong: tron(ds.reduce((a, d) => a + Number(d.data().So_Kim), 0)) };
 }
 /** Danh dau ca 1 lan thuong la Bang chu tai tro. q: { guild, week, lenh, bat } */
 async function thuongBangChu(q) {
   const ds = await lanThuong(q); await ghiTuan(q.guild, q.week, KHOA, async t => ds.forEach(d => t.set(d.ref, { Bang_Chu: !!q.bat }, { merge: true })));
-  return { ok: true, so: ds.length, bat: !!q.bat };
+  return { ok: true, so: ds.length, chia: ds[0].data().Loai === 'CHIA', bat: !!q.bat };
 }
 
 /* ----- Bang chu ----- */
@@ -106,4 +119,4 @@ function phanBangChu(cfg, u, P) {
 /** Cai dat dang ap dung cua moi loai trong 1 tuan, de man Thuong mo ra sua */
 function caiHoan(cfg, start) { const o = {}; Object.keys(cfg.Hoan || {}).forEach(ma => { const m = moc(cfg, ma, start); if (m) o[ma] = { bat: !!m.bat, kim: Number(m.kim), khi: m.khi, nguon: m.nguon }; }); return o; }
 
-module.exports = { moc, caiHoan, tinhHoan, luuHoan, luuHoanTuan, goThuong, thuongBangChu, datBangChu, dsBangChu, phanBangChu };
+module.exports = { moc, caiHoan, tinhHoan, boChia, luuHoan, luuHoanTuan, goThuong, thuongBangChu, datBangChu, dsBangChu, phanBangChu };
