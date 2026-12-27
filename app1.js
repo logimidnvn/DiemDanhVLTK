@@ -65,7 +65,7 @@ async function ve() {
 }
 async function chuong() {
   if (!S.me) return; try {
-    const r = await goi('nhacViec', {}, 1); S.viec = r.list || []; const n = soGap(), d = choDuyet(), dat = (e, k) => { if (!e) return; e.querySelector('i')?.remove(); if (k) e.insertAdjacentHTML('beforeend', out(h`<i>${k}</i>`)); };
+    const g = S.g, r = await goi('nhacViec', {}, 1); if (g !== S.g) return; S.viec = (r.list || []).filter(v => v.guild === g); const n = soGap(), d = choDuyet(), dat = (e, k) => { if (!e) return; e.querySelector('i')?.remove(); if (k) e.insertAdjacentHTML('beforeend', out(h`<i>${k}</i>`)); };
     dat($('#nch'), n); document.querySelectorAll('a[href="#cham"]').forEach(a => { if (a.closest('nav')) dat(a, d); }); if (S.t === 'viec') ve(); if (!ART && navigator.setAppBadge) n ? navigator.setAppBadge(n) : navigator.clearAppBadge();
   } catch { /* lần sau thử lại */ }
 }
