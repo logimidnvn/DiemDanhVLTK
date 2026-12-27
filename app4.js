@@ -4,29 +4,6 @@ function oNghi(x, gan) {
   if (!x.events.length) return h`<div class="box"><h2 style="font-size:19px;font-weight:800">Chưa có lịch hoạt động</h2>${co('TINH_LUONG') && h`<button class="btn wide" style="margin-top:10px" data-a="nhomPLQL">Cài đặt ngay</button>`}</div>`;
   return h`<div class="box"><h2 style="font-size:19px;font-weight:800">${thuDai(S.ngay)} bang nghỉ</h2>${gan && h`<p class="sub" style="font-size:15px;margin:6px 0 14px">Ngày gần nhất có hoạt động là ${thuDai(gan)}, ${ngan(gan)}.</p><button class="btn wide" data-a="toi" data-v="${gan}">Xem ${thuDai(gan)}, ${ngan(gan)}</button>`}</div>`;
 }
-const CHAO_CN = [
-"Chào đại hiệp {ten}, đấm bóp xong cho vợ chưa mà giờ mới vào điểm danh? 😄",
-"{ten} ơi, massage cho vợ xong thì nhớ xin phép tối nay đi hoạt động nha!",
-"Cả bang đang hóng {ten}, hay đang bận dỗ vợ cho đi cày công đây?",
-"{ten}, xin vợ xong chưa mà còn chưa thấy vào chấm công vậy?",
-"Nghe đồn {ten} giỏi võ công lẫn giỏi... nịnh vợ, vào công lẹ coi!",
-"{ten} ơi, công việc nhà xong, giờ tới lượt công bang hội đó nha!",
-"Giang hồ hiểm ác, nhưng vợ ở nhà còn đáng sợ hơn, {ten} xin phép xong chưa? 😆",
-"{ten}, hôm nay có kèo BOSS, đã báo cáo \"cấp trên\" ở nhà chưa?",
-"Môn phái đang điểm danh, {ten} mau vào kẻo bị ghi sổ đen!",
-"{ten} ơi, công chưa đủ mà bia thì đã cạn vại rồi đó nha 🍺",
-"{ten} là cao thủ hay chỉ cao thủ... nhậu? Vào chấm công coi thử!",
-"Bang chủ đang dòm, {ten} tranh thủ cày công kẻo bị nhắc tên!",
-"{ten}, hôm nay là ngày đẹp trời để vừa nhậu vừa đi PLD đó!",
-"Đệ tử {ten} trình diện! Hôm nay đi quẩy hoạt động gì nào?",
-"{ten}, chưa đi công đã đòi nhận thưởng, giang hồ đâu dễ ăn vậy đâu 😏",
-"{ten} ơi, bang hội không thiếu rượu, chỉ thiếu công của bạn thôi!",
-"{ten}, huynh đệ đang tám chuyện chờ bạn vào launch BOSS nè!",
-"{ten} ơi, giang hồ gọi tên bạn đi chấm công kìa, lẹ lên!",
-"{ten}, trốn công thì giỏi, mà trốn vợ lẫn bang chủ thì khó à nha 😏",
-"{ten} ơi, massage xong, bia xong, giờ chỉ còn thiếu mỗi cái công thôi!"
-];
-function loiChao(ten) { return CHAO_CN[Math.floor(Math.random() * CHAO_CN.length)].replace('{ten}', ten); }
 function ngayTuanHD(hd, homT) { return [2, 3, 4, 5, 6, 7, 8].map(t => { const ds = hd.filter(d => d.thu === t), n = ds.length, xg = ds.filter(d => d.co).length; return { t, st: !n ? 'none' : xg === n ? 'full' : xg === 0 ? 'miss' : 'half', today: t === homT }; }); }
 function nhomTheoLoai(hd) { const nhom = {}; hd.forEach(d => { const k = d.loai || 'KHAC'; (nhom[k] = nhom[k] || { loai: k, ten: d.ten, items: [] }).items.push(d); }); return Object.values(nhom); }
 function luongChiTietTongHtml(x) {
