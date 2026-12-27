@@ -94,6 +94,37 @@ const LOI = {
       '🐉 Bậc trượng nghĩa không nặng chuyện kim ngân, nhưng bổn bang vẫn mong trao tận tay.\nHẹn đại hiệp ở trận tới. 🍶'
     ]
   },
+  // Trang Luong cua toi khi tuan dang chay: xem duoc bat cu ngay nao nen khong nhac "nua tuan" hay "ca tuan"
+  TRANG: {
+    DU: [
+      '⚔️ Trận nào có trống, trận ấy có {ten}.\nChưa lỡ một hồi nào, phong thái cao thủ là đây. 👑',
+      '🐎 Vó ngựa {ten} đi tới đâu, cờ bang bay tới đó.\nĐã qua {x} trận vẹn toàn, bổn bang xin bái phục. 🚩',
+      '🗡️ {X} lần trống điểm, {x} lần kiếm tuốt khỏi vỏ.\nĐại hiệp {ten} giữ lời như đinh đóng cột. ⛰️',
+      '🏯 Có {ten} trấn giữ, sơn môn vững tựa bàn thạch.\nBổn bang rót sẵn chén rượu, chờ đại hiệp cạn cùng. 🍶',
+      '🔥 Kiếm khí của {ten} còn chưa nguội từ trận trước.\nTrận tới, bổn bang lại trông vào đại hiệp. ⚔️'
+    ],
+    KHA: [
+      '🚩 Dưới cờ bổn bang, {x} trận có bóng {ten}.\nThêm vài trận nữa, danh đại hiệp ắt vang xa. 🏆',
+      '🐉 {ten} ra tay {x} lần, lần nào cũng đáng ghi sổ.\nTrống trận sắp vang, mời đại hiệp giữ vững nhịp này. 🥁',
+      '🌊 Sóng trước vừa yên, sóng sau đã dậy.\n{ten} đã góp {x} phần công, phía trước còn chờ đại hiệp. ⛵',
+      '🍶 {X} trận kề vai, rượu đã thấm tình huynh đệ.\nHẹn {ten} ở trận tới, ta lại cùng tung hoành. 🐎',
+      '⛰️ Đường lên đỉnh đã qua quá nửa, {ten} chớ dừng chân.\nBổn bang vẫn sánh bước cùng đại hiệp. 🤝'
+    ],
+    IT: [
+      '🍃 {ten} mới xuất thủ {x} lần, hẳn đang giấu tuyệt chiêu.\nTrận tới, mong được thấy đại hiệp thi triển. 🗡️',
+      '🌙 Trăng còn sáng, đường còn dài, sổ công còn nhiều trang trống.\nMời {ten} cùng bổn bang viết tiếp. 🖌️',
+      '🐅 Mãnh hổ thong thả xuống núi, {ten} đã qua {x} trận.\nBổn bang chờ nghe tiếng gầm của đại hiệp. ⛰️',
+      '🏮 Đèn sơn môn vẫn thắp, chỗ của {ten} vẫn còn đó.\nTrống trận vang lên, mời đại hiệp về cùng huynh đệ. 🥁',
+      '🕊️ {X} phần công của {ten}, bổn bang đã ghi vào sổ.\nRảnh rang thêm chút, mời đại hiệp ghé thêm vài trận. 🍵'
+    ],
+    KHONG: [
+      '🍵 Trà mới pha còn nóng, chỉ thiếu {ten} là đủ mâm.\nTrận tới, mời đại hiệp ghé qua một chuyến. 🏮',
+      '🗡️ Kiếm báu nằm lâu cũng nhớ chủ.\n{ten} khi nào rảnh, mời rút kiếm cùng huynh đệ. 🤝',
+      '🐎 Tuấn mã của {ten} đã ăn no, đang gõ móng ngoài sân.\nChỉ chờ đại hiệp lên yên xuất trận. ⚔️',
+      '📜 Sổ công đã mở, trang của {ten} giấy còn thơm.\nMời đại hiệp đặt nét bút đầu tiên. 🖌️',
+      '🌙 Cao nhân thường xuất hiện sau cùng.\nBổn bang tin {ten} sắp hạ sơn. ⛰️'
+    ]
+  },
   NGHI: [
     '🗡️ Nghe tin {ten} tạm gác kiếm, bổn bang xin giữ chỗ.\nĐại hiệp cứ an lòng lo việc, khi về vẫn còn huynh đệ. 🏯',
     '🚩 {ten} tạm rời giang hồ ít hôm, cờ bang vẫn có tên đại hiệp.\nViệc xong thong thả trở lại, rượu vẫn còn ấm. 🍶',
@@ -109,12 +140,12 @@ function chu(n) {
 }
 const hoa = s => s.charAt(0).toUpperCase() + s.slice(1);
 function muc(x, y) { return !y ? '' : !x ? 'KHONG' : x >= y ? 'DU' : x / y >= .6 ? 'KHA' : 'IT'; }
-/** o: { kind, ten, stt, start (thu 2 cua tuan), x, y, nghi, kim } */
+/** o: { kind, ten, stt, start (thu 2 cua tuan), x, y, nghi, kim, ngau } ngau (0-1): lay cau ngau nhien, dung cho trang web; tin Zalo khong truyen */
 function loi(o) {
   let m = muc(o.x, o.y), ds;
   if (o.kind === 'LUONG') { m = !(Number(o.kim) > 0) ? 'KHONG' : m === 'DU' || m === 'KHA' ? m : 'IT'; ds = LOI.LUONG[m]; }
   else ds = !m ? LOI.CHUNG : o.nghi && m !== 'DU' ? LOI.NGHI : LOI[o.kind][m];
-  const tuan = Math.round(Date.parse(o.start) / 6048e5), v = { ten: String(o.ten), x: chu(o.x), y: chu(o.y) }; v.X = hoa(v.x); v.Y = hoa(v.y);
+  const tuan = o.ngau != null ? Math.floor(o.ngau * ds.length) - Number(o.stt) % ds.length + ds.length : Math.round(Date.parse(o.start) / 6048e5), v = { ten: String(o.ten), x: chu(o.x), y: chu(o.y) }; v.X = hoa(v.x); v.Y = hoa(v.y);
   return ds[(Number(o.stt) + tuan) % ds.length].replace(/\{(ten|x|y|X|Y)\}/g, (a, k) => v[k]);
 }
 module.exports = { LOI, chu, muc, loi };

@@ -5,6 +5,7 @@ const logic = require('./logic_thuan');
 const dbio = require('./db');
 const { xemLuongTuan } = require('./luong');
 const { chayTuan } = require('./lich_tuan');
+const { loi } = require('./loi_giang_ho');
 
 function homNayVN() {
   const vn = new Date(Date.now() + 7 * 3600 * 1000); // quy doi UTC -> gio VN (UTC+7)
@@ -76,8 +77,14 @@ async function xemCaNhan(q) {
   }
   const giaChips = data.theoLoai && daChot ? data.dsLoai.map((l, i) => ({ ma: l.ma, ten: l.ten, gia: Number(data.gia[i]) || 0, tongCong: Number((data.congLoai || [])[i]) || 0, quy: logic.tron((Number((data.quy || [])[i]) || 0) - (Number((data.buNhom || [])[i]) || 0), 2) })) : [];
 
+  // Loi giang ho tren trang: chi tinh cac buoi bang da cham, buoi chua toi khong tinh la vang
+  const loaiCua = {}; events.forEach(e => { loaiCua[e._id] = e.Loai_Cong; });
+  const dem = ds => new Set(ds.filter(c => c.Status === 'OK' && loaiCua[c.Event_ID]).map(c => c.Date + '|' + c.Event_ID)).size;
+  const loiGH = loi({ kind: daChot ? 'LUONG' : week.end <= homNayVN() ? 'CONG7' : 'TRANG', ten: r.Ingame_Canonical, stt, start: week.start, x: dem(chamCuaToi), y: dem(cham),
+    nghi: !!r.Nghi_Den && r.Nghi_Den >= week.start && (r.Nghi_Tu || '') <= week.end, kim: row ? row.tongKim : 0, ngau: Math.random() });
+
   return {
-    ok: true, daChot, stt, ingame: r.Ingame_Canonical, zalo: r.Zalo_Name, bang: tenBang, roiBang: r.Status === 'LEFT', daNoi: !!r.Zalo_Chat_ID,
+    ok: true, daChot, stt, loi: loiGH, ingame: r.Ingame_Canonical, zalo: r.Zalo_Name, bang: tenBang, roiBang: r.Status === 'LEFT', daNoi: !!r.Zalo_Chat_ID,
     week: { start: week.start, end: week.end, sheet: week.sheet },
     luong: row && daChot ? row.luong : 0, tongKim: row && daChot ? row.tongKim : 0, kimRieng: row && daChot ? row.kimRieng : 0, congGoc: row ? row.goc : 0,
     heSo: row ? row.heSo : (r.He_So !== '' && r.He_So != null ? Number(r.He_So) : null),
