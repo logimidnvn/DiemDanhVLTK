@@ -118,7 +118,7 @@ async function raSoat(q) {
   const nhanRoi = L.rows.filter(r => roi[r.stt] && r.tongKim > 0);
   if (nhanRoi.length) them('roi', 'vang', 'Người đã rời bang còn ' + so(nhanRoi.reduce((a, r) => a + r.tongKim, 0)) + ' kim', ke(nhanRoi.map(r => roi[r.stt] + ' ' + so(r.tongKim)), 4) + '. Có trong Lương phát nhưng không hiện ở tab Phát.', 'Phát riêng cho họ, hoặc gỡ công nếu không trả.', 'luong', 'Xem Lương', DUNG);
 
-  const thuongTrung = {}; kim.filter(k => k.Loai === 'RIENG' && !k.Nguon).forEach(k => { const m = [k.STT, k.So_Kim, k.Ghi_Chu || ''].join('|'); (thuongTrung[m] = thuongTrung[m] || []).push(k); });
+  const thuongTrung = {}; kim.filter(k => k.Loai === 'RIENG' && !k.Nguon).forEach(k => { const m = [k.STT, k.So_Kim, k.Quy, k.Ghi_Chu || ''].join('|'); (thuongTrung[m] = thuongTrung[m] || []).push(k); });
   const tt = Object.values(thuongTrung).filter(a => a.length > 1), tenStt = {}; roster.forEach(r => { tenStt[r.STT] = r.Ingame_Canonical; });
   if (tt.length) them('thuong_trung', 'vang', tt.length + ' người được thưởng giống nhau 2 lần', ke(tt.map(a => (tenStt[a[0].STT] || 'STT ' + a[0].STT) + ' ' + so(a[0].So_Kim) + ' kim'), 4) + '.', 'Nếu nhập trùng thì xoá bớt ở tab Thưởng.', 'thuong', 'Xem Thưởng', DUNG);
 
