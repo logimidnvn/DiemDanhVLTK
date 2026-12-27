@@ -3,7 +3,7 @@
 const logic = require('./logic_thuan');
 const dbio = require('./db');
 const nho = require('./nho_dem');
-const { tinhHoan } = require('./hoan_kim');
+const { tinhHoan, boChia } = require('./hoan_kim');
 
 // Danh sach loai cong mac dinh khi bang chua cau hinh Danh_Sach_Loai (khop voi LOP cung hardcode ben frontend).
 const MA_LOAI_MAC_DINH = ['PLD', 'QUA', 'BOSS', 'MB', 'VTT', 'CTC'];
@@ -14,7 +14,7 @@ const MA_LOAI_MAC_DINH = ['PLD', 'QUA', 'BOSS', 'MB', 'VTT', 'CTC'];
  * cau_hinh/config co them truong Danh_Sach_Loai: ['PLD','CTC','VTT',...] (thu tu hien thi, tuong duong cot loai cu).
  */
 async function xemLuongTuan(guildId, week) {
-  const [roster, cfg, heSo, rules, kimGhi] = await Promise.all([
+  const [roster, cfg, heSo, rules, kimLuu] = await Promise.all([
     dbio.layRoster(guildId),
     dbio.cauHinh(guildId),
     layDanhSach(guildId, 'he_so_cong'),
@@ -35,6 +35,7 @@ async function xemLuongTuan(guildId, week) {
     o[loai] = (o[loai] || 0) + 1;
   });
 
+  const kimGhi = boChia(kimLuu, congTheoStt); // thuong chia deu: chia lai theo cong hien tai
   // Hoan kim cho nguoi di: sinh ra tu cong cua tuan, khong nam trong collection kim
   const { khoan, hoan } = tinhHoan(cfg, week, loaiDung, congTheoStt, kimGhi), kim = khoan.length ? kimGhi.concat(khoan) : kimGhi;
 
