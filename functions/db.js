@@ -108,6 +108,11 @@ async function doiSTT(guildId, a, b, hoanDoi, thanhVien) {
   for (const [ten, cot] of [['cham_cong', 'STT'], ['kim', 'STT'], ['kim', 'Mua_STT'], ['phat_luong', 'STT'], ['tin_log', 'STT']]) for (const s of hoanDoi ? [a, b] : [a]) {
     (await G.collection(ten).where(cot, '==', s).get()).docs.forEach(d => dat(d, { [cot]: moi(s) }));
   }
+  // Thuong chia deu (CHIA) giu danh sach STT bo tick va tick them: cung phai di theo nguoi
+  (await G.collection('kim').where('Loai', '==', 'CHIA').get()).docs.forEach(d => {
+    const x = d.data(), p = {}; ['Bo', 'Them'].forEach(c => { const ds = x[c] || []; if (ds.some(s => moi(s) != null)) p[c] = ds.map(s => (moi(s) == null ? Number(s) : moi(s))); });
+    if (Object.keys(p).length) dat(d, p);
+  });
   const khoa = o => { const r = {}; Object.keys(o || {}).forEach(k => { const m = moi(k); r[m == null ? k : m] = o[k]; }); return r; };
   (await G.collection('tuan_chot').get()).docs.forEach(d => { // so da chot di theo nguoi, so kim giu nguyen
     const x = d.data(), P = x.payroll, p = {}, co = o => o && (o[a] !== undefined || (hoanDoi && o[b] !== undefined));

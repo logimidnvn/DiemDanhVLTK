@@ -81,11 +81,15 @@ async function themThuong(q, by) {
   if (q.xacNhan === false) return { ok: !loi.length && entries.length > 0, loi, list: entries, tong };
   if (loi.length || !entries.length) throw new Error(loi[0] || 'Chưa có khoản thưởng nào hợp lệ');
 
+  // Chia deu theo loai hoat dong thi luon tu chia lai khi doi cong. Man hinh khong gui danh sach bo tick / tick them (ban cu con mo) thi may chu tu so voi cong hien tai
+  const theoLoai = q.quy && q.quy !== 'CHUNG' && !(q.text && String(q.text).trim());
+  if (theoLoai && !q.tuChia) { const di = await nguoiDi(q.guild, q.week, String(q.quy)), ch = new Set(entries.map(e => e.stt)); q = Object.assign({}, q, { tuChia: true, bo: [...di].filter(s => !ch.has(s)), them: [...ch].filter(s => !di.has(s)) }); }
+
   // Ghi 1 lan: du ca danh sach hoac khong ghi gi. Ma lenh da co roi (bam 2 lan, mang cham gui lai) thi khong ghi them.
   const col = dbio.db().collection('guilds').doc(q.guild).collection('kim'), lenh = String(q.maLenh || '');
   return ghiTuan(q.guild, q.week, 'Tuần đã chốt lương, không thể thưởng thêm', async t => {
     if (lenh && !(await t.get(col.where('Ma_Lenh', '==', lenh).limit(1))).empty) return { ok: true, daCo: true, list: entries, tong };
-    if (q.tuChia && q.quy && q.quy !== 'CHUNG') { // chia deu theo loai hoat dong: chi luu tong, nguoi nhan tinh theo cong (hoan_kim.boChia)
+    if (theoLoai) { // chia deu theo loai hoat dong: chi luu tong, nguoi nhan tinh theo cong (hoan_kim.boChia)
       const so = a => Array.from(new Set((Array.isArray(a) ? a : []).map(Number).filter(n => Number.isInteger(n) && n > 0))).slice(0, 500);
       t.set(col.doc(), Object.assign({ Week_Sheet: q.week, Loai: 'CHIA', Quy: String(q.quy), So_Kim: logic.tron(tong, 2), Bo: so(q.bo), Them: so(q.them), Ghi_Chu: String(q.ghiChu || '').slice(0, 200), Ma_Lenh: lenh || col.doc().id, Active: true, By: by || '', Created_At: new Date().toISOString() }, q.bangChu ? { Bang_Chu: true } : {}));
       return { ok: true, list: entries, tong: logic.tron(tong, 2) };
@@ -96,6 +100,11 @@ async function themThuong(q, by) {
     }));
     return { ok: true, list: entries, tong };
   });
+}
+/** STT co cong loai `ma` trong tuan */
+async function nguoiDi(g, week, ma) {
+  const [lich, cham] = await Promise.all([dbio.layLichHoatDong(g), dbio.layChamCongTuan(g, week)]), id = new Set(lich.filter(e => e.Loai_Cong === ma).map(e => e.Event_ID));
+  return new Set(cham.filter(r => r.Status === 'OK' && id.has(r.Event_ID)).map(r => Number(r.STT)));
 }
 // Nut chia deu gui len so da chia theo kieu may (33.333333333333336 hoac 1.125): do la so le, khong phai dau ngan cach nghin
 const soChia = v => (typeof v === 'number' ? v : /^\d+\.\d*[1-9]$/.test(String(v)) ? Number(v) : logic.soNhap(v));
