@@ -27,6 +27,8 @@ const nho = require('./nho_dem');
 const formMoi = require('./form_moi');
 const itDi = require('./it_di');
 const docAnh = require('./doc_anh');
+const matKhau = require('./mat_khau');
+const nhatKy = require('./nhat_ky');
 
 /** Nhung action da port xong. moi muc: { quyen?: ten quyen trong auth.QUYEN (bo qua = khong kiem tra theo bang),
  * can: 'q'|'guild'|'guildWeek'|'none', goi: async (nguoiGoi, q) => ket qua } */
@@ -132,6 +134,9 @@ const HANH_DONG = {
   luuMoc: { quyen: 'luuMoc', goi: (u, q) => caidat.luuMoc(q) },
   xemCachTinh: { quyen: 'xemCachTinh', goi: (u, q) => caidat.xemCachTinh(q) },
 
+  xemMK: { quyen: 'xemMK', goi: (u, q) => matKhau.xemMK(q) },
+  capMK: { quyen: 'capMK', goi: (u, q) => matKhau.capMK(q, u.ten || u.id) },
+  xemNhatKy: { goi: (u, q) => nhatKy.xemNhatKy(u, q) }, // tu chan: chi tai khoan chu
   capMa: { quyen: 'capMa', goi: (u, q) => members.capMa(q) },
   dsBangTT: { goi: (u) => formMoi.dsBangTT(u) }, // tu loc theo quyen tung bang
   xemBangCT: { quyen: 'xemBangCT', goi: (u, q) => formMoi.xemBangCT(q) },
@@ -162,7 +167,7 @@ const DOC_NHO = new Set(['nhacViec', 'xem', 'xemThang', 'dsThanhVien', 'xemTongK
 // Lenh ghi chi dung toi 1 nhom du lieu. Lenh la khong khai bao o day thi coi nhu doi TAT CA, nen them lenh moi khong so quen.
 const KIM_TUAN = ['themKim', 'themThuong', 'luuDauGia', 'banTon', 'chiaGiai', 'goChiaGiai']; // chi ghi vao tuan q.week (luuDauGia co id: co the la tuan khac)
 const CHI_KIM = KIM_TUAN.concat('tatKim', 'suaKim', 'nhanKim', 'xoaDauGia');
-const NHOM_GHI = Object.assign({ luuGemini: [], chamBangTay: ['cham'], xoaCongHD: ['cham'], suaCong: ['cham'], congTen: ['cham'], tickPhat: [], boQuaRaSoat: [], guiThuCanhBao: [], guiPhieuCho: [], luuCanhBao: ['khac'], luuItDi: [], nhacItDi: ['khac'], xinNghi: ['khac'], luuForm: ['don'], tuChoiDon: ['don'], goNoi: ['khac'], guiNgay: ['khac'], guiTinGiu: ['khac'], guiLaiLoi: ['khac'] },
+const NHOM_GHI = Object.assign({ luuGemini: [], chamBangTay: ['cham'], xoaCongHD: ['cham'], suaCong: ['cham'], congTen: ['cham'], tickPhat: [], boQuaRaSoat: [], guiThuCanhBao: [], guiPhieuCho: [], luuCanhBao: ['khac'], luuItDi: [], nhacItDi: ['khac'], xinNghi: ['khac'], luuForm: ['don'], capMK: [], tuChoiDon: ['don'], goNoi: ['khac'], guiNgay: ['khac'], guiTinGiu: ['khac'], guiLaiLoi: ['khac'] },
   Object.fromEntries(CHI_KIM.map(a => [a, ['kim', 'kimall']])), Object.fromEntries(['taoUser', 'suaUser', 'doiTen', 'doiMatKhau', 'datLaiTatCaMK'].map(a => [a, []])));
 const CA_HE_THONG = ['themBang', 'suaBang', 'xoaBang', 'xoaLichVaCong'];
 const chiDoc = a => /^(xem|ds)/.test(a) || ['toi', 'nhacViec', 'raSoat', 'demCongLich'].indexOf(a) >= 0;
@@ -173,7 +178,8 @@ function nhomGhi(q) {
   return NHOM_GHI[q.action];
 }
 
-async function chay(dn, u, q) {
+async function chay(dn, u, q) { const kq = await chayLenh(dn, u, q); if (!chiDoc(q.action) && !DOC_NHO.has(q.action)) await nhatKy.ghi(u, q, kq); return kq; }
+async function chayLenh(dn, u, q) {
   const a = q.action;
   if (DOC_NHO.has(a)) return nho.trong(() => dn.goi(u, q));
   if (chiDoc(a)) return dn.goi(u, q);
@@ -201,6 +207,9 @@ const SAI_TOI_DA = 10, SAI_CHO = 10 * 60e3, saiMK = new Map();
 const khoaSai = (q, ip) => String(q.user || '').toLowerCase().slice(0, 40) + '|' + (ip || '');
 function dangKhoa(k) { const x = saiMK.get(k); if (!x) return false; if (Date.now() - x.luc > SAI_CHO) { saiMK.delete(k); return false; } return x.n >= SAI_TOI_DA; }
 function ghiSai(k) { const x = saiMK.get(k); if (x) x.n++; else { if (saiMK.size >= 2000) saiMK.delete(saiMK.keys().next().value); saiMK.set(k, { n: 1, luc: Date.now() }); } }
+/** Chan 1 dia chi mang thu qua nhieu lan trong 10 phut (nhieu nguoi co the chung 1 mang di dong nen de rong tay) */
+const demIP = new Map();
+function nhieuQua(k, toiDa) { let x = demIP.get(k); if (!x || Date.now() - x.luc > SAI_CHO) { if (demIP.size >= 2000) demIP.delete(demIP.keys().next().value); demIP.set(k, x = { n: 0, luc: Date.now() }); } if (++x.n > toiDa) throw new Error('Thử quá nhiều lần, đợi 10 phút rồi thử lại'); }
 /** Dang nhap 1 lan cho ca goi: nhieu lenh cung goi chi doc tai khoan 1 lan */
 async function dangNhap(q, ip) {
   const k = khoaSai(q, ip); if (!q.user || !q.key) return null;
@@ -214,11 +223,13 @@ async function thucThi(q, ip, chung) {
   try {
     // 'xemMa': man hinh nguoi choi tu nhap Ma kich hoat rieng, khong co tai khoan quan tri (user/key) nen
     // khong qua auth.xacThuc nhu cac lenh khac - ham players.xemCaNhan tu xac thuc bang chinh ma do.
-    if (q.action === 'xemMa') return await nho.trong(() => players.xemCaNhan(q));
-    // 'dsBangCongKhai'/'timMaTuDong': man hinh "Tu tim ma" cho nguoi choi, cung khong co tai khoan nen
-    // bo qua auth.xacThuc - chi tra ve id/ten Bang (khong du lieu nhay cam) va tu xac thuc bang STT+ten+Bang.
+    if (q.action === 'xemMa') return await nho.trong(() => players.xemCaNhan(q, q.user && q.key && (async g => { // thu ky da dang nhap mo phieu cua nguoi choi: khong hoi mat khau
+      try { const u = await (chung ? (chung.u = chung.u || dangNhap(q, ip)) : dangNhap(q, ip)); return !!u && (await auth.capCua(u, g)).indexOf('ADMIN_BANG') >= 0; } catch (e) { return false; } })));
+    if (q.action === 'taoMK') { nhieuQua('tao|' + ip, 30); return await nhatKy.nguoiChoi(await matKhau.taoMK(q), 'tự tạo mật khẩu xem lương'); }
+    if (q.action === 'doiMK') return await nhatKy.nguoiChoi(await matKhau.doiMK(q), 'đổi mật khẩu tạm sang mật khẩu mới');
+    if (q.action === 'vaoMK') { nhieuQua('vao|' + ip, 60); const r = await matKhau.vaoMK(q); delete r._ai; return r; }
+    // 'dsBangCongKhai': man hinh nguoi choi, khong co tai khoan, chi tra ve id/ten bang.
     if (q.action === 'dsBangCongKhai') return await players.dsBangCongKhai();
-    if (q.action === 'timMaTuDong') return await players.timMaTuDong(q);
     if (q.action === 'timNguoi') return await nho.trong(() => players.timNguoi(q));
 
     // Form nguoi moi (#moi=<bang>): nguoi dien khong co tai khoan. guiForm tu bao bo nho dem khi ghi.
