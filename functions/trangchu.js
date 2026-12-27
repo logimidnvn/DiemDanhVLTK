@@ -71,7 +71,7 @@ async function xem(guildId, date, u) {
   const tien = payrollInfo.on ? tienPhat(daChot ? await layKimTuan(guildId, week.sheet) : payrollInfo.kim || [], (payrollInfo.tong || {}).canPhat || 0, payrollInfo) : null;
   const cfg = payrollInfo.on ? await dbio.cauHinh(guildId) : {}, bangChu = u && payrollInfo.on ? phanBangChu(cfg, u, payrollInfo) : null; // chi tai khoan Bang chu cua bang nay moi nhan duoc
   return {
-    ok: true, tien, bangChu, hoan: payrollInfo.hoan || [], hoanCai: caiHoan(cfg, week.start), giuPhieu: !!(chot && chot.Phieu_Cho), daChot, week, events, cot, evLoai,
+    ok: true, tien, bangChu, hoan: payrollInfo.hoan || [], chiaTrong: (!daChot && payrollInfo.chiaTrong) || [], hoanCai: caiHoan(cfg, week.start), giuPhieu: !!(chot && chot.Phieu_Cho), daChot, week, events, cot, evLoai,
     dsLoai: payrollInfo.dsLoai || [], loai: payrollInfo.loai || [],
     cachChia: payrollInfo.theoLoai ? 'THEO_LOAI' : 'TONG',
     tinhLuong: !!payrollInfo.on, coSheet: true,
