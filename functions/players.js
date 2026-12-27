@@ -88,7 +88,7 @@ async function xemCaNhan(q, quanTri) {
     luong: row && daChot ? row.luong : 0, tongKim: row && daChot ? row.tongKim : 0, kimRieng: row && daChot ? row.kimRieng : 0, congGoc: row ? row.goc : 0,
     heSo: row ? row.heSo : (r.He_So !== '' && r.He_So != null ? Number(r.He_So) : null),
     mode, formula, giaChips, tongBang: daChot ? { thu: data.tong.thu, chi: data.tong.chi, thuong: data.tong.tongThuong, conLai: data.tong.conLai } : null,
-    hoatDong, dsLoai: data.dsLoai || [], kim: (daChot ? data.kim || [] : []).map(({ Nguoi_Mua, Mua_STT, Da_Nhan, By, ...k }) => k), // nguoi choi thay mon va gia, khong thay ai mua
+    hoatDong, dsLoai: data.dsLoai || [], kim: (daChot ? data.kim || [] : []).map(({ Nguoi_Mua, Mua_STT, Da_Nhan, By, Bang_Chu, ...k }) => (Bang_Chu && k.Loai === 'RIENG' ? Object.assign(k, { Bang_Chu }) : k)), // nguoi choi thay mon va gia, khong thay ai mua
     loai: data.loai || []
   };
 }
