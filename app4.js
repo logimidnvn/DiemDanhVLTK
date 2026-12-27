@@ -41,9 +41,9 @@ function piTipCaNhan(v) {
   tip(tieu, than);
 }
 function luongChiTietCaNhanHtml(x) {
-  const f = x.formula;
-  return h`${(x.giaChips || []).length ? h`<p class="sub" style="font-weight:700;margin:14px 0 8px">Kim 1 công theo loại hoạt động</p>
-  <div style="display:flex;flex-wrap:wrap;gap:7px;margin-top:9px;margin-bottom:6px">${x.giaChips.map(g => h`<span class="${lop(g.ma)}" style="background:var(--cn);color:var(--ct);border-radius:999px;padding:4px 10px;font-size:12.5px;white-space:nowrap;display:inline-flex;align-items:center;gap:4px">${g.ten} <b>${so(lamTronCong(g.gia))}</b><button type="button" class="ibtn" data-a="piTip" data-v="gia|${g.ma}" aria-label="Vì sao">i</button></span>`)}</div>
+  const f = x.formula, chips = (x.giaChips || []).filter(g => f.dong.some(d => d.ten === g.ten)); // chỉ hoạt động người chơi có đi
+  return h`${chips.length ? h`<p class="sub" style="font-weight:700;margin:14px 0 8px">Kim 1 công theo loại hoạt động</p>
+  <div style="display:flex;flex-wrap:wrap;gap:7px;margin-top:9px;margin-bottom:6px">${chips.map(g => h`<span class="${lop(g.ma)}" style="background:var(--cn);color:var(--ct);border-radius:999px;padding:4px 10px;font-size:12.5px;white-space:nowrap;display:inline-flex;align-items:center;gap:4px">${g.ten} <b>${so(lamTronCong(g.gia))}</b><button type="button" class="ibtn" data-a="piTip" data-v="gia|${g.ma}" aria-label="Vì sao">i</button></span>`)}</div>
   <p class="sub" style="font-size:12px;margin:0 0 10px">Bấm vào i để kiểm tra chi tiết</p>` : ''}
   <p class="sub" style="font-weight:700;margin:10px 0 2px">Lương chi tiết</p>
   <p class="sub" style="margin:0 0 8px">Hệ số: ${so(f.heSo)}</p>
