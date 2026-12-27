@@ -62,15 +62,21 @@ async function xemDauGia(q) {
   const [ng, tatCa, ton, daChot] = await Promise.all([nguon(q.guild), kimGanDay(q.guild, q.week), hangTon(q.guild), payroll.daKhoaTuan(q.guild, q.week)]);
   const kim = tatCa.filter(chay), tuan = kim.filter(k => k.Week_Sheet === q.week), moi = (a, b) => String(b.Created_At || '').localeCompare(String(a.Created_At || ''));
   // Don gia lan ban gan nhat cua tung mon, de goi y gia; va nguoi duoc chia lan gan nhat cua tung giai
-  const gia = {}, nhoChia = {};
+  const gia = {}, nhoChia = {}, nhoTeam = {};
   kim.filter(k => k.Nguon === 'DAU_GIA' && !k.Knb).sort(moi).forEach(k => { const t = logic.khoa(k.Vat_Pham); if (t && !gia[t]) gia[t] = { ten: k.Vat_Pham, don: Number(k.Tong_Goc) / (Number(k.So_Luong) || 1) }; });
   const lan = {};
-  kim.filter(k => k.Nguon === 'GIAI').sort(moi).forEach(k => { const m = k.Nguon_Ma; if (!lan[m]) { lan[m] = k.Ma_Lenh; nhoChia[m] = []; } if (lan[m] === k.Ma_Lenh) nhoChia[m].push(Number(k.STT)); });
+  // Ke ca lan vua go: go de chia lai thi nguoi va team van con san
+  tatCa.filter(k => k.Nguon === 'GIAI').sort(moi).forEach(k => {
+    const m = k.Nguon_Ma; if (!lan[m]) { lan[m] = k.Ma_Lenh; nhoChia[m] = []; } if (lan[m] === k.Ma_Lenh) nhoChia[m].push(Number(k.STT));
+    if (!k.Team) return; const r = nhoTeam[m] = nhoTeam[m] || { lenh: k.Ma_Lenh, t: [] }; if (r.lenh !== k.Ma_Lenh) return;
+    const i = Number(k.Team) - 1; (r.t[i] = r.t[i] || { p: Number(k.Team_TL), ds: [] }).ds.push(Number(k.STT));
+  });
+  Object.keys(nhoTeam).forEach(m => { nhoTeam[m] = nhoTeam[m].t.filter(Boolean); });
   return {
-    ok: true, daChot, quyGiai: { ma: ng.quy, ten: ng.tenQuy }, giai: ng.giai.map(x => ({ ma: x.ma, ten: x.ten, tl: Number(x.tl), mau: x.mau || 0 })), gia, nho: nhoChia, cho: choChia(tuan),
+    ok: true, daChot, quyGiai: { ma: ng.quy, ten: ng.tenQuy }, giai: ng.giai.map(x => ({ ma: x.ma, ten: x.ten, tl: Number(x.tl), mau: x.mau || 0 })), gia, nho: nhoChia, nhoTeam, cho: choChia(tuan),
     khoan: tuan.filter(k => k.Nguon === 'DAU_GIA').sort(moi).map(k => ({ id: k._id, n: k.Nguon_Ma, ten: k.Nguon_Ten, vp: k.Vat_Pham, sl: Number(k.So_Luong) || 1, ai: k.Nguoi_Mua || '', stt: k.Mua_STT || null, kim: Number(k.Tong_Goc), bang: Number(k.So_Kim), tl: k.Ty_Le == null ? null : Number(k.Ty_Le), nhan: k.Da_Nhan !== false, knb: !!k.Knb, gc: k.Ghi_Chu || '' })),
     ton: ton.filter(chay).sort(moi).map(k => ({ id: k._id, n: k.Nguon_Ma, ten: k.Nguon_Ten, vp: k.Vat_Pham, sl: Number(k.So_Luong) || 1, kim: Number(k.Gia) || 0, gc: k.Ghi_Chu || '' })),
-    chia: Object.values(tuan.filter(k => k.Nguon === 'GIAI').sort(moi).reduce((o, k) => { const r = o[k.Ma_Lenh] = o[k.Ma_Lenh] || { lenh: k.Ma_Lenh, ma: k.Nguon_Ma, ten: k.Nguon_Ten, ds: [] }; r.ds.push({ stt: Number(k.STT), kim: Number(k.So_Kim) }); return o; }, {}))
+    chia: Object.values(tuan.filter(k => k.Nguon === 'GIAI').sort(moi).reduce((o, k) => { const r = o[k.Ma_Lenh] = o[k.Ma_Lenh] || { lenh: k.Ma_Lenh, ma: k.Nguon_Ma, ten: k.Nguon_Ten, ds: [] }; r.ds.push(Object.assign({ stt: Number(k.STT), kim: Number(k.So_Kim) }, k.Team ? { team: Number(k.Team), p: Number(k.Team_TL) } : {})); return o; }, {}))
   };
 }
 
@@ -174,7 +180,7 @@ async function xoaGiai(q) {
   return { ok: true };
 }
 
-/** Chia kim cho nguoi danh giai. q: { guild, week, ma, maLenh, ds: [{ stt, kim }] } */
+/** Chia kim cho nguoi danh giai. q: { guild, week, ma, maLenh, ds: [{ stt, kim, team }], tl: [65, 35] khi chia theo team } */
 async function chiaGiai(q, by) {
   await choMo(q.guild, q.week);
   const lenh = chu(q.maLenh, 40); if (!lenh) throw new Error('Thiếu mã lệnh');
@@ -182,8 +188,14 @@ async function chiaGiai(q, by) {
   if (kim.some(k => k.Ma_Lenh === lenh)) return { ok: true, daCo: true };
   const c = choChia(kim).find(x => x.ma === q.ma); if (!c || !(c.cho > 0)) throw new Error('Không còn kim chờ chia');
   const co = new Set((await dbio.layRoster(q.guild)).filter(r => r.Status !== 'LEFT').map(r => Number(r.STT))), thay = new Set();
-  const ds = (Array.isArray(q.ds) ? q.ds : []).map(x => ({ stt: Number(x.stt), kim: tron(Number(x.kim)) })).filter(x => x.kim > 0);
+  const ds = (Array.isArray(q.ds) ? q.ds : []).map(x => ({ stt: Number(x.stt), kim: tron(Number(x.kim)), team: Number(x.team) || 0 })).filter(x => x.kim > 0);
   if (!ds.length || ds.length > 200) throw new Error('Chưa chọn ai');
+  const tl = q.tl == null ? null : (Array.isArray(q.tl) ? q.tl : []).map(Number);
+  if (tl) {
+    if (tl.length < 2 || tl.length > 3 || tl.some(p => !(p > 0)) || Math.abs(tl.reduce((a, p) => a + p, 0) - 100) > 0.001) throw new Error('Tỷ lệ các team phải đủ 100%');
+    tl.forEach((p, i) => { if (!ds.some(x => x.team === i + 1)) throw new Error('Team ' + (i + 1) + ' chưa có ai'); });
+    if (ds.some(x => !tl[x.team - 1])) throw new Error('Có người chưa xếp team');
+  }
   ds.forEach(x => { if (!co.has(x.stt)) throw new Error('STT ' + x.stt + ' không có trong bang'); if (thay.has(x.stt)) throw new Error('STT ' + x.stt + ' bị lặp'); thay.add(x.stt); });
   const tong = tron(ds.reduce((a, x) => a + x.kim, 0)); if (tong > c.cho + 0.001) throw new Error('Vượt số kim chờ chia (' + c.cho + ')');
   // Chia deu bi le 0,01: phan le don vao nguoi dau de tong dung bang so cho chia
@@ -193,7 +205,7 @@ async function chiaGiai(q, by) {
     const nay = (await t.get(cc.where('Week_Sheet', '==', q.week))).docs.map(d => d.data()).filter(chay); // doc lai trong giao dich: 2 nguoi chia cung luc khong chia lo
     if (nay.some(k => k.Ma_Lenh === lenh)) return { ok: true, daCo: true };
     if (tron(ds.reduce((a, x) => a + x.kim, 0)) > ((choChia(nay).find(x => x.ma === q.ma) || {}).cho || 0) + 0.001) throw new Error('Vừa có người chia giải này, mở lại để xem');
-    ds.forEach(x => t.set(cc.doc(), { Week_Sheet: q.week, Loai: 'RIENG', Quy: quy, STT: x.stt, So_Kim: x.kim, Nguon: 'GIAI', Nguon_Ma: q.ma, Nguon_Ten: c.ten, Ghi_Chu: c.ten, Ma_Lenh: lenh, Active: true, By: by || '', Created_At: luc }));
+    ds.forEach(x => t.set(cc.doc(), Object.assign({ Week_Sheet: q.week, Loai: 'RIENG', Quy: quy, STT: x.stt, So_Kim: x.kim, Nguon: 'GIAI', Nguon_Ma: q.ma, Nguon_Ten: c.ten, Ghi_Chu: c.ten, Ma_Lenh: lenh, Active: true, By: by || '', Created_At: luc }, tl ? { Team: x.team, Team_TL: tl[x.team - 1] } : {})));
     return { ok: true, so: ds.length };
   });
 }

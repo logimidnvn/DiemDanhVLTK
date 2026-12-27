@@ -183,19 +183,69 @@ function giaiForm(ma, ds, xong) {
 async function giaiLuuDo(v, d, nut) { const ten = dgV('#gt'), tl = giaiDoc(); if (!ten) return dgLoi('Nhập tên hoạt động'); if (tl == null) return dgLoi('Tỷ lệ từ 0 đến 100'); const M = DGM; if (await dgGuiNut(nut, () => goi('luuGiai', { ma: M.ma, ten, tl }))) { await dgDong(); bao('Đã lưu ' + ten + ', bang ' + so(tl) + '%'); await M.xong(); } }
 
 /* ----- chia kim cho người đánh giải (tab Thưởng) ----- */
+const gcNhom = ds => [...new Set(ds.map(x => x.team || 0))].sort((a, b) => a - b).map(t => { const d = ds.filter(x => (x.team || 0) === t); return { t, p: d[0].p, ds: d }; });
 async function giaiThuong() {
   if (!co('TINH_LUONG')) return '';
   const d = await dgTai(); if (!d.cho.length) return ''; const ten = s => (dgTV.find(t => t.stt === s) || { ingame: 'STT ' + s }).ingame;
-  return h`<section class="gt-dg"><div class="dau-dg"><h2>Từ đánh giải</h2><span class="sub">Tự nhớ từ Đấu giá</span></div><div class="ds">${d.cho.map(c => h`<div class="dg-q"><span><strong>${c.ten}</strong><span class="sub ${c.cho < 0 ? 'bad' : ''}">${c.cho > 0 ? 'Còn chờ chia ' + l2(c.cho) + ' kim' : c.cho < 0 ? 'Chia lố ' + l2(-c.cho) + ' kim' : 'Đã chia hết'}${c.da ? ', đã chia ' + l2(c.da) : ''}</span></span>${c.cho > 0 ? h`<button type="button" class="ban-dg" data-a="gcMo" data-v="${c.ma}">Chia</button>` : ''}</div>`)}${d.chia.map(r => h`<div class="dg-q"><span><strong>Đã chia ${r.ten}: ${l2(r.ds.reduce((a, x) => a + x.kim, 0))} kim</strong><span class="sub">${r.ds.map(x => ten(x.stt) + ' ' + l2(x.kim)).join(', ')}</span></span><button type="button" class="btn chu" data-a="gcGo" data-v="${r.lenh}">Gỡ</button></div>`)}</div></section>`;
+  return h`<section class="gt-dg"><div class="dau-dg"><h2>Từ đánh giải</h2><span class="sub">Tự nhớ từ Đấu giá</span></div><div class="ds">${d.cho.map(c => h`<div class="dg-q"><span><strong>${c.ten}</strong><span class="sub ${c.cho < 0 ? 'bad' : ''}">${c.cho > 0 ? 'Còn chờ chia ' + l2(c.cho) + ' kim' : c.cho < 0 ? 'Chia lố ' + l2(-c.cho) + ' kim' : 'Đã chia hết'}${c.da ? ', đã chia ' + l2(c.da) : ''}</span></span>${c.cho > 0 ? h`<button type="button" class="ban-dg" data-a="gcMo" data-v="${c.ma}">Chia</button>` : ''}</div>`)}${d.chia.map(r => h`<div class="dg-q"><span><strong>Đã chia ${r.ten}: ${l2(r.ds.reduce((a, x) => a + x.kim, 0))} kim</strong>${gcNhom(r.ds).map(n => h`<span class="sub">${n.t ? h`<b>Team ${n.t} (${so(n.p)}%):</b> ` : ''}${n.ds.map(x => ten(x.stt) + ' ' + l2(x.kim)).join(', ')}</span>`)}</span><button type="button" class="btn chu" data-a="gcGo" data-v="${r.lenh}">Gỡ</button></div>`)}</div></section>`;
 }
+/** Kiểu 'team': t = [{ p: tỷ lệ %, ds: Set STT }], mo = số thứ tự team đang chọn người, -1 là không chọn */
 function gcForm(ma) {
-  const c = DG.d.cho.find(x => x.ma === ma); if (!c) return ve(); const nho = (DG.d.nho[ma] || []).filter(s => dgTV.some(t => t.stt === s)); DGC = { c, kieu: 'deu', chon: new Set(nho), tien: {}, dau: new Set(nho), lenh: dgMa() }; dlg.classList.remove('giua');
-  tam('Chia kim ' + c.ten, 'Còn chờ ' + l2(c.cho) + ' kim cho người đánh giải', h`<div class="loc" id="kc"><button type="button" data-a="gcKieu" data-v="deu">Chia đều</button><button type="button" data-a="gcKieu" data-v="rieng">Riêng từng người</button></div><input id="timc" type="search" autocomplete="off" placeholder="Tìm tên Zalo, ingame hoặc STT" aria-label="Tìm người chơi"><p class="sub">${nho.length ? 'Đã chọn sẵn ' + nho.length + ' người như lần trước' : 'Chọn người đã đánh giải'}</p><div class="ngl thap" id="cl"></div><p class="kq" id="kq" role="status"></p><p class="bad" id="dloi" role="alert" hidden></p><div class="luu"><button class="btn" type="button" data-a="dong">Huỷ</button><button class="btn main" type="button" data-a="gcLuu" id="gcl">Ghi thưởng</button></div>`); gcVe();
+  const c = DG.d.cho.find(x => x.ma === ma); if (!c) return ve(); const con = L => (L || []).filter(s => dgTV.some(t => t.stt === s)), nho = con(DG.d.nho[ma]), T = (DG.d.nhoTeam || {})[ma];
+  DGC = { c, kieu: 'team', chon: new Set(nho), tien: {}, dau: new Set(nho), lenh: dgMa(), tong: c.cho, mo: -1, nho: nho.length, t: T && T.length > 1 ? T.map(x => ({ p: x.p, ds: new Set(con(x.ds)) })) : [65, 35].map(p => ({ p, ds: new Set() })) }; dlg.classList.remove('giua');
+  tam('Chia kim ' + c.ten, 'Còn chờ ' + l2(c.cho) + ' kim cho người đánh giải', h`<div class="loc" id="kc"><button type="button" data-a="gcKieu" data-v="deu">Chia đều</button><button type="button" data-a="gcKieu" data-v="rieng">Từng người</button><button type="button" data-a="gcKieu" data-v="team">Theo team</button></div><div id="gct"></div><div id="gcn"><h3 id="gch" tabindex="-1"></h3><input id="timc" type="search" autocomplete="off" placeholder="Tìm tên Zalo, ingame hoặc STT" aria-label="Tìm người chơi"><p class="sub" id="gcs"></p><div class="ngl thap" id="cl"></div></div><p class="kq" id="kq" role="status"></p><p class="bad" id="dloi" role="alert" hidden></p><button class="btn main" type="button" data-a="gcMoTeam" data-v="-1" id="gcx">Xong</button><div class="luu" id="gcb"><button class="btn" type="button" data-a="dong">Huỷ</button><button class="btn main" type="button" data-a="gcLuu" id="gcl">Ghi thưởng</button></div>`); gcVe();
 }
-const gcTinh = () => { const a = [...DGC.chon]; return a.map(s => ({ stt: s, kim: DGC.kieu === 'deu' ? Math.floor(DGC.c.cho / a.length * 100 + 1e-6) / 100 : DGC.tien[s] || 0 })); };
-function gcKQ() { const d = gcTinh(), t = DGC.c.cho, s = Math.round(d.reduce((a, x) => a + x.kim, 0) * 100) / 100, q = $('#kq'); q.className = 'kq' + (s > t ? ' bad' : ''); q.textContent = !d.length ? 'Chưa chọn ai' : DGC.kieu === 'deu' ? d.length + ' người, mỗi người ' + l2(d[0].kim) + ' kim' : s > t ? 'Vượt ' + l2(s - t) + ' kim' : 'Đã nhập ' + l2(s) + ' / ' + l2(t) + ' kim'; $('#gcl').disabled = !s || s > t; }
-function gcVe() { [...$('#kc').children].forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === DGC.kieu))); $('#cl').innerHTML = out(h`${dgLocNguoi($('#timc').value).sort((a, b) => DGC.dau.has(b.stt) - DGC.dau.has(a.stt) || a.stt - b.stt).map(x => h`<div class="ngr hc"><label><input type="checkbox" data-gc="${x.stt}" ${DGC.chon.has(x.stt) ? 'checked' : ''}><span><b>${x.ingame}</b><i>STT ${x.stt}${x.zalo ? ', Zalo: ' + x.zalo : ''}</i></span></label>${DGC.kieu === 'rieng' && DGC.chon.has(x.stt) ? h`<input class="tien" inputmode="decimal" data-gt="${x.stt}" value="${DGC.tien[x.stt] ? so(DGC.tien[x.stt]) : ''}" placeholder="0" aria-label="Số kim của ${x.ingame}">` : ''}</div>`)}`); gcKQ(); }
-async function gcLuuDo(v, d, nut) { const ds = gcTinh().filter(x => x.kim > 0); if (await dgGuiNut(nut, () => goi('chiaGiai', { week: S.x.week.sheet, ma: DGC.c.ma, maLenh: DGC.lenh, ds }))) await dgXong('Đã ghi thưởng cho ' + ds.length + ' người'); }
+/** Chia team tính bằng xu (0,01 kim): team cuối nhận phần còn lại, phần lẻ trong team dồn cho người đầu, nên tổng luôn đúng số đã nhập */
+function gcTeam() {
+  const T = Math.round((DGC.tong || 0) * 100); let con = T;
+  return DGC.t.map((t, i) => { const x = i === DGC.t.length - 1 ? con : Math.min(con, Math.round(T * (t.p || 0) / 100)), n = t.ds.size, moi = n ? Math.floor(x / n) : 0; con -= x; return { kim: x / 100, moi: moi / 100, ds: [...t.ds].map((stt, j) => ({ stt, team: i + 1, kim: (moi + (j ? 0 : x - moi * n)) / 100 })) }; });
+}
+const gcTinh = () => { if (DGC.kieu === 'team') return gcTeam().flatMap(t => t.ds); const a = [...DGC.chon]; return a.map(s => ({ stt: s, kim: DGC.kieu === 'deu' ? Math.floor(DGC.c.cho / a.length * 100 + 1e-6) / 100 : DGC.tien[s] || 0 })); };
+function gcSai() {
+  const D = DGC, tl = Math.round(D.t.reduce((a, t) => a + (t.p || 0), 0) * 100) / 100, k = D.t.findIndex(t => !(t.p > 0)), r = D.t.findIndex(t => !t.ds.size);
+  return !(D.tong > 0) ? 'Nhập tổng kim cần chia' : D.tong > D.c.cho ? 'Vượt ' + l2(D.tong - D.c.cho) + ' kim, chỉ còn chờ ' + l2(D.c.cho) : k >= 0 ? 'Team ' + (k + 1) + ' chưa có tỷ lệ' : tl !== 100 ? 'Tỷ lệ các team đang là ' + so(tl) + '%, cần đủ 100%' : r >= 0 ? 'Team ' + (r + 1) + ' chưa chọn ai' : '';
+}
+function gcKQ() {
+  const d = gcTinh(), t = DGC.c.cho, q = $('#kq');
+  if (DGC.kieu === 'team') {
+    const K = gcTeam(), loi = gcSai(), i = DGC.mo;
+    K.forEach((x, j) => { const a = $('#gk' + j); if (!a) return; a.textContent = l2(x.kim) + ' kim'; $('#gm' + j).textContent = x.ds.length ? x.ds.length + ' người, mỗi người ' + l2(x.moi) : 'Chưa chọn ai'; x.ds.forEach(y => { const e = $('#gp' + y.stt); if (e) e.textContent = l2(y.kim) + ' kim'; }); });
+    q.className = 'kq' + (i < 0 && loi ? ' bad' : ''); q.textContent = i >= 0 ? (K[i].ds.length ? K[i].ds.length + ' người, mỗi người ' + l2(K[i].moi) + ' kim' : 'Chưa chọn ai') : loi || 'Đủ 100%, chia ' + l2(DGC.tong) + ' kim cho ' + d.length + ' người'; $('#gcl').disabled = !!loi; return;
+  }
+  const s = Math.round(d.reduce((a, x) => a + x.kim, 0) * 100) / 100; q.className = 'kq' + (s > t ? ' bad' : ''); q.textContent = !d.length ? 'Chưa chọn ai' : DGC.kieu === 'deu' ? d.length + ' người, mỗi người ' + l2(d[0].kim) + ' kim' : s > t ? 'Vượt ' + l2(s - t) + ' kim' : 'Đã nhập ' + l2(s) + ' / ' + l2(t) + ' kim'; $('#gcl').disabled = !s || s > t;
+}
+/** Danh sách người để tích; dùng chung cho 3 kiểu chia */
+function gcDs() {
+  const D = DGC, i = D.mo, tm = D.kieu === 'team', co = tm ? D.t[i].ds : D.chon;
+  $('#cl').innerHTML = out(h`${dgLocNguoi($('#timc').value).sort((a, b) => D.dau.has(b.stt) - D.dau.has(a.stt) || a.stt - b.stt).map(x => { const o = tm ? D.t.findIndex(t => t.ds.has(x.stt)) : -1; return h`<div class="ngr hc"><label><input type="checkbox" data-gc="${x.stt}" ${co.has(x.stt) ? 'checked' : ''}><span><b>${x.ingame}</b><i>STT ${x.stt}${x.zalo ? ', Zalo: ' + x.zalo : ''}</i></span></label>${o >= 0 && o !== i ? h`<span class="sub">Đang ở team ${o + 1}</span>` : ''}${D.kieu === 'rieng' && D.chon.has(x.stt) ? h`<input class="tien" inputmode="decimal" data-gt="${x.stt}" value="${D.tien[x.stt] ? so(D.tien[x.stt]) : ''}" placeholder="0" aria-label="Số kim của ${x.ingame}">` : ''}</div>`; })}`);
+}
+function gcVe() {
+  const D = DGC, tm = D.kieu === 'team', chon = !tm || D.mo >= 0, ten = s => (dgTV.find(t => t.stt === s) || { ingame: 'STT ' + s }).ingame;
+  [...$('#kc').children].forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === D.kieu)));
+  $('#kc').hidden = tm && chon; $('#gct').hidden = chon; $('#gcn').hidden = !chon; $('#gch').hidden = $('#gcx').hidden = !tm || !chon; $('#gcb').hidden = tm && chon;
+  if (chon) { $('#gch').textContent = tm ? 'Chọn người team ' + (D.mo + 1) : ''; $('#gcs').textContent = tm ? 'Chọn người đang ở team khác thì người đó chuyển sang team này' : D.nho ? 'Đã chọn sẵn ' + D.nho + ' người như lần trước' : 'Chọn người đã đánh giải'; gcDs(); }
+  else $('#gct').innerHTML = out(h`<div class="gct-d"><label for="gctong"><b>Tổng kim chia</b></label><span class="gct-o"><input id="gctong" inputmode="decimal" autocomplete="off" value="${D.tong > 0 ? so(D.tong) : ''}"> kim</span></div>
+  ${D.t.map((t, i) => h`<section class="gct-t"><div class="gct-d"><b>Team ${i + 1}</b><span class="gct-o"><input class="ptr" id="gptl${i}" data-gp="${i}" inputmode="decimal" autocomplete="off" maxlength="5" value="${t.p > 0 ? so(t.p) : ''}" aria-label="Tỷ lệ team ${i + 1}, phần trăm"> %</span></div><div class="gct-d"><span class="sub" id="gm${i}"></span><b class="ok" id="gk${i}"></b></div>
+  ${[...t.ds].map(s => h`<div class="gct-n"><span>${s}. ${ten(s)}</span><span class="sub" id="gp${s}"></span></div>`)}<div class="gct-b"><button type="button" class="btn nhat" data-a="gcMoTeam" data-v="${i}">Chọn người</button>${i > 1 && h`<button type="button" class="btn" data-a="gcBoTeam" data-v="${i}">Bỏ team</button>`}</div></section>`)}
+  ${D.t.length < 3 && h`<button type="button" class="btn nhat gct-them" data-a="gcThemTeam">+ Thêm team ${D.t.length + 1}</button>`}`);
+  gcKQ();
+}
+/** Mở phần chọn người của 1 team, hoặc quay lại (v = -1) */
+function gcMoTeam(v) { const cu = DGC.mo; DGC.mo = +v; $('#dloi').hidden = true; if (DGC.mo >= 0) { $('#timc').value = ''; DGC.dau = new Set(DGC.t[DGC.mo].ds); } gcVe(); const e = DGC.mo >= 0 ? $('#gch') : dlg.querySelector('[data-a=gcMoTeam][data-v="' + cu + '"]'); if (e) { e.focus({ preventScroll: true }); if (DGC.mo < 0) e.scrollIntoView({ block: 'center' }); else dlg.scrollTop = 0; } }
+function gcNhap(t) {
+  if (t.id === 'gctong') DGC.tong = soNhap(t.value) || 0;
+  else { const i = +t.dataset.gp, v = Number(t.value.trim().replace(',', '.')), p = v > 0 && v <= 100 ? Math.round(v * 100) / 100 : 0; DGC.t[i].p = p; if (DGC.t.length === 2 && p && p < 100) { const k = 1 - i; DGC.t[k].p = Math.round((100 - p) * 100) / 100; $('#gptl' + k).value = so(DGC.t[k].p); } }
+  gcKQ();
+}
+function gcTich(stt, on) {
+  if (DGC.kieu !== 'team') { if (on) DGC.chon.add(stt); else DGC.chon.delete(stt); }
+  else { DGC.t.forEach(t => t.ds.delete(stt)); if (on) DGC.t[DGC.mo].ds.add(stt); }
+  const y = $('#cl').scrollTop; gcDs(); gcKQ(); $('#cl').scrollTop = y; const o = $('#cl [data-gc="' + stt + '"]'); if (o) o.focus({ preventScroll: true });
+}
+async function gcLuuDo(v, d, nut) {
+  const ds = gcTinh().filter(x => x.kim > 0), q = { week: S.x.week.sheet, ma: DGC.c.ma, maLenh: DGC.lenh, ds }; if (DGC.kieu === 'team') { const l = gcSai(); if (l) return dgLoi(l); q.tl = DGC.t.map(t => t.p); }
+  if (await dgGuiNut(nut, () => goi('chiaGiai', q))) await dgXong('Đã ghi thưởng cho ' + ds.length + ' người');
+}
 
 /* ----- thanh ghim: đổi bộ lọc thì đưa danh sách lên ngay dưới thanh ----- */
 function cuonGhim(ep) { const m = $('#moc'), g = $('.g1'); if (!m) return; const y = m.getBoundingClientRect().top + scrollY - (g ? g.offsetHeight : 0); if (ep || scrollY > y) scrollTo({ top: y, behavior: ep && !matchMedia('(prefers-reduced-motion:reduce)').matches ? 'smooth' : 'auto' }); }
@@ -247,17 +297,17 @@ async function viecMo(v) {
 document.addEventListener('input', e => {
   const t = e.target;
   if (t.id === 'tcKim' || t.id === 'tcLy') tcVe(); else if (t.id === 'gn') { const L = t.value.split('\n').filter(x => x.trim()); DGF.ds = L.length > 1 ? L.map(dgDoc) : null; if (L.length === 1) { const r = dgDoc(L[0]); DGF.knb = !!r.knb; DGF.stt = r.stt; dlg.querySelectorAll('[name=n]').forEach(i => { i.checked = i.value === (r.n || DG.loc); }); $('#dvp').value = r.knb ? '' : r.vp; $('#dsl').value = r.sl; $('#dai').value = r.ai; $('#dkim').value = r.kim ? so(r.kim) : ''; } dgVe(); }
-  else if (['dvp', 'dsl', 'dkim'].includes(t.id)) dgVe(); else if (t.id === 'timng') dgVeNguoi(); else if (t.id === 'tl') giaiVe(); else if (t.id === 'timc') gcVe();
+  else if (['dvp', 'dsl', 'dkim'].includes(t.id)) dgVe(); else if (t.id === 'timng') dgVeNguoi(); else if (t.id === 'tl') giaiVe(); else if (t.id === 'timc') gcDs(); else if (t.id === 'gctong' || t.dataset.gp) gcNhap(t);
   else if (t.dataset.gt) { DGC.tien[+t.dataset.gt] = soNhap(t.value); gcKQ(); }
 });
-document.addEventListener('change', e => { const v = e.target.dataset && e.target.dataset.gc; if (v == null || !DGC) return; if (e.target.checked) DGC.chon.add(+v); else DGC.chon.delete(+v); const y = $('#cl').scrollTop; gcVe(); $('#cl').scrollTop = y; });
+document.addEventListener('change', e => { const v = e.target.dataset && e.target.dataset.gc; if (v == null || !DGC) return; gcTich(+v, e.target.checked); });
 const DG_A = {
   lai2: () => moLinkXem(),
   tcLoc: v => { S.tcLoc = v; return veGhim(); }, tcNhay: v => { S.tcLoc = v; return veGhim(true); }, plNhay: v => { S.plLoc = v; PL.vua.clear(); return veGhim(true); }, timMo: timMoDo,
   dgXem: v => { DG.xem = v; DG.no = false; return ve(); }, dgLoc: v => { DG.loc = v === DG.loc ? '' : v; return ve(); }, dgNo: () => { DG.xem = 'ban'; DG.no = !DG.no; return ve(); }, dgThem: () => dgForm(), dgSua: v => dgForm(dgCua(v), 'sua'), dgBan: v => dgForm(dgCua(v), 'ban'), dgXoa: dgXoaDo,
   dgNhan: async v => { const k = dgCua(v); if (!await hoi('Đã nhận ' + so(k.kim) + ' kim?', h`<p>${k.ai} trả tiền ${k.vp}. Lương không đổi, chỉ ghi nhận đã thu.</p>`, 'Đã nhận')) return; await goi('nhanKim', { id: v, nhan: true }); await dgXong('Đã nhận ' + so(k.kim) + ' kim từ ' + k.ai); },
   dgKieu: v => { DGF.knb = !!v; dgVe(); }, dgDung: v => { $('#dkim').value = so(+v); dgVe(); }, dgLuu: dgLuuDo, dgMoNguoi, dgDongNguoi: () => $('#ngd').close(), dgChon: (v, d) => { $('#dai').value = v; DGF.stt = +d.s || 0; $('#ngd').close(); dgVe(); },
-  dgGiai: v => giaiForm(v, DG.d.giai, ve), giaiSua: v => giaiForm(v, lvDs.giai, async () => { await ve(); await lvDanhSach(); }), giaiXoa: v => giaiXoaDo(v), giaiLuu: giaiLuuDo, gcMo: gcForm, gcKieu: v => { DGC.kieu = v; gcVe(); }, gcLuu: gcLuuDo, gcGo: async v => { if (!await hoi('Gỡ lần chia này?', h`<p>Kim quay lại mục chờ chia.</p>`, 'Gỡ', 'red')) return; await goi('goChiaGiai', { week: S.x.week.sheet, lenh: v }); await dgXong('Đã gỡ, kim quay lại chờ chia'); }
+  dgGiai: v => giaiForm(v, DG.d.giai, ve), giaiSua: v => giaiForm(v, lvDs.giai, async () => { await ve(); await lvDanhSach(); }), giaiXoa: v => giaiXoaDo(v), giaiLuu: giaiLuuDo, gcMo: gcForm, gcKieu: v => { DGC.kieu = v; DGC.mo = -1; gcVe(); }, gcLuu: gcLuuDo, gcMoTeam, gcThemTeam: () => { DGC.t.push({ p: Math.max(0, Math.round((100 - DGC.t.reduce((a, t) => a + (t.p || 0), 0)) * 100) / 100), ds: new Set() }); gcVe(); $('#gptl' + (DGC.t.length - 1)).focus(); }, gcBoTeam: v => { const x = DGC.t.splice(+v, 1)[0], c = DGC.t[DGC.t.length - 1]; c.p = Math.round(((c.p || 0) + (x.p || 0)) * 100) / 100; gcVe(); }, gcGo: async v => { if (!await hoi('Gỡ lần chia này?', h`<p>Kim quay lại mục chờ chia.</p>`, 'Gỡ', 'red')) return; await goi('goChiaGiai', { week: S.x.week.sheet, lenh: v }); await dgXong('Đã gỡ, kim quay lại chờ chia'); }
 };
 
 /* ----- link riêng trong phiếu Zalo: #xem=<mã>.<ngày chủ nhật ddmmyy>. Chỉ xem, không lưu mã vào máy, không đụng tới tài khoản quản trị đang đăng nhập ----- */
