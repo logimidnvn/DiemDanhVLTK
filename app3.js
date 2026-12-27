@@ -278,9 +278,9 @@ const A = {
   xemHD: dsCham, xcNgay: v => { S.xcNgay = v; S.xcEv = ''; ve(); }, xcEv: v => { S.xcEv = v; ve(); },
   xoaCongTheoNgay: async v => { const ev = (S.x.events.find(e => e.Event_ID === v) || {}).Ten_Hoat_Dong || ''; if (!await hoi('Xoá công "' + ev + '" ngày ' + ngan(S.xcNgay) + '?', h`<p>Toàn bộ công đã chấm và tên đang cần chọn của hoạt động này trong ngày đã chọn sẽ bị xoá. Không hoàn tác được.</p>`, 'Xoá công', 'red')) return; const r = await goi('xoaCongHD', { eventId: v, date: S.xcNgay }); bao('Đã xoá công của ' + r.count + ' lượt chấm'); S.xcEv = ''; ve(); chuong(); },
    thuKn: async () => { S.thuKn = await goi('thuKetNoi'); ve(); },
-  doiTuanPL: async () => { const r = await hoi('Chọn tuần phát lương', o('d', 'Một ngày bất kỳ trong tuần', S.ngay, 'type="date" required'), 'Xem'); if (r) { const x = await goi('xem', { date: r.d }); if (!x.coSheet) return bao('Tuần này chưa có bảng công'); S.wpl = x.week.sheet; S.plTick = {}; ve(); } },
-  plLoc: v => { S.plLoc = v; return veGhim(); },
-  luuPhatLuong: async () => { const d = S.pl, ds = Object.entries(S.plTick); const on = ds.filter(x => x[1]).map(x => +x[0]), off = ds.filter(x => !x[1]).map(x => +x[0]); if (on.length) await goi('tickPhat', { week: d.week, stts: on, daPhat: true }); if (off.length) await goi('tickPhat', { week: d.week, stts: off, daPhat: false }); S.plTick = {}; bao('Đã lưu phát lương'); ve(); chuong(); },
+  doiTuanPL: async () => { const r = await hoi('Chọn tuần phát lương', o('d', 'Một ngày bất kỳ trong tuần', S.ngay, 'type="date" required'), 'Xem'); if (r) { const x = await goi('xem', { date: r.d }); if (!x.coSheet) return bao('Tuần này chưa có bảng công'); S.wpl = x.week.sheet; ve(); } },
+  plLoc: v => { S.plLoc = v; PL.vua.clear(); return veGhim(); },
+  plHoan: () => { const t = PL.truoc; PL.truoc = null; if (t && t.k === PL.k) { plGhi(t.stts, !t.on); bao('Đã hoàn tác'); } },
   tatLichGui: async (v, d, b) => { await goi('tatLichGui', { id: v, active: b.getAttribute('aria-checked') !== 'true' }); ve(); },
   themLichGui: () => { S.lg = null; den('lichgui'); },
   luuLichGui: async () => { const L = S.lg, id = location.hash.split('?')[1]; const q = { loai: L.loai, thu: L.thu, gio: $('#lgGio').value, active: $('#lgActive').checked, ...(id && { id }) }; const r = await goi('luuLichGui', q); if (!r.ok) return bao(r.message || 'Không lưu được'); S.lg = null; den('botzalo'); bao('Đã lưu lịch gửi'); },
@@ -315,8 +315,8 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('change', e => { const t = e.target; if (t.id === 'gs') { S.g = t.value; nho.ghi('vl_g', S.g, true); S.wtv = ''; S.files = []; S.thuKn = null; S.tvN = null; S.di = 0; S.kt = null; S.timL = ''; S.locCV = null; S.locZalo = null; S.luongTab = null; S.viec = []; if (S.t === 'kiemten') den('cham'); else ve(); chuong(); } else if (t.id === 'tep') nhanTep(t.files); else if (t.dataset.hocDuyet) S.duyetHoc[t.dataset.hocDuyet] = t.checked;
   else if (t.dataset.c === 'kt') { if (t.checked) S.kt.chon.add(+t.value); else S.kt.chon.delete(+t.value); ve(); }
-  else if (t.dataset.c === 'plTick') { S.plTick[+t.value] = t.checked; ve(); }
-  else if (t.id === 'plAll') { const on = t.checked; S.pl.list.filter(x => !x.roiBang && x.kim > 0).forEach(x => { const k = khoa(S.timPL || ''), m = !k || khoa(String(x.stt)).includes(k) || khoa(x.ingame).includes(k); if (m) S.plTick[x.stt] = on; }); ve(); }
+  else if (t.dataset.c === 'plTick') plGhi([+t.value], t.checked);
+  else if (t.id === 'plAll') { const on = t.checked, k = PL.k, ds = plGhi(PL.hien.slice(), on); if (ds && ds.length > 1) { PL.truoc = { k, on, stts: ds.slice() }; bao(h`${on ? 'Đã phát' : 'Bỏ đánh dấu'} ${ds.length} người <button type="button" class="btn sm" data-a="plHoan">Hoàn tác</button>`); } }
   else if (t.dataset.c === 'lgThu') { const v = +t.value, s = new Set(S.lg.thu); if (t.checked) s.add(v); else s.delete(v); S.lg.thu = [...s].sort((a, b) => a - b); }
   else if (t.id === 'lgLoai') { S.lg.loai = t.value; }
   else if (t.id === 'lgActive') { S.lg.active = t.checked; }
