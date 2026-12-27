@@ -251,7 +251,7 @@ let tm;
 
 
 let dang = 0; const bz = document.createElement('div'); bz.className = 'busy';
-const DOC = ['toi', 'nhacViec', 'xem', 'xemThang', 'dsThanhVien', 'xemTongKet', 'xemCachTinh', 'xemKhaoSat', 'dsBang', 'dsUser', 'xemKetNoi', 'xemMau', 'dsLichGui', 'xemLichTuan', 'xemDauGia', 'xemCanhBao', 'xemLuotXem'], CHI_DOC = ['xemTaiNguyen', 'xemMK', 'capMK', 'xemNhatKy', 'raSoat', 'xemViecChot', 'boQuaRaSoat', 'guiThuCanhBao', 'kiemTen', 'xemThuMau', 'doiChieu', 'thuMake', 'demCongLich', 'dsBangTT', 'xemBangCT', 'xemForm', 'xemDonMoi', 'xemItDi', 'docAnh', 'xemGemini'];
+const DOC = ['toi', 'nhacViec', 'xem', 'xemThang', 'dsThanhVien', 'xemTongKet', 'xemCachTinh', 'xemKhaoSat', 'dsBang', 'dsUser', 'xemKetNoi', 'xemMau', 'dsLichGui', 'xemLichTuan', 'xemDauGia', 'xemCanhBao', 'xemLuotXem'], CHI_DOC = ['xemTaiNguyen', 'xemMK', 'capMK', 'xemNhatKy', 'raSoat', 'xemViecChot', 'boQuaRaSoat', 'guiThuCanhBao', 'kiemTen', 'xemThuMau', 'doiChieu', 'thuMake', 'demCongLich', 'dsBangTT', 'xemBangCT', 'xemForm', 'xemDonMoi', 'xemItDi', 'docAnh', 'xemGemini', 'xemSan', 'docTinSan', 'moSan', 'suaSan', 'xoaLuot', 'xoaSan'];
 const NHO = ['toi', 'nhacViec', 'xem', 'dsThanhVien'], TUOI = 20000; let dem = new Map(), hangDoc = [], doi = 0;
 const khoDem = () => { try { return localStorage.getItem('vl_key') ? localStorage : sessionStorage; } catch { return null; } };
 
