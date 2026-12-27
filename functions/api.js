@@ -24,6 +24,7 @@ const thongbao = require('./thongbao');
 const lichGui = require('./lichgui');
 const players = require('./players');
 const nho = require('./nho_dem');
+const hoanKim = require('./hoan_kim');
 const formMoi = require('./form_moi');
 const itDi = require('./it_di');
 const docAnh = require('./doc_anh');
@@ -44,14 +45,15 @@ const HANH_DONG = {
   suaBang: { goi: (u, q) => bang.suaBangHoi(u, q) },
   xoaBang: { goi: (u, q) => bang.xoaBangHoi(u, q) },
 
-  dsUser: { goi: (u) => auth.dsUser(u) },
+  dsUser: { goi: async (u) => Object.assign(await auth.dsUser(u), { bangChu: await hoanKim.dsBangChu() }) },
+  datBangChu: { goi: (u, q) => hoanKim.datBangChu(u, q) }, // tu chan: chi tai khoan chu
   taoUser: { goi: (u, q) => auth.taoUser(u, q) },
   suaUser: { goi: (u, q) => auth.suaUser(u, q) },
   doiTen: { goi: (u, q) => auth.doiTenCuaToi(u, q) },
   doiMatKhau: { goi: (u, q) => auth.doiMatKhauCuaToi(u, q) },
   datLaiTatCaMK: { goi: (u) => auth.datLaiTatCaMK(u) },
 
-  xem: { quyen: 'xem', goi: (u, q) => trangchu.xem(q.guild, q.date) },
+  xem: { quyen: 'xem', goi: (u, q) => trangchu.xem(q.guild, q.date, u) },
   xemThang: { quyen: 'xemThang', goi: (u, q) => trangchu.xemThang(q.guild, q.thang) },
 
   dsThanhVien: { quyen: 'dsThanhVien', goi: (u, q) => members.dsThanhVien(q.guild, q.week) },
@@ -147,6 +149,10 @@ const HANH_DONG = {
   tatKim: { quyen: 'tatKim', goi: (u, q) => tatKim(q) },
   suaKim: { quyen: 'suaKim', goi: (u, q) => suaKim(q) },
   themThuong: { quyen: 'themThuong', goi: (u, q) => themThuong(q, u.ten || u.id) },
+  goThuong: { quyen: 'goThuong', goi: (u, q) => hoanKim.goThuong(q) },
+  thuongBangChu: { quyen: 'thuongBangChu', goi: (u, q) => hoanKim.thuongBangChu(q) },
+  luuHoan: { quyen: 'luuHoan', goi: (u, q) => hoanKim.luuHoan(q) },
+  luuHoanTuan: { quyen: 'luuHoanTuan', goi: (u, q) => hoanKim.luuHoanTuan(q) },
   luuMoc: { quyen: 'luuMoc', goi: (u, q) => caidat.luuMoc(q) },
   xemCachTinh: { quyen: 'xemCachTinh', goi: (u, q) => caidat.xemCachTinh(q) },
 
@@ -183,9 +189,9 @@ const HANH_DONG = {
 // Lenh chi doc, duoc dung bo nho dem (nho_dem.js). Chot luong va cac lenh ghi khong co o day nen luon doc du lieu goc.
 const DOC_NHO = new Set(['nhacViec', 'xem', 'xemThang', 'dsThanhVien', 'xemTongKet', 'xemDauGia', 'xemLichTuan', 'xemViecChot', 'raSoat', 'xemCanhBao', 'dsBangTT', 'xemBangCT', 'xemDonMoi', 'xemItDi', 'xemLuotXem', 'docAnh', 'xemSan', 'docTinSan']);
 // Lenh ghi chi dung toi 1 nhom du lieu. Lenh la khong khai bao o day thi coi nhu doi TAT CA, nen them lenh moi khong so quen.
-const KIM_TUAN = ['themKim', 'themThuong', 'luuDauGia', 'banTon', 'chiaGiai', 'goChiaGiai']; // chi ghi vao tuan q.week (luuDauGia co id: co the la tuan khac)
+const KIM_TUAN = ['themKim', 'themThuong', 'goThuong', 'thuongBangChu', 'luuDauGia', 'banTon', 'chiaGiai', 'goChiaGiai']; // chi ghi vao tuan q.week (luuDauGia co id: co the la tuan khac)
 const CHI_KIM = KIM_TUAN.concat('tatKim', 'suaKim', 'nhanKim', 'xoaDauGia');
-const NHOM_GHI = Object.assign({ luuGemini: [], chotLuong: ['chot'], gopChot: ['kim', 'kimall', 'chot'], tickPhat: [], boQuaRaSoat: [], guiThuCanhBao: [], guiPhieuCho: [], luuCanhBao: ['khac'], luuItDi: [], nhacItDi: ['khac'], xinNghi: ['khac'], luuForm: ['don'], capMK: [], tuChoiDon: ['don'], goNoi: ['khac'], guiNgay: ['khac'], guiTinGiu: ['khac'], guiLaiLoi: ['khac'] },
+const NHOM_GHI = Object.assign({ luuGemini: [], luuHoan: [], luuHoanTuan: [], datBangChu: [], chotLuong: ['chot'], gopChot: ['kim', 'kimall', 'chot'], tickPhat: [], boQuaRaSoat: [], guiThuCanhBao: [], guiPhieuCho: [], luuCanhBao: ['khac'], luuItDi: [], nhacItDi: ['khac'], xinNghi: ['khac'], luuForm: ['don'], capMK: [], tuChoiDon: ['don'], goNoi: ['khac'], guiNgay: ['khac'], guiTinGiu: ['khac'], guiLaiLoi: ['khac'] },
   Object.fromEntries(CHI_KIM.map(a => [a, ['kim', 'kimall']])), Object.fromEntries(['moSan', 'suaSan', 'xoaLuot', 'xoaSan', 'xacNhanSan', 'hoanSan', 'khongLay', 'taoUser', 'suaUser', 'doiTen', 'doiMatKhau', 'datLaiTatCaMK'].map(a => [a, []])));
 const CHAM_NGAY = ['chamBangTay', 'xoaCongHD', 'suaCong', 'congTen'];
 const CA_HE_THONG = ['themBang', 'suaBang', 'xoaBang', 'xoaLichVaCong'];
