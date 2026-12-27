@@ -76,6 +76,8 @@ const HANH_DONG = {
   congTen: { quyen: 'congTen', goi: (u, q) => congTen(q, u.ten || u.id) },
 
   chotLuong: { quyen: 'chotLuong', goi: (u, q) => payroll.chotLuong(q, u.ten || u.id) },
+  xemGopChot: { quyen: 'xemTongKet', goi: (u, q) => payroll.xemGopChot(q, u) },
+  gopChot: { quyen: 'chotLuong', goi: (u, q) => payroll.gopChot(q, u) },
   tickPhat: { quyen: 'tickPhat', goi: (u, q) => payroll.tickPhat(q) },
   xemTongKet: {
     quyen: 'xemTongKet',
@@ -183,7 +185,7 @@ const DOC_NHO = new Set(['nhacViec', 'xem', 'xemThang', 'dsThanhVien', 'xemTongK
 // Lenh ghi chi dung toi 1 nhom du lieu. Lenh la khong khai bao o day thi coi nhu doi TAT CA, nen them lenh moi khong so quen.
 const KIM_TUAN = ['themKim', 'themThuong', 'luuDauGia', 'banTon', 'chiaGiai', 'goChiaGiai']; // chi ghi vao tuan q.week (luuDauGia co id: co the la tuan khac)
 const CHI_KIM = KIM_TUAN.concat('tatKim', 'suaKim', 'nhanKim', 'xoaDauGia');
-const NHOM_GHI = Object.assign({ luuGemini: [], chotLuong: ['chot'], tickPhat: [], boQuaRaSoat: [], guiThuCanhBao: [], guiPhieuCho: [], luuCanhBao: ['khac'], luuItDi: [], nhacItDi: ['khac'], xinNghi: ['khac'], luuForm: ['don'], capMK: [], tuChoiDon: ['don'], goNoi: ['khac'], guiNgay: ['khac'], guiTinGiu: ['khac'], guiLaiLoi: ['khac'] },
+const NHOM_GHI = Object.assign({ luuGemini: [], chotLuong: ['chot'], gopChot: ['kim', 'kimall', 'chot'], tickPhat: [], boQuaRaSoat: [], guiThuCanhBao: [], guiPhieuCho: [], luuCanhBao: ['khac'], luuItDi: [], nhacItDi: ['khac'], xinNghi: ['khac'], luuForm: ['don'], capMK: [], tuChoiDon: ['don'], goNoi: ['khac'], guiNgay: ['khac'], guiTinGiu: ['khac'], guiLaiLoi: ['khac'] },
   Object.fromEntries(CHI_KIM.map(a => [a, ['kim', 'kimall']])), Object.fromEntries(['moSan', 'suaSan', 'xoaLuot', 'xoaSan', 'xacNhanSan', 'hoanSan', 'khongLay', 'taoUser', 'suaUser', 'doiTen', 'doiMatKhau', 'datLaiTatCaMK'].map(a => [a, []])));
 const CHAM_NGAY = ['chamBangTay', 'xoaCongHD', 'suaCong', 'congTen'];
 const CA_HE_THONG = ['themBang', 'suaBang', 'xoaBang', 'xoaLichVaCong'];

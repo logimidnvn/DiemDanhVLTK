@@ -22,6 +22,7 @@ const V = {
   duyet: ['CONG', (q, r) => (r.status === 'OK' ? 'Duyệt công chờ cho STT ' + r.stt : 'Bỏ 1 dòng công chờ duyệt')],
   duyetThem: ['TV', (q, r) => 'Thêm STT ' + r.stt + ' ' + r.ingame + ' từ dòng công chờ duyệt'],
   chotLuong: ['LUONG', (q, r) => (r.already ? '' : 'Chốt lương ' + tuan(q.week))],
+  gopChot: ['LUONG', (q, r) => 'Góp thêm ' + so(r.kim) + ' kim vào ' + tuan(q.week) + ' đã chốt, lương phát ' + so(r.cu) + ' thành ' + so(r.canPhat) + ghiChu(q.ghiChu)],
   tickPhat: ['LUONG', q => (q.daPhat === false ? 'Bỏ đánh dấu đã phát ' : 'Đánh dấu đã phát lương ') + ds(q.stts)],
   themKim: ['LUONG', q => 'Thêm khoản ' + (q.loai === 'CHI' ? 'chi ' : 'thu ') + so(q.soKim) + ' kim' + ghiChu(q.ghiChu)],
   suaKim: ['LUONG', q => 'Sửa khoản thu chi thành ' + so(q.soKim) + ' kim' + ghiChu(q.ghiChu)],
