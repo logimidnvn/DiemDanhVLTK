@@ -49,12 +49,26 @@ function choChia(kimTuan) {
   return Object.keys(o).map(m => Object.assign(o[m], { tong: tron(o[m].tong), da: tron(o[m].da), cho: tron(o[m].tong - o[m].da) })).filter(r => r.tong || r.da);
 }
 
-/** Kim de phat luong: can phat, dang co trong tay, nguoi mua chua tra, phan bang phai bu. kim: moi khoan cua tuan */
-function tienPhat(kim, canPhat) {
-  const on = kim.filter(chay), tong = (ds, f) => ds.reduce((a, k) => a + (Number(k[f]) || 0), 0), thu = on.filter(k => k.Loai === 'THU'), dg = thu.filter(k => k.Nguon === 'DAU_GIA'), no = dg.filter(k => k.Da_Nhan === false);
+/** Kim phat ky nay gom nhung khoan nao. Lam tron = phan lech do moi nguoi duoc lam tron thanh so nguyen */
+function gomPhat(on, canPhat, P) {
+  const o = [], ma = {}, them = (k, ten, kim, phu) => { let r = ma[k]; if (!r) o.push(r = ma[k] = { ten, kim: 0, n: 0, phu: phu || '' }); r.kim += kim; r.n++; };
+  them('luong', 'Lương theo công', P.rows.reduce((a, r) => a + (Number(r.luong) || 0), 0));
+  const R = on.filter(k => k.Loai === 'RIENG'), hang = k => (k.Nguon === 'GIAI' ? 1 : k.Nguon === 'HOAN' ? 2 : k.Bang_Chu ? 3 : 4);
+  R.slice().sort((a, b) => hang(a) - hang(b)).forEach(k => {
+    const v = Number(k.So_Kim) || 0, h = hang(k);
+    if (h === 1) them('g' + k.Nguon_Ma, 'Thưởng ' + k.Nguon_Ten, v); else if (h === 2) them('h' + k.Nguon_Ma, k.Nguon_Ten, v, k.Bang_Chu ? 'Bang chủ tài trợ' : 'lấy từ thu của bang'); else if (h === 3) them('bc', 'Bang chủ tài trợ', v); else them('khac', 'Thưởng khác', v);
+  });
+  o.forEach(r => { r.kim = Math.round(r.kim); }); const le = Math.round(canPhat) - o.reduce((a, r) => a + r.kim, 0); if (le) o.push({ ten: 'Làm tròn', kim: le, n: 0, phu: '' });
+  return o.filter(r => r.kim);
+}
+/** Kim de phat luong: can phat, dang co trong tay (ca phan Bang chu tai tro), nguoi mua chua tra, phan chua co nguon. kim: moi khoan cua tuan, P: payroll */
+function tienPhat(kim, canPhat, P) {
+  // Tuan da chot: khoan hoan chi co trong so dong bang
+  const on = kim.filter(chay).concat(kim.some(k => k.Nguon === 'HOAN') ? [] : (P.kim || []).filter(k => k.Nguon === 'HOAN' && chay(k))), tong = (ds, f) => ds.reduce((a, k) => a + (Number(k[f]) || 0), 0), thu = on.filter(k => k.Loai === 'THU'), dg = thu.filter(k => k.Nguon === 'DAU_GIA'), no = dg.filter(k => k.Da_Nhan === false);
   const cho = tron(tong(no, 'Tong_Goc')), giu = choChia(on).reduce((a, c) => a + Math.max(0, c.cho), 0);
-  const co = Math.max(0, tron(tong(thu.filter(k => k.Nguon !== 'DAU_GIA'), 'So_Kim') + tong(dg, 'Tong_Goc') - tong(on.filter(k => k.Loai === 'CHI'), 'So_Kim') - giu - cho));
-  return { can: tron(canPhat), co, cho, bu: Math.max(0, tron(canPhat - co - cho)), no: no.map(k => ({ id: k._id || k.Kim_ID, ai: k.Nguoi_Mua || '?', vp: k.Vat_Pham, kim: Number(k.Tong_Goc) })).sort((a, b) => b.kim - a.kim) };
+  const co = Math.max(0, tron(tong(thu.filter(k => k.Nguon !== 'DAU_GIA'), 'So_Kim') + tong(dg, 'Tong_Goc') - tong(on.filter(k => k.Loai === 'CHI' && k.Nguon !== 'HOAN'), 'So_Kim') + tong(on.filter(k => k.Loai === 'RIENG' && k.Bang_Chu), 'So_Kim') - giu - cho));
+  const gom = gomPhat(on, canPhat, P), le = canPhat - P.rows.reduce((a, r) => a + (Number(r.luong) || 0), 0) - tong(on.filter(k => k.Loai === 'RIENG'), 'So_Kim');
+  return { can: tron(canPhat), co, cho, gom, bu: Math.max(0, tron(canPhat - co - cho - Math.max(0, le))), no: no.map(k => ({ id: k._id || k.Kim_ID, ai: k.Nguoi_Mua || '?', vp: k.Vat_Pham, kim: Number(k.Tong_Goc) })).sort((a, b) => b.kim - a.kim) };
 }
 
 /** q: { guild, week } */
