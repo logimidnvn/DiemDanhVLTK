@@ -65,7 +65,7 @@ async function ve() {
 }
 async function chuong() {
   if (!S.me) return; try {
-    const r = await goi('nhacViec', {}, 1); S.viec = r.list || []; const n = soGap(), d = choDuyet(), dat = (e, k) => { if (!e) return; e.querySelector('i')?.remove(); if (k) e.insertAdjacentHTML('beforeend', out(h`<i>${k}</i>`)); };
+    const g = S.g, r = await goi('nhacViec', {}, 1); if (g !== S.g) return; S.viec = (r.list || []).filter(v => v.guild === g); const n = soGap(), d = choDuyet(), dat = (e, k) => { if (!e) return; e.querySelector('i')?.remove(); if (k) e.insertAdjacentHTML('beforeend', out(h`<i>${k}</i>`)); };
     dat($('#nch'), n); document.querySelectorAll('a[href="#cham"]').forEach(a => { if (a.closest('nav')) dat(a, d); }); if (S.t === 'viec') ve(); if (!ART && navigator.setAppBadge) n ? navigator.setAppBadge(n) : navigator.clearAppBadge();
   } catch { /* lần sau thử lại */ }
 }
@@ -112,7 +112,7 @@ function vePersonal() {
   const nd = nhomTheoLoai(hd), greet = (x.loi || '').replace(/^(\S+) | (\S+)$/g, (m, d, c) => d ? d + '\u00a0' : '\u00a0' + c).split('\n').map(d => h`<span style="display:block;text-wrap:balance">${d}</span>`), sonMon = nho.doc('vl_pcach') !== 'mac-dinh';
   if (sonMon) { app.innerHTML = out(veSonMon(x, { td, tt, streak, nd, greet, homNay: thu(homNay()) })); hdCaNhan(); return; }
   app.innerHTML = out(h`<div class="ph">
-  <div class="hero">${streak >= 2 ? h`<div class="streakbadge">🔥 ${streak} ngày liền</div>` : ''}<div class="hero-top"><div class="avatar" style="background:rgba(255,255,255,.22);color:inherit">${tat}</div><div class="who"><strong>${x.ingame}</strong><span>${x.bang} · STT ${x.stt}${x.roiBang ? ' · đã rời bang' : ''}</span></div><button type="button" class="pcach-gear" data-a="moPCach" aria-label="Đổi phong cách giao diện">${ic('caidat', 18, 2.2)}</button></div>${dongMa()}<p class="hero-greet">${greet}</p></div>${theZalo(x)}
+  <div class="hero">${streak >= 2 ? h`<div class="streakbadge">🔥 ${streak} ngày liền</div>` : ''}<div class="hero-top"><div class="avatar" style="background:rgba(255,255,255,.22);color:inherit">${tat}</div><div class="who"><strong>${x.ingame}</strong><span>${x.bang} · STT ${x.stt}${x.roiBang ? ' · đã rời bang' : ''}</span></div><button type="button" class="pcach-gear" data-a="moPCach" aria-label="Đổi phong cách giao diện">${ic('caidat', 18, 2.2)}</button></div>${dongMa()}<p class="hero-greet">${greet}</p></div>${sdNut(x)}${theZalo(x)}
   <div class="card"><div class="weekbar"><button type="button" data-a="tuanCaNhan" data-v="-1" aria-label="Tuần trước">${ic('trai', 18, 2.2)}</button><strong>Tuần ${ngan(x.week.start)} đến ${ngan(x.week.end)}</strong><button type="button" data-a="tuanCaNhan" data-v="1" aria-label="Tuần sau">${ic('phai', 18, 2.2)}</button></div>
   <div class="ring-row"><div class="ring" style="background:conic-gradient(var(--ok) 0deg ${deg0}deg, var(--l) ${deg0}deg 360deg)"><b>${td}/${tt}</b><span>tổng công</span></div><div class="ring-info"><span class="lbl">Tiến độ điểm danh tuần này</span><div class="weekpills">${nk.map(g => h`<div class="wp ${g.st} ${g.today ? 'today' : ''}" title="${tThu(g.t)}"></div>`)}</div></div></div>
   </div>

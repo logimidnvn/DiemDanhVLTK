@@ -313,7 +313,7 @@ document.addEventListener('click', e => {
   if (swClickGuard(e)) return;
   const b = e.target.closest('[data-a]'); if (!b) return; const f = A[b.dataset.a]; if (!f) return; if (dlg.contains(b)) { const p = f(b.dataset.v, b.dataset, b); if (p && p.catch) p.catch(x => bao(x.message)); return; } lam(async () => f(b.dataset.v, b.dataset, b));
 });
-document.addEventListener('change', e => { const t = e.target; if (t.id === 'gs') { S.g = t.value; nho.ghi('vl_g', S.g, true); S.wtv = ''; S.files = []; S.thuKn = null; S.tvN = null; S.di = 0; S.kt = null; S.timL = ''; S.locCV = null; S.locZalo = null; S.luongTab = null; if (S.t === 'kiemten') den('cham'); else ve(); } else if (t.id === 'tep') nhanTep(t.files); else if (t.dataset.hocDuyet) S.duyetHoc[t.dataset.hocDuyet] = t.checked;
+document.addEventListener('change', e => { const t = e.target; if (t.id === 'gs') { S.g = t.value; nho.ghi('vl_g', S.g, true); S.wtv = ''; S.files = []; S.thuKn = null; S.tvN = null; S.di = 0; S.kt = null; S.timL = ''; S.locCV = null; S.locZalo = null; S.luongTab = null; S.viec = []; if (S.t === 'kiemten') den('cham'); else ve(); chuong(); } else if (t.id === 'tep') nhanTep(t.files); else if (t.dataset.hocDuyet) S.duyetHoc[t.dataset.hocDuyet] = t.checked;
   else if (t.dataset.c === 'kt') { if (t.checked) S.kt.chon.add(+t.value); else S.kt.chon.delete(+t.value); ve(); }
   else if (t.dataset.c === 'plTick') { S.plTick[+t.value] = t.checked; ve(); }
   else if (t.id === 'plAll') { const on = t.checked; S.pl.list.filter(x => !x.roiBang && x.kim > 0).forEach(x => { const k = khoa(S.timPL || ''), m = !k || khoa(String(x.stt)).includes(k) || khoa(x.ingame).includes(k); if (m) S.plTick[x.stt] = on; }); ve(); }
@@ -333,7 +333,7 @@ addEventListener('hashchange', () => { hdDon(); if (linkBang() || fmMoi()) retur
 S.url = API_URL || nho.doc('vl_url'); S.user = nho.doc('vl_user'); S.key = nho.doc('vl_key');
 if (linkXem()) moLinkXem();
 else if (fmMoi()) veMoi();
-else if (linkBang()) { const ma = nho.doc('vl_vt') === 'player' && nho.doc('vl_ma'); ma ? vaoCaNhan(ma) : veTimMa(); }
+else if (linkBang()) { S.vaoSan = sdLink(); const ma = maCuaBang(linkBang()); ma ? vaoCaNhan(ma) : veTimMa(); }
 else if (S.url && S.user && S.key) vao();
 else if (nho.doc('vl_vt') === 'player') { const ma = nho.doc('vl_ma'); ma ? vaoCaNhan(ma) : veTimMa(); }
 else veBanLaAi();

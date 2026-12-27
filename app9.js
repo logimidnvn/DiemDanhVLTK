@@ -37,7 +37,7 @@ async function raSoatMo(chot) {
   <div class="luu"><button class="btn" type="button" data-a="dong">${chot ? 'Để sau' : 'Đóng'}</button><button class="btn ${chot && n ? 'red' : 'main'}" type="button" data-a="${chot ? 'rsChot' : 'rsLai'}" ${chot && chan ? new Raw('disabled') : ''}>${!chot ? 'Kiểm tra lại' : chan ? 'Chưa chốt được' : n ? 'Vẫn chốt' : r.on ? 'Chốt lương' : 'Chốt công'}</button></div>${chot && h`<p class="sub">Chốt rồi thì không sửa được công, thu chi, thưởng và lương của tuần này nữa.</p>`}`); dlg.scrollTop = 0;
 }
 async function rsToiDo(v) {
-  if (v === 'no') return cbNoMo(); if (dlg.open) await dgDong();
+  if (v === 'no') return cbNoMo(); if (dlg.open) await dgDong(); if (v === 'san' || v === 'daugia') { nho.ghi('vl_dgp', v === 'san' ? 'san' : 'tay', true); v = 'daugia'; SD.loc = ''; }
   if (['thuchi', 'daugia', 'thuong', 'luong'].includes(v)) { S.luongTab = v; if (S.t === 'luong') { scrollTo(0, 0); return ve(); } return den('luong'); }
   if (v === 'duyet') return den('kiemten'); if (v === 'cham') S.tg = 'tuan'; den(v);
 }
@@ -97,17 +97,17 @@ const CB_A = {
 
 /* ----- Link chung của bang #bang=<id>: gõ STT, tên ingame hoặc tên Zalo là ra phiếu, rồi kích hoạt Zalo Bot ----- */
 const LINK_BOT = 'https://zalo.me/1321160572238337296', TEN_BOT = 'Bot Chấm Công Jx1';
-function linkBang() { const m = location.hash.match(/^#bang=(\w{1,40})$/); return m ? m[1] : ''; }
+function linkBang() { const m = location.hash.match(/^#(?:bang|dau)=(\w{1,40})$/); return m ? m[1] : ''; }
 async function veTimMa(loi, gt = {}) {
   document.title = 'Xem công và lương - Điểm Danh Jx1';
   if (!S.dsBangCK) { app.innerHTML = out(h`<div class="login"><p class="sub">Đang tải...</p></div>`); try { S.dsBangCK = (await gui({ action: 'dsBangCongKhai' })).list || []; } catch { S.dsBangCK = null; loi = 'Không tải được danh sách bang. Kiểm tra mạng rồi thử lại.'; } }
   const ds = S.dsBangCK || [], b = ds.find(x => x.id === linkBang()), chon = gt.guild || '';
   app.innerHTML = out(h`<div class="smon"><h1 class="sm-an-chu">Sổ Lương Bang</h1>${new Raw(SM_MAI)}<div class="sm-giay">
-  <div class="kh-dau"><h2>Xem công và lương</h2>${b && h`<p>Bang <b>${b.ten}</b></p>`}</div>${new Raw(SM_VACH)}
+  <div class="kh-dau"><h2>${sdLink() ? 'Vào sàn đấu giá' : 'Xem công và lương'}</h2>${b && h`<p>Bang <b>${b.ten}</b></p>`}</div>${new Raw(SM_VACH)}
   <form id="ftm" class="kh-form">${!b && h`<label>Bang của bạn<select name="guild" required><option value="">Chọn bang</option>${ds.map(x => h`<option value="${x.id}" ${x.id === chon ? 'selected' : ''}>${x.ten}</option>`)}</select></label>`}
   <label>STT, tên ingame hoặc tên Zalo<input name="tu" required maxlength="80" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="go" value="${gt.tu || ''}"></label>
   ${loi ? h`<p class="kh-loi" role="alert">${loi}</p>` : h`<p class="kh-phu">Gõ một trong ba là được. Tên thì gõ đủ, không cần dấu.</p>`}
-  <button class="kh-nut">Xem phiếu của tôi</button></form>
+  <button class="kh-nut">${sdLink() ? 'Vào sàn đấu' : 'Xem phiếu của tôi'}</button></form>
   <div class="sm-nut"><button type="button" data-a="veNhapMa">Tôi có mã định danh</button>${!b && h`<button type="button" data-a="doiVaiTro">Chọn lại vai trò</button>`}</div>
   </div><div class="sm-mep"></div></div>`);
   $('#ftm').onsubmit = async e => {

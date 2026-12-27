@@ -20,14 +20,14 @@ async function moPhieu(q, t = {}) {
   if (q.guild && r.ma && !t.may && mayCua(q) && mayDoc()[q.guild + '|' + q.stt] !== r.ma) mayNho(r.ma, mayCua(q), q);
   S.ca = r; S.maRieng = r.ma || q.ma; S.mayTam = t.may || ''; S.caDoi = doi;
   if (t.luu) { nho.ghi('vl_vt', 'player', true); nho.ghi('vl_ma', S.maRieng, true); }
-  scrollTo(0, 0); vePersonal(); lxMo();
+  if (S.vaoSan) return sdVao(); scrollTo(0, 0); vePersonal(); lxMo();
 }
 function mkKhung(tieu, phu, than, lai) {
   document.title = 'Xem công và lương - Điểm Danh Jx1'; hdDon();
   app.innerHTML = out(h`<div class="smon"><h1 class="sm-an-chu">Sổ Lương Bang</h1>${new Raw(SM_MAI)}<div class="sm-giay"><div class="kh-dau"><h2>${tieu}</h2>${phu && h`<p>${phu}</p>`}</div>${new Raw(SM_VACH)}${than}<div class="sm-nut"><button type="button" data-a="doiVaiTro">${lai || !phu ? 'Về trang đầu' : 'Không phải tôi, nhập lại'}</button></div></div><div class="sm-mep"></div></div>`);
   const n = app.querySelector('[data-mk=lai]'); if (n) n.onclick = lai; scrollTo(0, 0);
 }
-const MK_GOI = { tao: 'taoMK', vao: 'vaoMK', doi: 'doiMK' }, MK_NUT = { tao: 'Tạo và xem lương', vao: 'Xem lương', doi: 'Đổi và xem lương' }, MK_NHO = 'Liên hệ Thư ký bang để được cấp lại mật khẩu.';
+const MK_GOI = { tao: 'taoMK', vao: 'vaoMK', doi: 'doiMK' }, MK_NUT = { tao: 'Tạo và xem lương', vao: 'Xem lương', doi: 'Đổi và xem lương' }, mkNut = k => (S.vaoSan ? MK_NUT[k].replace(/xem lương/i, m => (m[0] === 'X' ? 'Vào sàn đấu' : 'vào sàn đấu')) : MK_NUT[k]), MK_NHO = 'Liên hệ Thư ký bang để được cấp lại mật khẩu.';
 /** kieu: tao (lần đầu) | vao (máy lạ) | doi (đang dùng mật khẩu tạm). t.con: số lần mật khẩu tạm còn dùng được */
 function mkVao(kieu, q, t) {
   const x = t.ai, moi = kieu !== 'vao', ten = h`<div class="sm-ai mk-ai"><strong>Đại Hiệp ${x.ingame}</strong><span>Bang <b>${x.bang}</b> · STT <b>${x.stt}</b></span></div>`;
@@ -35,8 +35,8 @@ function mkVao(kieu, q, t) {
     h`${kieu === 'doi' ? h`<div class="mk-cb" role="status"><b>${t.con ? 'Bạn đang dùng mật khẩu tạm' : 'Đây là lần dùng cuối'}</b>${t.con ? 'Còn dùng được ' + t.con + ' lần. Tạo mật khẩu mới ngay để không bị khoá.' : 'Tạo mật khẩu mới thì mới xem tiếp được lương.'}</div>` : ten}
     <form id="fmk" class="kh-form"><label>${moi ? 'Mật khẩu mới' : 'Mật khẩu của bạn'}${oMat('mk', `required maxlength="40" autocapitalize="none" spellcheck="false" autocomplete="${moi ? 'new' : 'current'}-password" enterkeyhint="${moi ? 'next' : 'go'}"`)}</label>
     ${moi && h`<label>Nhập lại mật khẩu${oMat('mk2', 'required maxlength="40" autocapitalize="none" spellcheck="false" autocomplete="new-password" enterkeyhint="go"')}</label>`}
-    ${moi && h`<p class="kh-phu">${kieu === 'tao' ? 'Từ 6 ký tự.' : 'Từ 6 ký tự, khác mật khẩu tạm.'}</p>`}<p class="kh-loi" role="alert" hidden></p><button class="kh-nut">${MK_NUT[kieu]}</button>
-    ${kieu === 'vao' && h`<p class="kh-phu giua">Quên mật khẩu? Liên hệ Thư ký bang để được cấp lại.</p>`}</form>${kieu === 'doi' && t.con > 0 && h`<div class="sm-nut"><button type="button" data-mk="sau">Để sau, xem lương trước</button></div>`}`);
+    ${moi && h`<p class="kh-phu">${kieu === 'tao' ? 'Từ 6 ký tự.' : 'Từ 6 ký tự, khác mật khẩu tạm.'}</p>`}<p class="kh-loi" role="alert" hidden></p><button class="kh-nut">${mkNut(kieu)}</button>
+    ${kieu === 'vao' && h`<p class="kh-phu giua">Quên mật khẩu? Liên hệ Thư ký bang để được cấp lại.</p>`}</form>${kieu === 'doi' && t.con > 0 && h`<div class="sm-nut"><button type="button" data-mk="sau">Để sau, ${S.vaoSan ? 'vào sàn' : 'xem lương'} trước</button></div>`}`);
   const f = $('#fmk'), loi = f.querySelector('.kh-loi'), nut = f.querySelector('.kh-nut'), bao1 = s => { loi.hidden = !s; loi.textContent = s; }, sau = app.querySelector('[data-mk=sau]');
   if (sau) sau.onclick = () => { sau.disabled = true; moPhieu(q, { ...t, luu: t.luu }); };
   f.onsubmit = async e => {
@@ -51,7 +51,7 @@ function mkVao(kieu, q, t) {
     if (r.code === 'DA_ROI' || r.code === 'MA_SAI') return moPhieu(q, t);
     if (kieu === 'tao' && r.code === 'CAN_MK') { mkVao('vao', q, t); const l = $('#fmk .kh-loi'); l.hidden = false; l.textContent = 'Tên này vừa được tạo mật khẩu trên máy khác. Không phải bạn thì liên hệ Thư ký bang.'; return; }
     if (kieu === 'doi' && r.code === 'CAN_MK') { mkVao('vao', q, { ...t, may: '' }); const l = $('#fmk .kh-loi'); l.hidden = false; l.textContent = 'Đã quá 30 phút. Nhập lại mật khẩu tạm.'; return; }
-    nut.disabled = false; nut.textContent = MK_NUT[kieu];
+    nut.disabled = false; nut.textContent = mkNut(kieu);
     bao1(r.code === 'SAI_MK' ? 'Mật khẩu chưa đúng. Còn ' + r.con + ' lần thử. ' + MK_NHO : r.code === 'KHOA' ? 'Sai quá nhiều lần, đợi ' + r.phut + ' phút rồi thử lại. ' + MK_NHO : r.code === 'TAM_HET' ? 'Mật khẩu tạm đã dùng đủ 5 lần. ' + MK_NHO : r.message || 'Chưa vào được, thử lại.');
   };
 }
