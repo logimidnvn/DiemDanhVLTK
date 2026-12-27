@@ -238,7 +238,7 @@ async function viecMo(v) {
   if (w.loai === 'TIN_LOI') { if (!await hoi('Gửi lại ' + w.soLuong + ' tin lỗi?', h`<p>${w.bang}, ${w.phu.toLowerCase()}.</p>`, 'Gửi lại')) return; const r = await goi('guiLaiLoi', { guild: w.guild, week: w.week }); bao(r.gui ? 'Đã gửi lại ' + r.gui + ' tin' + (r.loi ? ', còn ' + r.loi + ' tin lỗi' : '') : 'Chưa gửi được, thử lại sau'); await chuong(); return; }
   if (S.g !== w.guild) { S.g = w.guild; nho.ghi('vl_g', S.g, true); S.tvN = null; S.files = []; } S.wtv = ''; S.tg = ''; S.nb = {};
   if (w.week) { const s = w.week; S.ngay = w.ngay || '20' + s.slice(4, 6) + '-' + s.slice(2, 4) + '-' + s.slice(0, 2); if (S.ngay > homNay()) S.ngay = homNay(); S.x = null; } if (w.ev) S.ev = w.ev;
-  if (w.loai === 'CHUA_PHAT') { S.wpl = w.week; S.plTick = {}; S.plLoc = 'khong'; S.timPL = ''; } if (w.loai === 'CHUA_CHOT') S.moRaSoat = 1; if (w.loai === 'CHUA_NOI_ZALO') { S.loc = 'khong'; S.tim = ''; }
+  if (w.loai === 'CHUA_PHAT') { S.wpl = w.week; PL.vua.clear(); S.plLoc = 'khong'; S.timPL = ''; } if (w.loai === 'CHUA_CHOT') S.moRaSoat = 1; if (w.loai === 'CHUA_NOI_ZALO') { S.loc = 'khong'; S.tim = ''; }
   if (w.tab === 'daugia') nho.ghi('vl_dgp', w.san ? 'san' : 'tay', true); if (w.san) SD.loc = w.loai === 'SAN_CHO' ? 'cho' : '';
   if (w.loai === 'CHUA_NHAN' || w.loai === 'TON_LAU') DG = { loc: '', xem: w.loai === 'TON_LAU' ? 'ton' : 'ban', no: w.loai === 'CHUA_NHAN' };
   if (w.loai === 'DON_MOI') S.dmXong = ''; if (w.tab) S.luongTab = w.tab; den({ Duyet: 'kiemten', ChamCong: 'cham', Luong: 'luong', ThanhVien: 'tv', DuyetMoi: 'duyetmoi', ItDi: 'itdi' }[w.toi] || 'cham');
@@ -253,7 +253,7 @@ document.addEventListener('input', e => {
 document.addEventListener('change', e => { const v = e.target.dataset && e.target.dataset.gc; if (v == null || !DGC) return; if (e.target.checked) DGC.chon.add(+v); else DGC.chon.delete(+v); const y = $('#cl').scrollTop; gcVe(); $('#cl').scrollTop = y; });
 const DG_A = {
   lai2: () => moLinkXem(),
-  tcLoc: v => { S.tcLoc = v; return veGhim(); }, tcNhay: v => { S.tcLoc = v; return veGhim(true); }, plNhay: v => { S.plLoc = v; return veGhim(true); }, timMo: timMoDo,
+  tcLoc: v => { S.tcLoc = v; return veGhim(); }, tcNhay: v => { S.tcLoc = v; return veGhim(true); }, plNhay: v => { S.plLoc = v; PL.vua.clear(); return veGhim(true); }, timMo: timMoDo,
   dgXem: v => { DG.xem = v; DG.no = false; return ve(); }, dgLoc: v => { DG.loc = v === DG.loc ? '' : v; return ve(); }, dgNo: () => { DG.xem = 'ban'; DG.no = !DG.no; return ve(); }, dgThem: () => dgForm(), dgSua: v => dgForm(dgCua(v), 'sua'), dgBan: v => dgForm(dgCua(v), 'ban'), dgXoa: dgXoaDo,
   dgNhan: async v => { const k = dgCua(v); if (!await hoi('Đã nhận ' + so(k.kim) + ' kim?', h`<p>${k.ai} trả tiền ${k.vp}. Lương không đổi, chỉ ghi nhận đã thu.</p>`, 'Đã nhận')) return; await goi('nhanKim', { id: v, nhan: true }); await dgXong('Đã nhận ' + so(k.kim) + ' kim từ ' + k.ai); },
   dgKieu: v => { DGF.knb = !!v; dgVe(); }, dgDung: v => { $('#dkim').value = so(+v); dgVe(); }, dgLuu: dgLuuDo, dgMoNguoi, dgDongNguoi: () => $('#ngd').close(), dgChon: (v, d) => { $('#dai').value = v; DGF.stt = +d.s || 0; $('#ngd').close(); dgVe(); },
