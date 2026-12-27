@@ -59,6 +59,9 @@ async function viecCuaBang(b, cap) {
         const kim = (await layKimTuan(g, W[n].sheet)).filter(k => k.Active !== false);
         choChia(kim).filter(c => c.cho > 0).forEach(c => them(true, 'CHUA_CHIA', c.ten + ' còn ' + so(c.cho) + ' kim chưa chia', 'Chia trước khi chốt ' + khoang(W[n]), 'Chia', 'Luong', Object.assign({ tab: 'thuong' }, tuan(n))));
       }
+      const sd = await require('./san_dau').tomTat(g, roster).catch(() => null), S = o => Object.assign({ tab: 'daugia', san: true, week: W[0].sheet }, o); // san dau
+      if (sd && sd.cho.length) them(true, 'SAN_CHO', sd.cho.length + ' món đấu giá chờ xác nhận', 'Còn thu ' + so(sd.cho.reduce((a, m) => a + m.kim, 0)) + ' kim: ' + ke(Array.from(new Set(sd.cho.map(m => m.ai))), 3), 'Xác nhận', 'Luong', S({ soLuong: sd.cho.length }));
+      if (sd) sd.rui = sd.rui.filter(r => r.k !== 'MK'); if (sd && sd.rui.length) them(true, 'SAN_RUI', sd.rui.length + ' điều cần kiểm tra ở Sàn đấu', sd.rui[0].ten + ': ' + sd.rui[0].t, 'Kiểm tra', 'Luong', S({ soLuong: sd.rui.length }));
       const no = (await doc('kim', 'chua nhan', col('kim').where('Da_Nhan', '==', false))).filter(k => k.Active !== false && k.Nguon === 'DAU_GIA'), theo = {};
       no.forEach(k => { (theo[k.Week_Sheet] = theo[k.Week_Sheet] || []).push(k); });
       Object.keys(theo).sort((a, b) => logic.tuanTuTen(a, 'END').start < logic.tuanTuTen(b, 'END').start ? -1 : 1).forEach(s => {
@@ -75,7 +78,7 @@ async function viecCuaBang(b, cap) {
     const mem = Object.values(con), chua = mem.filter(r => !r.Zalo_Chat_ID).length;
     if (chua && chua < mem.length) them(false, 'CHUA_NOI_ZALO', chua + ' thành viên chưa nối Zalo', 'Chưa nhận được phiếu lương', 'Xem', 'ThanhVien', { soLuong: chua }); // bang chua ai noi = khong dung bot, khong nhac
   }
-  const bac = ['DUYET_TEN', 'DON_MOI', 'CHUA_CHAM', 'CHUA_CHIA', 'CHUA_CHOT', 'CHUA_PHAT'];
+  const bac = ['DUYET_TEN', 'DON_MOI', 'SAN_RUI', 'SAN_CHO', 'CHUA_CHAM', 'CHUA_CHIA', 'CHUA_CHOT', 'CHUA_PHAT'];
   return ds.sort((a, c) => (c.gap - a.gap) || (a.gap ? bac.indexOf(a.loai) - bac.indexOf(c.loai) : 0));
 }
 

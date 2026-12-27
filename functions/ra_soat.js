@@ -66,6 +66,16 @@ async function raSoat(q) {
   const tien = tienPhat(kim, T.canPhat), aiNo = ke(no.map(k => (k.Nguoi_Mua || '?') + ' ' + so(k.Tong_Goc)), 5);
   if (no.length && tien.co < tien.can) them('kim', 'do', 'Thiếu ' + so(tien.can - tien.co) + ' kim để phát đủ', 'Cần phát ' + so(tien.can) + ', đang có ' + so(tien.co) + '. Còn chờ ' + aiNo + '.', 'Đòi kim trước khi phát, hoặc phát trước cho một phần.', 'no', 'Xem ai chưa trả');
   else if (no.length) them('kim', 'vang', 'Còn ' + so(tien.cho) + ' kim đấu giá chưa nhận', aiNo + '. Số này đã tính vào lương.', 'Đòi trước khi phát. Người mua không trả thì bang chịu.', 'no', 'Xem ai chưa trả');
+  // 1b) San dau: mon chua xac nhan thi chua vao quy, mon con dang dau, dieu nghi ngo, mon nhap tay trung voi san
+  const sd = await require('./san_dau').tomTat(g, roster).catch(() => null);
+  if (sd) {
+    const c = sd.cho.filter(m => m.w === q.week || logic.tuanTuTen(m.w, 'END').start < w.start), han = logic.giay(logic.congNgay(w.end, 1), '00:00'), mo = sd.mo.filter(m => m.het < han);
+    if (c.length) them('san_cho', 'do', 'Sàn đấu còn ' + c.length + ' món chưa xác nhận, ' + so(c.reduce((a, m) => a + m.kim, 0)) + ' kim', ke(c.map(m => m.ai + ' ' + so(m.kim) + ' (' + m.ten + ')'), 4) + '. Số này chưa tính vào quỹ và lương.', 'Nhận kim rồi xác nhận trước khi chốt. Chốt rồi thì kim vào tuần sau.', 'san', 'Xác nhận');
+    if (mo.length) them('san_mo', 'do', 'Còn ' + mo.length + ' món đang đấu trong tuần này', ke(mo.map(m => m.ten), 4) + '.', 'Đợi hết giờ rồi hãy chốt lương.', 'san', 'Xem sàn đấu', 'Chốt luôn, kim vào tuần sau');
+    if (sd.rui.length) them('san_rui', 'vang', sd.rui.length + ' điều cần kiểm tra ở Sàn đấu', ke(sd.rui.map(r => r.ten + ': ' + r.t), 3) + '.', 'Hỏi lại người thắng trước khi nhận kim.', 'san', 'Kiểm tra', DUNG);
+  }
+  const tuSan = dg.filter(k => String(k._id || k.Kim_ID || '').indexOf('san_') === 0), trungSan = tuSan.filter(s => dg.some(k => tuSan.indexOf(k) < 0 && logic.khoa(k.Vat_Pham) === logic.khoa(s.Vat_Pham) && (Number(k.Mua_STT) === Number(s.Mua_STT) || Number(k.Tong_Goc) === Number(s.Tong_Goc))));
+  if (trungSan.length) them('san_trung', 'do', trungSan.length + ' món có thể nhập 2 lần', ke(trungSan.map(k => k.Vat_Pham + ' ' + so(k.Tong_Goc) + ' của ' + (k.Nguoi_Mua || '?')), 3) + ' đã vào từ Sàn đấu, lại có dòng giống ở Thủ công.', 'Xoá dòng nhập tay nếu trùng.', 'daugia', 'Xem', DUNG);
   const cu = noCu.docs.map(d => d.data()).filter(k => k.Active !== false && k.Nguon === 'DAU_GIA' && k.Week_Sheet !== q.week && logic.tuanTuTen(k.Week_Sheet, 'END').start < w.start);
   if (cu.length) them('no_cu', 'vang', 'Còn ' + so(cu.reduce((a, k) => a + Number(k.Tong_Goc), 0)) + ' kim nợ từ tuần trước', ke(cu.map(k => (k.Nguoi_Mua || '?') + ' ' + so(k.Tong_Goc) + ' (' + k.Vat_Pham + ')'), 4) + '.', 'Nhắc người mua trả. Lương tuần này không đổi.', '', '', DUNG);
   choChia(kim).forEach(c => {

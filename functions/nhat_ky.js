@@ -32,6 +32,8 @@ const V = {
   nhanKim: ['LUONG', q => (q.nhan === false ? 'Bỏ đánh dấu đã nhận kim đấu giá' : 'Đánh dấu đã nhận kim đấu giá')],
   xoaDauGia: ['LUONG', () => 'Xoá 1 món đấu giá'], chiaGiai: ['LUONG', (q, r) => 'Chia kim đánh giải cho ' + r.so + ' người'], goChiaGiai: ['LUONG', () => 'Gỡ 1 lần chia kim đánh giải'],
   luuGiai: ['CAI', q => (q.ma ? 'Sửa' : 'Thêm') + ' hoạt động đánh giải ' + q.ten + ', bang nhận ' + so(q.tl) + '%'], xoaGiai: ['CAI', () => 'Xoá 1 hoạt động đánh giải'],
+  moSan: ['LUONG', q => 'Mở đấu giá ' + ((q.ds || []).length === 1 ? 'món ' + String((q.ds[0] || {}).ten || '').slice(0, 40) : (q.ds || []).length + ' món') + ' trên sàn'], suaSan: ['LUONG', () => 'Sửa 1 món trên sàn đấu'], xoaLuot: ['LUONG', () => 'Xoá 1 lượt trả giá'], xoaSan: ['LUONG', () => 'Gỡ 1 món khỏi sàn đấu'],
+  xacNhanSan: ['LUONG', () => 'Đã nhận kim sàn đấu'], hoanSan: ['LUONG', () => 'Bỏ xác nhận nhận kim sàn đấu'], khongLay: ['LUONG', () => 'Người thắng không lấy món'],
   boQuaRaSoat: ['LUONG', () => 'Bỏ qua 1 mục rà soát lương'], guiPhieuCho: ['LUONG', q => 'Gửi phiếu lương đang giữ, ' + tuan(q.week)],
   themTV: ['TV', (q, r) => ((r.list || []).length === 1 ? 'Thêm STT ' + r.list[0].stt + ' ' + r.list[0].ingame : 'Thêm ' + (r.list || []).length + ' thành viên')],
   napDanhSach: ['TV', (q, r) => 'Nhập danh sách từ file: thêm ' + r.them + ', cập nhật ' + r.capNhat + ', đổi STT ' + r.doiStt + (r.thay ? ', thay người ' + r.thay : '') + (r.quayLai ? ', người cũ quay lại ' + r.quayLai : '')],
