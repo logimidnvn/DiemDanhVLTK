@@ -9,9 +9,10 @@ const { hienTuan } = require('./lich_tuan');
 const { tienPhat } = require('./dau_gia');
 const { layKimTuan } = require('./luong');
 const { dsKiem } = require('./kiem_ten');
+const { phanBangChu, caiHoan } = require('./hoan_kim');
 
 /** Xem du lieu 1 tuan (ca cot/rows cham cong lan so lieu luong) de ve man hinh Cham cong + Luong. q: { guild, date } */
-async function xem(guildId, date) {
+async function xem(guildId, date, u) {
   const week = logic.tuanCua(date, 'END');
   const [lich, chamRows, chot, roster] = await Promise.all([
     dbio.layLichHoatDong(guildId),
@@ -67,9 +68,10 @@ async function xem(guildId, date) {
   const trong = daChot ? [] : await payroll.cotTrong(guildId, week.sheet, chamRows);
 
   // Tuan da chot: luong dung so dong bang, con kim da nhan hay chua thi theo hien tai
-  const tien = payrollInfo.on ? tienPhat(daChot ? await layKimTuan(guildId, week.sheet) : payrollInfo.kim || [], (payrollInfo.tong || {}).canPhat || 0) : null;
+  const tien = payrollInfo.on ? tienPhat(daChot ? await layKimTuan(guildId, week.sheet) : payrollInfo.kim || [], (payrollInfo.tong || {}).canPhat || 0, payrollInfo) : null;
+  const cfg = payrollInfo.on ? await dbio.cauHinh(guildId) : {}, bangChu = u && payrollInfo.on ? phanBangChu(cfg, u, payrollInfo) : null; // chi tai khoan Bang chu cua bang nay moi nhan duoc
   return {
-    ok: true, tien, giuPhieu: !!(chot && chot.Phieu_Cho), daChot, week, events, cot, evLoai,
+    ok: true, tien, bangChu, hoan: payrollInfo.hoan || [], hoanCai: caiHoan(cfg, week.start), giuPhieu: !!(chot && chot.Phieu_Cho), daChot, week, events, cot, evLoai,
     dsLoai: payrollInfo.dsLoai || [], loai: payrollInfo.loai || [],
     cachChia: payrollInfo.theoLoai ? 'THEO_LOAI' : 'TONG',
     tinhLuong: !!payrollInfo.on, coSheet: true,
