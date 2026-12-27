@@ -13,7 +13,7 @@ const boDau = t => String(t == null ? '' : t).toLowerCase().normalize('NFD').rep
 const dgNguon = () => S.x.dsLoai.filter(q => q.ma !== 'BOSS' && !q.an).map(q => ({ ma: q.ma, ten: q.ten, cl: lop(q.ma) })).concat(DG.d.giai.map(g => ({ ma: g.ma, ten: g.ten, tl: g.tl, cl: 'c-m' + (g.mau % 8) })));
 const dgGc = k => k.gc ? h`<span class="tl gc">${k.gc}</span>` : '';
 const dgLop = k => (dgNguon().find(n => n.ma === k.n) || { cl: 'c-KHAC' }).cl;
-const dgTim = t => { const k = boDau(t).trim(), c = k ? dgTV.filter(x => boDau(x.ingame) === k || boDau(x.zalo) === k) : []; return c.length === 1 ? c[0] : null; };
+const dgTim = t => { const k = boDau(t).trim(), c = k ? dgTV.filter(x => boDau(x.ingame) === k || boDau(x.zalo) === k || haiZalo(x.zalo).some(z => boDau(z) === k)) : []; return c.length === 1 ? c[0] : null; };
 const dgGoiY = (vp, sl) => { const g = DG.d.gia[khoa(vp)]; return g ? Math.round(g.don * (sl || 1)) : 0; }, dgGia = t => t.kim || dgGoiY(t.vp, t.sl);
 /** Đóng tấm trượt và đợi đóng hẳn, để tấm mở ngay sau đó không bị dọn nhầm */
 const dgDong = () => new Promise(ok => { if (!dlg.open) return ok(); dlg.addEventListener('close', () => setTimeout(ok), { once: true }); dlg.close(); });
@@ -93,7 +93,7 @@ function dgDoc(t) {
   const mk = k.match(/ (kim nguyen bao|knb) /); if (mk) { r.knb = true; r.vp = 'Kim nguyên bảo'; cat(mk.index, mk[0].length); }
   else { const mon = tim(Object.values(DG.d.gia).map(g => [g.ten]).concat(DG.d.ton.map(x => [x.vp])).sort(dai)); if (mon) r.vp = mon[0]; }
   const n = tim(dgNguon().map(q => [q.ten, q.ma]).sort(dai)); if (n) r.n = n[1];
-  if (!r.knb) { const a = tim(dgTV.flatMap(x => [[x.ingame, x], [x.zalo, x]]).filter(a => a[0] && a[0].length > 1).sort(dai)); if (a) { r.ai = a[1].ingame; r.stt = a[1].stt; } }
+  if (!r.knb) { const a = tim(dgTV.flatMap(x => [[x.ingame, x], [x.zalo, x], ...haiZalo(x.zalo).map(z => [z, x])]).filter(a => a[0] && a[0].length > 1).sort(dai)); if (a) { r.ai = a[1].ingame; r.stt = a[1].stt; } }
   const p = s.trim().split(' ').filter(Boolean), la = z => /^x?\d[\d.,]*k?$/i.test(z), gt = z => soNhap(z.replace(/^x|k$/gi, '')) * (/k$/i.test(z) ? 1000 : 1);
   if (r.knb) { const m = p.find(la); r.kim = m ? gt(m) : 0; return r; }
   if (p.length && la(p[0]) && t.trim().startsWith(p[0]) && (r.vp || p.slice(1).some(la))) r.sl = gt(p.shift()) || 1; // số đứng đầu dòng là số lượng
@@ -152,7 +152,7 @@ function dgMoNguoi() {
 const dgLocNguoi = t => { const k = boDau(t).trim(); return dgTV.filter(x => !k || boDau(x.ingame).includes(k) || boDau(x.zalo).includes(k) || String(x.stt) === k); };
 function dgVeNguoi() {
   const t = $('#timng').value.trim(), k = boDau(t), gan = new Set(DG.d.khoan.map(x => x.stt).filter(Boolean)), L = dgLocNguoi(t).sort((a, b) => gan.has(b.stt) - gan.has(a.stt) || a.stt - b.stt), dung = dgV('#dai');
-  $('#ngl').innerHTML = out(h`${dung && DGF.che !== 'ban' ? h`<button type="button" class="ngr" data-a="dgChon" data-v=""><span><b>Bỏ chọn, để vào hàng tồn</b></span></button>` : ''}${L.slice(0, 150).map(x => h`<button type="button" class="ngr" data-a="dgChon" data-v="${x.ingame}" data-s="${x.stt}" aria-pressed="${x.stt === DGF.stt ? 'true' : 'false'}"><em>${x.stt}</em><span><b>${x.ingame}</b><i>${x.zalo ? 'Zalo: ' + x.zalo : 'Chưa có tên Zalo'}</i></span></button>`)}${t && !L.some(x => boDau(x.ingame) === k || boDau(x.zalo) === k) ? h`<button type="button" class="ngr ngoai" data-a="dgChon" data-v="${t}"><span><b>Dùng tên "${t}"</b><i>Người ngoài bang</i></span></button>` : ''}`);
+  $('#ngl').innerHTML = out(h`${dung && DGF.che !== 'ban' ? h`<button type="button" class="ngr" data-a="dgChon" data-v=""><span><b>Bỏ chọn, để vào hàng tồn</b></span></button>` : ''}${L.slice(0, 150).map(x => h`<button type="button" class="ngr" data-a="dgChon" data-v="${x.ingame}" data-s="${x.stt}" aria-pressed="${x.stt === DGF.stt ? 'true' : 'false'}"><em>${x.stt}</em><span><b>${x.ingame}</b><i>${x.zalo ? 'Zalo: ' + x.zalo : 'Chưa có tên Zalo'}</i></span></button>`)}${t && !L.some(x => boDau(x.ingame) === k || boDau(x.zalo) === k || haiZalo(x.zalo).some(z => boDau(z) === k)) ? h`<button type="button" class="ngr ngoai" data-a="dgChon" data-v="${t}"><span><b>Dùng tên "${t}"</b><i>Người ngoài bang</i></span></button>` : ''}`);
 }
 
 /* ----- hoạt động đánh giải ----- */
@@ -213,7 +213,7 @@ function dsCham(v) {
 /* ----- việc cần làm (nút chuông) ----- */
 const soGap = () => S.viec.filter(v => v.gap).length;
 async function veViec() {
-  const L = S.viec, n = soGap(), nut = { Duyet: 'Duyệt', ChamCong: 'Chấm' }, nhieu = S.bang.length > 1;
+  const L = S.viec, n = soGap(), nut = { Duyet: 'Chọn', ChamCong: 'Chấm' }, nhieu = S.bang.length > 1;
   const nhom = (t, c, ds) => ds.length > 0 && h`<section class="nh-tc"><div class="dau-tc"><h2 class="${c}">${t}</h2></div><div class="ds">${ds.map(v => h`<div class="dg-q viec"><span><strong>${v.noiDung}</strong><span class="sub">${nhieu && h`<b>${v.bang}</b>${v.phu ? ' · ' : ''}`}${v.phu || ''}</span></span><button type="button" class="btn sm ${v.gap ? 'main' : 'nhat'}" data-a="viec" data-v="${L.indexOf(v)}">${v.nut || nut[v.toi] || 'Xem'}</button></div>`)}</div></section>`;
   return [n ? n + ' việc cần làm ngay. Làm xong tự biến mất.' : L.length ? 'Không có việc gấp.' : 'Đã xong hết.', h`${nhom('Cần làm ngay', 'bad', L.filter(v => v.gap))}${nhom('Khi rảnh', '', L.filter(v => !v.gap))}${!L.length && h`<p class="none">Không còn việc nào.</p>`}<button class="btn wide" data-a="chuong">Kiểm tra lại</button>`];
 }
@@ -224,7 +224,7 @@ async function viecMo(v) {
   if (w.week) { const s = w.week; S.ngay = w.ngay || '20' + s.slice(4, 6) + '-' + s.slice(2, 4) + '-' + s.slice(0, 2); if (S.ngay > homNay()) S.ngay = homNay(); S.x = null; } if (w.ev) S.ev = w.ev;
   if (w.loai === 'CHUA_PHAT') { S.wpl = w.week; S.plTick = {}; S.plLoc = 'khong'; S.timPL = ''; } if (w.loai === 'CHUA_CHOT') S.moRaSoat = 1; if (w.loai === 'CHUA_NOI_ZALO') { S.loc = 'khong'; S.tim = ''; }
   if (w.loai === 'CHUA_NHAN' || w.loai === 'TON_LAU') DG = { loc: '', xem: w.loai === 'TON_LAU' ? 'ton' : 'ban', no: w.loai === 'CHUA_NHAN' };
-  if (w.loai === 'DON_MOI') S.dmXong = ''; if (w.tab) S.luongTab = w.tab; den({ Duyet: 'cham', ChamCong: 'cham', Luong: 'luong', ThanhVien: 'tv', DuyetMoi: 'duyetmoi', ItDi: 'itdi' }[w.toi] || 'cham');
+  if (w.loai === 'DON_MOI') S.dmXong = ''; if (w.tab) S.luongTab = w.tab; den({ Duyet: 'kiemten', ChamCong: 'cham', Luong: 'luong', ThanhVien: 'tv', DuyetMoi: 'duyetmoi', ItDi: 'itdi' }[w.toi] || 'cham');
 }
 
 document.addEventListener('input', e => {
