@@ -116,11 +116,11 @@ async function veTimMa(loi, gt = {}) {
   };
 }
 async function timNguoiDo(q) {
-  let r; try { r = await gui({ action: 'timNguoi', ...q }); } catch (e) { return veTimMa(e.message, q); }
+  let r; try { r = await gui({ action: 'timNguoi', mk: 1, ...q }); } catch (e) { return veTimMa(e.message, q); }
   if (r.code === 'NHIEU_NGUOI') return khHoi('Bạn là ai?', 'Có ' + r.list.length + ' người trùng tên này.', r.list, x => timNguoiDo({ ...q, stt: x.stt }), q);
   if (!r.ok) return veTimMa(r.code === 'LOI' ? r.message : 'Không tìm thấy trong bang. Kiểm tra lại STT hoặc gõ đủ tên.', q);
-  if (r.theoStt) return khHoi('Có phải bạn không?', 'Bấm vào tên nếu đúng.', [r], () => vaoCaNhan(r.ma, true), q); // gõ nhầm 1 số là ra người khác nên hỏi lại
-  await vaoCaNhan(r.ma, true);
+  if (r.theoStt) return khHoi('Có phải bạn không?', 'Bấm vào tên nếu đúng.', [r], () => moPhieu({ guild: q.guild, stt: r.stt }, { luu: true }), q); // gõ nhầm 1 số là ra người khác nên hỏi lại
+  await moPhieu({ guild: q.guild, stt: r.stt }, { luu: true });
 }
 function khHoi(tieu, phu, ds, chon, q) {
   app.innerHTML = out(h`<div class="smon"><h1 class="sm-an-chu">Sổ Lương Bang</h1>${new Raw(SM_MAI)}<div class="sm-giay"><div class="kh-dau"><h2>${tieu}</h2><p>${phu}</p></div>${new Raw(SM_VACH)}
@@ -133,7 +133,7 @@ const tenGon = t => String(t || '').replace(/\s*-\s*/g, ' ').trim();
 function kichHoatMo() { S.choNoi = true; kichHoatTip(S.ca.bang, S.maRieng); }
 document.addEventListener('visibilitychange', async () => { // từ Zalo quay lại: đã nối xong thì ẩn khung mời
   if (document.hidden || !S.choNoi || !S.ca || !S.maRieng) return; const ma = S.maRieng, doi = S.caDoi;
-  let r; try { r = await gui({ action: 'xemMa', ma, doi }); } catch { return; }
+  let r; try { r = await gui({ action: 'xemMa', ma, doi, may: S.mayTam || mayCua({ ma }) }); } catch { return; }
   if (!r.ok || !r.daNoi || S.maRieng !== ma || S.caDoi !== doi || !S.ca) return; S.choNoi = false; S.ca = r; try { $('#info').hidePopover(); } catch { /* máy cũ */ } vePersonal(); bao('Đã kích hoạt Zalo Bot');
 });
 const theMoi = (tong, noi) => tong > noi ? h`<section class="box dcg10"><h2 style="font-size:15px;margin:0">Mời cả bang kích hoạt</h2><div class="kh-tien" role="img" aria-label="${noi} trên ${tong} người đã nối"><i style="width:${Math.round(noi / tong * 100)}%"></i></div>

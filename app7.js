@@ -39,7 +39,6 @@ const HD_BUOC = {
     ['a[href="#formsua"]', 'Sửa câu hỏi', 'Thêm, sửa, xoá câu hỏi và lựa chọn, chỉ áp dụng cho bang này.']],
   canhan: [
     ['.sm-tuan,.weekbar', 'Chọn tuần', 'Bấm mũi tên để xem lương tuần trước hoặc tuần sau.'],
-    ['.sm-ma', 'Mã định danh của bạn', 'Bấm nút chép để lấy mã đầy đủ. Dùng mã này để xem lương trên máy khác, đừng gửi cho người lạ.'],
     ['.kh-the', 'Nhận tin qua Zalo', 'Bấm Kích hoạt Bot rồi nhắn tên bang hoặc mã của bạn cho Bot, chỉ làm 1 lần.'],
     ['.sm-lon,.big-num', 'Số kim bạn nhận', 'Tuần chưa chốt thì hiện Công tạm tính. Có dấu Đã Chốt là số kim chính thức.'],
     ['.sm-ds li,.sm-cho,.ph [data-v^=gia]', 'Lương tính từ đâu', 'Bấm chữ i để xem cách tính từng dòng. Tuần chưa chốt thì mục này chưa có số.'],
@@ -63,6 +62,7 @@ const HD = {
     ['Phát lương và đánh dấu', 'Để không phát hai lần', ['Mở Lương, vào mục Phát (tuần đã chốt).', 'Đưa kim cho ai thì tick người đó rồi bấm Lưu. Lọc Chưa phát để biết còn ai.'], 'luong', 'Mở Lương'],
     ['Thêm, sửa thành viên', 'STT, tên, vai trò, hệ số', ['Mở Bang, bấm + Thêm thành viên, hoặc Nhập danh sách từ file để thêm cả loạt.', 'Bấm Sửa ở một người để đổi thông tin, cấp mã mới hoặc cho rời bang.', 'Hệ số để trống thì lấy theo vai trò, rồi tới môn phái.'], 'tv', 'Mở Bang'],
     ['Nhận người mới bằng form', 'Người mới tự điền, thư ký duyệt', ['Vào Cài đặt, Quản lý bang, chọn bang, mở Form người mới, bấm Chép link form rồi gửi cho người mới.', 'Họ điền xong thì chuông báo. Mở Duyệt người mới, kiểm tra rồi bấm Duyệt.', 'Duyệt xong app thêm vào danh sách bang, Bot nhắn kết quả kèm link xem lương cho người đã kích hoạt Bot.', 'STT của người đã rời bang mở lại sau khi chốt lương tuần họ rời.'], 'formmoi', 'Mở Form người mới'],
+    ['Người chơi quên mật khẩu', 'Gửi lại hoặc cấp mã 6 số', ['Mở Bang, tìm người đó, bấm Sửa.', 'Ở mục Mật khẩu xem lương, bấm Chép gửi lại rồi dán vào Zalo của người đó.', 'Nghi bị lộ hoặc có người lấy nhầm tên thì bấm Cấp mã 6 số. Người chơi phải tạo mật khẩu mới, mã này dùng tối đa 5 lần.'], 'tv', 'Mở Bang'],
     ['Lọc người ít hoạt động', 'Ai vắng nhiều tuần liền', ['Mở Bang, vào Ít hoạt động. App tính theo các tuần đã chốt, chuông cũng báo khi có người mới vướng.', 'Bấm vào một người để nhắc qua Bot, ghi có xin nghỉ, hoặc cho rời bang.', 'Đổi ngưỡng ở Cài đặt, Quản lý bang, chọn bang, Cảnh báo ít hoạt động.'], 'itdi', 'Mở Ít hoạt động'],
     ['Mời cả bang xem phiếu lương', 'Một tin ghim cho cả bang', ['Mở Zalo Bot, bấm Chép lời mời rồi dán vào nhóm Zalo của bang, ghim lại.', 'Người chơi mở Bot, nhắn tên bang. Bot nhận ra tên Zalo thì gửi luôn link xem công, lương.', 'Tên Zalo khác danh sách thì Bot hỏi STT hoặc tên ingame. Bấm Chép tên người chưa nối để nhắc người còn thiếu.'], 'botzalo', 'Mở Zalo Bot'],
     ['Gửi tin qua Bot Zalo', 'Gửi ngay hoặc hẹn giờ', ['Mở Zalo Bot, chọn nội dung rồi bấm Gửi ngay, hoặc + Thêm lịch gửi để hẹn giờ.', 'Người chưa nối Zalo thì mời bằng nút Chép lời mời. Ai nhận nhầm tên người khác thì bấm Gỡ nối.', 'Muốn đổi lời nhắn thì vào Mẫu tin nhắn.'], 'botzalo', 'Mở Zalo Bot']]],
@@ -76,7 +76,8 @@ const HD_HOI = [
   ['Vì sao chỉ thấy Công tạm tính?', 'Tuần này bang chưa chốt lương. Khi bang nhập thu chi và chốt xong, số kim, Lương chi tiết và Ngân khố bang sẽ hiện đầy đủ.'],
   ['Thiếu công thì làm sao?', 'Chạm tên hoạt động ở mục Điểm danh tuần để xem buổi nào ghi Vắng, rồi nhắn thư ký bang trước khi chốt lương.'],
   ['Kim 1 công tính thế nào?', 'Bấm chữ i cạnh mỗi dòng trong Lương chi tiết. App hiện phép tính bằng số thật của tuần đó.'],
-  ['Quên mã định danh?', 'Bấm Đổi mã khác, chọn Người trong Bang chọn bang rồi gõ STT, tên ingame hoặc tên Zalo của bạn.'],
+  ['Quên mật khẩu?', 'Nhắn Thư ký bang để được gửi lại hoặc cấp mã 6 số. Vào bằng mã 6 số thì tạo mật khẩu mới ngay, mã này chỉ dùng được 5 lần.'],
+  ['Xem trên máy khác thế nào?', 'Mở link ghim trong nhóm bang, nhập STT rồi nhập mật khẩu của bạn. Máy đó sẽ nhớ cho lần sau.'],
   ['Đổi giao diện ở đâu?', 'Bấm Đổi phong cách, chọn Kiếm hiệp hoặc Cơ bản.']];
 
 const hdTrang = () => S.me ? S.t : 'canhan', hdNhoXem = () => { try { return JSON.parse(nho.doc('vl_hdx') || '{}'); } catch { return {}; } };

@@ -252,8 +252,5 @@ async function moLinkXem() {
   const cn = d => { const t = Date.parse(d + 'T00:00Z'); return t + (7 - (new Date(t).getUTCDay() || 7)) * 864e5; };
   const doi = m[2] ? Math.round((cn('20' + m[4] + '-' + m[3] + '-' + m[2]) - cn(homNay())) / 6048e5) || 0 : 0;
   app.innerHTML = out(h`<div class="login"><p class="sub">Đang mở phiếu...</p></div>`);
-  let r, loi = ''; try { r = await gui({ action: 'xemMa', ma: m[1].toLowerCase(), doi }); if (!r.ok) loi = 'Link này không còn dùng được, có thể mã đã được cấp lại. Liên hệ thư ký bang.'; } catch (e) { loi = e.message; }
-  if (S.xemLink !== m[0]) return; // vừa bấm link khác
-  if (loi) { app.innerHTML = out(h`<div class="login"><div class="sheet gate"><h1>Chưa mở được</h1><p class="sub">${loi}</p><button class="btn main big" type="button" data-a="lai2">Thử lại</button><button class="btn chu" type="button" data-a="doiVaiTro">Về trang chính</button></div></div>`); return; }
-  S.ca = r; S.maRieng = m[1].toLowerCase(); S.caDoi = doi; scrollTo(0, 0); vePersonal();
+  await moPhieu({ ma: m[1].toLowerCase() }, { doi });
 }
