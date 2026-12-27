@@ -46,7 +46,7 @@ async function chamBangTay(q, by) {
   await dbio.thayChamCong(q.guild, q.eventId, q.date, rows, by, week.sheet);
   const ok = rows.filter(r => r.Status === 'OK');
   return {
-    ok: true, week: week.sheet, granted: ok.length, review: rows.length - ok.length, total: lines.length,
+    ok: true, ten: ev.Ten_Hoat_Dong, week: week.sheet, granted: ok.length, review: rows.length - ok.length, total: lines.length,
     review_list: rows.filter(r => r.Status !== 'OK').map(r => ({ raw: r.Raw_Text, reason: r.Reason, suggest: r.Suggest_STT }))
   };
 }
@@ -194,7 +194,7 @@ async function congTen(q, by) {
     const co2 = new Set((await t.get(col.where('Event_ID', '==', q.eventId).where('Date', '==', q.date).where('Status', '==', 'OK'))).docs.map(d => Number(d.data().STT)));
     const moi = stts.filter(s => !co2.has(s)), luc = new Date().toISOString();
     moi.forEach(stt => t.set(col.doc(), { Created_At: luc, Guild_ID: q.guild, Week_Sheet: week.sheet, Event_ID: q.eventId, Date: q.date, Source: 'MANUAL', STT: stt, Match_Method: 'TEN', Confidence: 1, Status: 'OK', Reviewed_By: by, Reviewed_At: luc }));
-    return { ok: true, granted: moi.length, daCo: stts.length - moi.length };
+    return { ok: true, ten: ev.Ten_Hoat_Dong, granted: moi.length, daCo: stts.length - moi.length };
   });
 }
 
