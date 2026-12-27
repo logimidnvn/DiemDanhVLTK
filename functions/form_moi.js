@@ -84,7 +84,7 @@ const conGiu = (d, don) => !!d && d.Don !== don;
 /** STT cua nguoi da roi bang chi dung lai khi tuan ho roi da chot, va khong con cong hay kim cua so do trong tuan chua chot */
 async function sttRoiDungDuoc(g, r) {
   const T = [0, -7].map(n => logic.tuanCua(logic.congNgay(dauTuanNay(), n), 'END').sheet), col = goc(g).collection.bind(goc(g));
-  const chot = async w => { const s = await nho.doc(g, ['cham', 'kim', 'khac'], 'khoa ' + w, () => col('tuan_chot').doc(w).get()); return s.exists && s.data().Status === 'LOCKED'; };
+  const chot = async w => { const s = await nho.doc(g, ['cham', 'kim', 'khac', 'chot'], 'khoa ' + w, () => col('tuan_chot').doc(w).get()); return s.exists && s.data().Status === 'LOCKED'; };
   if (r.Roi_Luc) { const w = logic.tuanCua(new Date(Date.parse(r.Roi_Luc) + 252e5).toISOString().slice(0, 10), 'END').sheet; if (!await chot(w)) return false; }
   for (const w of T) {
     if (await chot(w)) continue;
