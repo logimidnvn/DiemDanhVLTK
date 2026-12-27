@@ -39,7 +39,7 @@ async function chotLuong(q, by) {
 }
 async function chotKhiDaGiu(q, by) {
   const cho = await dbio.demChoDuyet(q.guild, q.week);
-  if (cho) return { ok: false, code: 'CON_CHO_DUYET', message: 'Còn ' + cho + ' dòng chờ duyệt (NEED_REVIEW), duyệt xong mới chốt được' };
+  if (cho) return { ok: false, code: 'CON_CHO_DUYET', message: 'Còn ' + cho + ' tên cần chọn ở Kiểm tra tên, chọn xong mới chốt được' };
 
   const trong = await cotTrong(q.guild, q.week);
   if (trong.length && !q.xacNhanTrong) return { ok: false, code: 'CHUA_CHAM_DU', message: 'Chưa có công nào cho: ' + trong.join(', '), list: trong };
