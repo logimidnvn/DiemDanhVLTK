@@ -102,7 +102,7 @@ const CB_A = {
 
 /* ----- Link chung của bang #bang=<id>: gõ STT, tên ingame hoặc tên Zalo là ra phiếu, rồi kích hoạt Zalo Bot ----- */
 const LINK_BOT = 'https://zalo.me/1321160572238337296', TEN_BOT = 'Bot Chấm Công Jx1';
-function linkBang() { const m = location.hash.match(/^#(?:bang|dau)=(\w{1,40})$/); return m ? m[1] : ''; }
+function linkBang() { const m = location.hash.match(/^#(?:bang|dau)=(\w{1,40})(?:\.\w{1,12})?$/); return m ? m[1] : ''; }
 async function veTimMa(loi, gt = {}) {
   document.title = 'Xem công và lương - Điểm Danh Jx1';
   if (!S.dsBangCK) { app.innerHTML = out(h`<div class="login"><p class="sub">Đang tải...</p></div>`); try { S.dsBangCK = (await gui({ action: 'dsBangCongKhai' })).list || []; } catch { S.dsBangCK = null; loi = 'Không tải được danh sách bang. Kiểm tra mạng rồi thử lại.'; } }
