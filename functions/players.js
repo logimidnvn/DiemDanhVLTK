@@ -13,6 +13,28 @@ function homNayVN() {
   return vn.toISOString().slice(0, 10);
 }
 
+/** Chon tuan cho phieu luong. Khong gui doi (vua mo trang): vao thang tuan luong gan nhat; tuan nay da chot thi la tuan nay, chua thi la tuan vua roi (chua chot cung vao, de xem cong va cho luong).
+ * Nguoi moi vao tuan nay, hoac tuan truoc bang chua cham cong thi vao tuan nay. Chi xem duoc cac tuan co ngay nam trong thang nay (va tuan luong gan nhat), khong xem tuan chua toi.
+ * Tra { doi, luong: { doi, start, end }, nay: { start, end }, lui, toi } (lui/toi: con bam duoc tuan truoc/tuan sau khong) */
+async function chonTuan(g, r, xin, nay) {
+  const tuan = d => logic.tuanCua(logic.congNgay(nay, d * 7), 'END'), W0 = tuan(0), W1 = tuan(-1), khoa = async w => { const c = await dbio.layTuanChot(g, w.sheet); return !!(c && c.Status === 'LOCKED'); };
+  const vao = r.Vao_Luc ? new Date(Date.parse(r.Vao_Luc) + 252e5).toISOString().slice(0, 10) : ''; let L = 0;
+  if (!(vao && vao > W1.end) && !await khoa(W0) && (await khoa(W1) || (await dbio.layChamCongTuan(g, W1.sheet)).length)) L = -1;
+  const dau = nay.slice(0, 8) + '01'; let min = L; while (tuan(min - 1).end >= dau) min--;
+  const n = xin == null || xin === '' ? L : Math.trunc(Number(xin)) || 0, doi = Math.max(min, Math.min(0, n)), wL = tuan(L);
+  return { doi, luong: { doi: L, start: wL.start, end: wL.end }, nay: { start: W0.start, end: W0.end }, lui: doi > min, toi: doi < 0 };
+}
+
+/** Hoat dong chi nhieu hon thu duoc cac hoat dong con du bu: { thieu: [{ ten, kim, thu, chi, hoan }], bu: [{ ten, kim }], tongThieu, tongBu }, khong co bu tru thi null. Chi doc lai so da tinh trong logic_thuan.tinhLuong */
+function buTruCua(d) {
+  const bu = d.buNhom || [], ten = d.dsLoai.map(l => l.ten), cong = (loai, quy, hoan) => logic.tron((d.kim || []).filter(k => k.Loai === loai && k.Active !== false && (k.Quy || 'CHUNG') === quy && (hoan == null || (k.Nguon === 'HOAN') === hoan)).reduce((a, k) => a + (Number(k.So_Kim) || 0), 0), 2);
+  const gop = bu.map((b, i) => ({ ten: ten[i], kim: logic.tron(Number(b) || 0, 2) })).filter(x => x.kim > 0); if (!gop.length) return null;
+  const dong = (t, ma, q) => ({ ten: t, kim: logic.tron(-q, 2), thu: cong('THU', ma), chi: cong('CHI', ma, false), hoan: cong('CHI', ma, true) });
+  const thieu = d.dsLoai.map((l, i) => [l, Number((d.quy || [])[i]) || 0]).filter(x => x[1] < 0).map(([l, q]) => dong(l.ten, l.ma, q)); if (Number(d.quyChung) < 0) thieu.push(dong('Chi chung', 'CHUNG', Number(d.quyChung)));
+  const tongThieu = logic.tron(thieu.reduce((a, x) => a + x.kim, 0), 2);
+  return { thieu, bu: gop, tongThieu, tongBu: logic.tron(tongThieu - (Number(d.thieu) || 0), 2) };
+}
+
 /** Xem cong/luong 1 nguoi, khong can tai khoan. q: { ma | guild+stt, may, doi? } (may: khoa may da nho, doi: -1|1 lui/toi 1 tuan)
  * May chua duoc nho thi tra ma loi TAO_MK / CAN_MK / DA_ROI (mat_khau.js). quanTri(guild) = true: thu ky dang dang nhap xem ho. */
 async function xemCaNhan(q, quanTri) {
@@ -30,9 +52,7 @@ async function xemCaNhan(q, quanTri) {
   ]);
   const tenBang = (bangDoc.data() || {}).ten || '';
 
-  let ngay = homNayVN();
-  if (q.doi) ngay = logic.congNgay(ngay, Number(q.doi) * 7);
-  const week = logic.tuanCua(ngay, 'END');
+  const nay = homNayVN(), tuan = await chonTuan(guildId, r, q.doi, nay), doi = tuan.doi, week = logic.tuanCua(logic.congNgay(nay, doi * 7), 'END');
 
   // Tuan da chot -> dung so da dong bang trong tuan_chot (giong trangchu.js); chua chot -> tinh truc tiep.
   const chot = await dbio.layTuanChot(guildId, week.sheet), daChot = !!(chot && chot.Status === 'LOCKED');
@@ -72,7 +92,8 @@ async function xemCaNhan(q, quanTri) {
       formula = { kieu: 'TONG', congGoc: row.goc, heSo: row.heSo, quyDoi: row.quyDoi, thuong: row.thuong, tong: row.tong, donGia: data.tong.donGia, luong: row.luong };
     }
   }
-  const giaChips = data.theoLoai && daChot ? data.dsLoai.map((l, i) => ({ ma: l.ma, ten: l.ten, gia: Number(data.gia[i]) || 0, tongCong: Number((data.congLoai || [])[i]) || 0, quy: logic.tron((Number((data.quy || [])[i]) || 0) - (Number((data.buNhom || [])[i]) || 0), 2) })) : [];
+  const giaChips = data.theoLoai && daChot ? data.dsLoai.map((l, i) => ({ ma: l.ma, ten: l.ten, gia: Number(data.gia[i]) || 0, tongCong: Number((data.congLoai || [])[i]) || 0, quy: logic.tron((Number((data.quy || [])[i]) || 0) - (Number((data.buNhom || [])[i]) || 0), 2), bu: Number((data.buNhom || [])[i]) || 0 })) : [];
+  const buTru = data.theoLoai && daChot ? buTruCua(data) : null;
 
   // Loi giang ho tren trang: chi tinh cac buoi bang da cham, buoi chua toi khong tinh la vang
   const loaiCua = {}; events.forEach(e => { loaiCua[e._id] = e.Loai_Cong; });
@@ -80,14 +101,14 @@ async function xemCaNhan(q, quanTri) {
   const loiGH = loi({ kind: daChot ? 'LUONG' : week.end <= homNayVN() ? 'CONG7' : 'TRANG', ten: r.Ingame_Canonical, stt, start: week.start, x: dem(chamCuaToi), y: dem(cham),
     nghi: !!r.Nghi_Den && r.Nghi_Den >= week.start && (r.Nghi_Tu || '') <= week.end, kim: row ? row.tongKim : 0, ngau: Math.random() });
 
-  const san = q.doi || r.Status === 'LEFT' ? null : await require('./san_dau').tomNguoi(guildId, r).catch(() => null); // nut San dau tren phieu
+  const san = doi < tuan.luong.doi || r.Status === 'LEFT' ? null : await require('./san_dau').tomNguoi(guildId, r).catch(() => null); // nut San dau tren phieu
 
   return {
     san, ok: true, ma: r.Activation_Code || '', daChot, stt, loi: loiGH, ingame: r.Ingame_Canonical, zalo: r.Zalo_Name, bang: tenBang, roiBang: r.Status === 'LEFT', daNoi: !!r.Zalo_Chat_ID,
-    week: { start: week.start, end: week.end, sheet: week.sheet },
+    week: { start: week.start, end: week.end, sheet: week.sheet }, tuan,
     luong: row && daChot ? row.luong : 0, tongKim: row && daChot ? row.tongKim : 0, kimRieng: row && daChot ? row.kimRieng : 0, congGoc: row ? row.goc : 0,
     heSo: row ? row.heSo : (r.He_So !== '' && r.He_So != null ? Number(r.He_So) : null),
-    mode, formula, giaChips, tongBang: daChot ? { thu: data.tong.thu, chi: data.tong.chi, thuong: data.tong.tongThuong, conLai: data.tong.conLai } : null,
+    mode, formula, giaChips, tongBang: daChot ? { thu: data.tong.thu, chi: data.tong.chi, thuong: data.tong.tongThuong, conLai: data.tong.conLai, phat: Number(data.tong.canPhat) || 0, luong: logic.tron(data.rows.reduce((a, x) => a + (Number(x.luong) || 0), 0), 2) } : null, buTru,
     hoatDong, dsLoai: data.dsLoai || [], kim: (daChot ? data.kim || [] : []).map(({ Nguoi_Mua, Mua_STT, Da_Nhan, By, Bang_Chu, ...k }) => (Bang_Chu && k.Loai === 'RIENG' ? Object.assign(k, { Bang_Chu }) : k)), // nguoi choi thay mon va gia, khong thay ai mua
     loai: data.loai || []
   };
