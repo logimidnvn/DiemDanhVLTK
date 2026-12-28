@@ -31,12 +31,19 @@ async function xa(phut) {
   try { await ref().set({ D: Object.fromEntries(Object.keys(x).map(d => [d, Object.assign({ d: I(x[d].d), g: I(x[d].g) }, Object.keys(x[d].F || {}).length && { F: Object.fromEntries(Object.keys(x[d].F).map(t => [t, { d: I(x[d].F[t].d), n: I(x[d].F[t].n) }])) })])) }, { merge: true }); }
   catch (e) { Object.keys(x).forEach(d => { const o = kho[d] = kho[d] || { d: 0, g: 0, F: {} }; o.d += x[d].d; o.g += x[d].g; Object.keys(x[d].F || {}).forEach(t => { const f = motF(o, t); f.d += x[d].F[t].d; f.n += x[d].F[t].n; }); }); console.error('[tai_nguyen] khong ghi duoc', e && e.message); }
 }
+/** Gio VN Google tinh lai muc mien phi: 15 gio mua dong, 14 gio mua he */
+function gioTinhLai() { const d = new Date(), my = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'America/Los_Angeles', hour: '2-digit', hourCycle: 'h23' }).format(d)); return (new Date(d.getTime() + 7 * 36e5).getUTCHours() - my + 24) % 24; }
 /** Chi tai khoan chu */
 async function xemTaiNguyen(u) {
   if (!u.chu) throw new Error('Chỉ tài khoản chủ xem được tài nguyên');
-  await xa(0); const s = await ref().get(), D = (s.exists && s.data().D) || {}, h = nay(), cu = nay(Date.now() - (GIU - 1) * 864e5);
-  const doi = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'America/Los_Angeles', hour: '2-digit', hourCycle: 'h23' }).format(new Date())), vn = new Date(Date.now() + 7 * 36e5).getUTCHours();
-  return { ok: true, nay: h, gio: (vn - doi + 24) % 24, doc: DOC, ghi: GHI, giu: GIU, homNay: { d: (D[h] || {}).d || 0, g: (D[h] || {}).g || 0 }, theo: Object.entries((D[h] || {}).F || {}).map(([t, f]) => ({ t, d: f.d || 0, n: f.n || 0 })).sort((a, b) => b.d - a.d).slice(0, 12), list: Object.keys(D).filter(d => d >= cu).sort().reverse().map(d => ({ ngay: d, d: D[d].d || 0, g: D[d].g || 0 })) };
+  await xa(0); mucCu = null; const s = await ref().get(), D = (s.exists && s.data().D) || {}, h = nay(), cu = nay(Date.now() - (GIU - 1) * 864e5);
+  return { ok: true, nay: h, gio: gioTinhLai(), doc: DOC, ghi: GHI, giu: GIU, homNay: { d: (D[h] || {}).d || 0, g: (D[h] || {}).g || 0 }, theo: Object.entries((D[h] || {}).F || {}).map(([t, f]) => ({ t, d: f.d || 0, n: f.n || 0 })).sort((a, b) => b.d - a.d).slice(0, 12), list: Object.keys(D).filter(d => d >= cu).sort().reverse().map(d => ({ ngay: d, d: D[d].d || 0, g: D[d].g || 0 })) };
+}
+/** Hom nay da dung bao nhieu (chi tai khoan chu can). Nho 5 phut trong RAM: nut chuong goi thuong xuyen */
+let mucCu = null;
+async function mucHomNay() {
+  const h = nay(); if (!mucCu || mucCu.h !== h || Date.now() - mucCu.luc > 3e5) { const s = await ref().get(), x = ((s.exists && s.data().D) || {})[h] || {}; mucCu = { h, luc: Date.now(), d: x.d || 0, g: x.g || 0 }; }
+  const r = kho[h] || { d: 0, g: 0 }; return { d: mucCu.d + r.d, g: mucCu.g + r.g, doc: DOC, ghi: GHI };
 }
 /** Bo cac ngay qua han, moi ngay 1 lan */
 async function donCu() {
@@ -46,4 +53,4 @@ async function donCu() {
 /** May chu sap tat thi ghi not so con trong RAM */
 process.once('SIGTERM', () => { const t = setTimeout(() => process.exit(0), 5000); xa(0).finally(() => { clearTimeout(t); process.exit(0); }); });
 
-module.exports = { theo, xa, xemTaiNguyen, donCu, _kho: () => kho };
+module.exports = { theo, xa, xemTaiNguyen, mucHomNay, gioTinhLai, donCu, _kho: () => kho };
