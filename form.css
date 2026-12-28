@@ -55,6 +55,8 @@ b.ok{color:var(--ok)}b.gan{color:#9a5100}b.het{color:var(--r)}
 .tnl{display:grid;grid-template-columns:auto 1fr auto;gap:14px 12px;align-items:center;margin-bottom:14px}.tnl .sub{white-space:nowrap}.tnl>b{text-align:right}.lxc .sub{font-size:15px}
 
 /* kiểm tra tên (app13.js), nhãn chung acc */
+.tvt.it{background:#ffe6cc;color:#8a3d00}.tvt.it.do{background:#fde0dd;color:#a3161c}
+.ng2>span:has(.tvt){white-space:normal}.itw{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin-top:8px}.itw button{flex:none;min-height:40px;padding:0 9.5px;border-radius:12px;border:1.5px solid var(--l);background:var(--t);color:var(--m);font-size:14px;font-weight:600;white-space:nowrap;cursor:pointer}.itw [aria-pressed=true]{background:var(--ps);border-color:var(--p);color:var(--p)}.itg{margin-top:6px}.ghim .itw{margin-top:0}.ghim .itg{margin-top:0}
 .tvt.chung{background:var(--ps);color:var(--p)}
 .kt{display:grid;gap:11px}.kt h3{font-size:18px;line-height:24px;font-weight:800;margin:0;color:var(--i)}.kt-h{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}.kt-h em{flex:none;font-style:normal;font-size:13px;line-height:20px;font-weight:700;border-radius:99px;padding:2px 10px;background:#ffe6cc;color:#8a3d00}.kt-h em.co{background:#d9f2e3;color:#0b5c37}
 .kt dl{display:grid;gap:4px;margin:0;background:var(--bg);border-radius:12px;padding:10px 12px}.kt dl>div{display:grid;grid-template-columns:86px 1fr;gap:8px;font-size:15px;line-height:22px}.kt dt{color:var(--m)}.kt dd{margin:0;font-weight:700;overflow-wrap:anywhere;min-width:0}.kt>p{font-size:15px;line-height:22px;margin:0}

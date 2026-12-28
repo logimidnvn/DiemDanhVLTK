@@ -24,7 +24,7 @@ async function goi(action, q = {}, im) {
     if (!im && !dang++) document.body.append(bz); try { return JSON.parse((await taiLai(k)).s); } finally { if (!im && !--dang) bz.remove(); }
   }
   if (!im && !dang++) document.body.append(bz);
-  try { const j = soat(await gui(day)); if (!CHI_DOC.includes(action) && q.xacNhan !== false) xoaNho(); return j; } finally { if (!im && !--dang) bz.remove(); }
+  try { const j = soat(await gui(day)); if (!CHI_DOC.includes(action) && q.xacNhan !== false) { xoaNho(); if (IT_DOI.test(action)) IT = null; } return j; } finally { if (!im && !--dang) bz.remove(); }
 }
 function hoi(tieu, than, nut = 'Lưu', loai = 'main', giua = false) {
   return new Promise(ok => {
@@ -227,19 +227,19 @@ async function chamAnh() {
 async function chonNguoi(tieu) { const L = (S.tv || await goi('dsThanhVien', {})).list.filter(t => !t.roiBang); const r = await hoi(tieu, h`<label class="f">Gõ STT hoặc tên<span class="timo">${svgTim}<input name="q" list="dsn" placeholder="Ví dụ: 12" required autocomplete="off">${nutXoa}</span></label><datalist id="dsn">${L.map(t => h`<option value="${t.stt} - ${t.ingame} - ${t.zalo}"></option>`)}</datalist>`, 'Chọn'); if (!r) return 0;
   const m = r.q.match(/^\s*(\d+)/), k = khoa(r.q), c = m ? L.filter(t => t.stt === +m[1]) : L.filter(t => khoa(t.ingame).includes(k) || khoa(t.zalo).includes(k)); if (c.length !== 1) { bao(c.length ? 'Có ' + c.length + ' người khớp, gõ thêm hoặc dùng STT' : 'Không tìm thấy người này'); return 0; } return c[0].stt; }
 async function veTV() {
-  S.tv = await goi('dsThanhVien', {}); const T = S.tv, ql = co('TINH_LUONG');
-  const khop = (t, v) => v === 'moi' ? tvMoi(t) : v === 'all' ? !t.roiBang : v === 'roi' ? t.roiBang : v === 'chung' ? (!t.roiBang && haiZalo(t.zalo).length > 1) : v === 'co' ? (!t.roiBang && t.daKetNoiZalo) : (!t.roiBang && !t.daKetNoiZalo);
+  [S.tv] = await Promise.all([goi('dsThanhVien', {}), itTai()]); const T = S.tv, ql = co('TINH_LUONG'); if (S.loc === 'it' && !co('CHAM_CONG')) S.loc = 'all';
+  const khop = (t, v) => v === 'moi' ? tvMoi(t) : v === 'all' ? !t.roiBang : v === 'roi' ? t.roiBang : v === 'it' ? (!t.roiBang && itKhop(t.stt)) : v === 'chung' ? (!t.roiBang && haiZalo(t.zalo).length > 1) : v === 'co' ? (!t.roiBang && t.daKetNoiZalo) : (!t.roiBang && !t.daKetNoiZalo);
   let cho = null; if (S.loc === 'moi' && co('CHAM_CONG')) { cho = (await goi('xemDonMoi', {})).list; S.dm = cho; } // đơn chờ chỉ đọc khi mở mục Mới
-  const demLoc = v => T.list.filter(t => khop(t, v)).length + (v === 'moi' ? cho ? cho.length : fmCho() : 0);
+  const demLoc = v => v === 'it' ? T.list.filter(t => !t.roiBang && itSo(t.stt)).length : T.list.filter(t => khop(t, v)).length + (v === 'moi' ? cho ? cho.length : fmCho() : 0);
   const loc = T.list.filter(t => khop(t, S.loc || 'all')); if (S.loc === 'moi') loc.sort((a, b) => (a.vaoLuc < b.vaoLuc ? 1 : -1));
   const chipTV = (v, ten) => h`<button class="lchip ${(S.loc || 'all') === v ? 'on' : ''}" aria-pressed="${(S.loc || 'all') === v ? 'true' : 'false'}" data-a="loc" data-v="${v}">${ten}<span class="n">${demLoc(v)}</span></button>`;
   return [demTV(), h`${ql && h`<button class="btn main wide" data-a="themTVMoi">+ Thêm thành viên</button><a class="btn wide" href="#khaosat">Nhập danh sách từ file (PDF, Excel, ảnh)</a>`}${fmTheTV()}
   <div class="timo-wrap">
   <label class="timo">${svgTim}<input id="tim" type="search" placeholder="Tìm STT, ingame, Zalo" aria-label="Tìm thành viên" autocomplete="off" value="${S.tim}">${nutXoa}</label>
-  <div class="chips" role="group" aria-label="Lọc thành viên">${chipTV('all', 'Tất cả')}${chipTV('moi', 'Mới')}${chipTV('chung', 'Chung acc')}${chipTV('co', 'Nối Zalo')}${chipTV('khong', 'Chưa nối Zalo')}${chipTV('roi', 'Rời bang')}</div>
+  <div class="chips" role="group" aria-label="Lọc thành viên">${chipTV('all', 'Tất cả')}${chipTV('moi', 'Mới')}${co('CHAM_CONG') && chipTV('it', 'Ít hoạt động')}${chipTV('chung', 'Chung acc')}${chipTV('co', 'Nối Zalo')}${chipTV('khong', 'Chưa nối Zalo')}${chipTV('roi', 'Rời bang')}</div>${S.loc === 'it' && itHang(T.list.filter(t => !t.roiBang).map(t => t.stt))}
   </div>
-  ${loc.length || (cho && cho.length) ? h`<div class="ds" id="ds">${cho && cho.map(tvCho)}${loc.map(t => h`<div class="row" data-k="${t.stt + ' ' + khoa(t.ingame) + ' ' + khoa(t.zalo)}"><div><strong>${t.stt}. ${t.ingame || '(trống)'}${tvMoi(t) && tvTag('Mới')}${tagChung(t.zalo)}</strong><span class="sub">${[zaloRa(t.zalo), t.phai, t.cap && 'cấp ' + t.cap, t.vaiTro, t.heSo && 'hệ số ' + so(t.heSo)].filter(Boolean).join(' · ')}</span>${S.loc === 'moi' ? h`<span class="sub">Vào bang ${ngan(new Date(Date.parse(t.vaoLuc) + 252e5).toISOString().slice(0, 10))}, còn thẻ Mới ${tvCon(t)} ngày</span>` : ql && h`<span class="sub">${t.ma}</span>`}</div>
-  ${ql && h`<button class="btn sm nhat" data-a="suaTV" data-v="${t.stt}" aria-label="Sửa ${t.ingame}">Sửa</button>`}</div>`)}</div>` : h`<p class="none">Không có ai trong mục này.</p>`}`, false, () => { locTen(); const o = $('.chips .on'); if (o) o.parentNode.scrollLeft = o.offsetLeft - o.parentNode.offsetLeft - (o.parentNode.clientWidth - o.offsetWidth) / 2; }];
+  ${loc.length || (cho && cho.length) ? h`<div class="ds" id="ds">${cho && cho.map(tvCho)}${loc.map(t => h`<div class="row" data-k="${t.stt + ' ' + khoa(t.ingame) + ' ' + khoa(t.zalo)}"><div><strong>${t.stt}. ${t.ingame || '(trống)'}${tvMoi(t) && tvTag('Mới')}${!t.roiBang && itTag(t.stt)}${tagChung(t.zalo)}</strong><span class="sub">${[zaloRa(t.zalo), t.phai, t.cap && 'cấp ' + t.cap, t.vaiTro, t.heSo && 'hệ số ' + so(t.heSo)].filter(Boolean).join(' · ')}</span>${S.loc === 'moi' ? h`<span class="sub">Vào bang ${ngan(new Date(Date.parse(t.vaoLuc) + 252e5).toISOString().slice(0, 10))}, còn thẻ Mới ${tvCon(t)} ngày</span>` : ql && h`<span class="sub">${t.ma}</span>`}</div>
+  ${ql && h`<button class="btn sm nhat" data-a="suaTV" data-v="${t.stt}" aria-label="Sửa ${t.ingame}">Sửa</button>`}</div>`)}</div>` : h`<p class="none">${S.loc === 'it' ? itTrong() : 'Không có ai trong mục này.'}</p>`}`, false, () => { locTen(); const o = $('.chips .on'); if (o) o.parentNode.scrollLeft = o.offsetLeft - o.parentNode.offsetLeft - (o.parentNode.clientWidth - o.offsetWidth) / 2; }];
 }
 async function vePhatLuong() { return noidungPhatLuong(); }
 async function veBotZalo() {

@@ -34,17 +34,17 @@ async function tomTat(g, w) {
 }
 
 /** Danh sach nguoi it di, xep nguoi vang lau truoc. Tuan khong tinh (chua vao bang, dang xin nghi) khong cong vao cung khong lam dut chuoi */
-async function dsItDi(g) {
-  const c = await layCai(g), nay = homNay(), dau = dauTuanNay(); if (!c.bat) return { cai: c, tuan: [], list: [] };
+async function dsItDi(g, tu) {
+  const c = await layCai(g), nay = homNay(), dau = dauTuanNay(); if (!c.bat) return { cai: c, tuan: [], list: [] }; const it = tu || c.nhac; // it: so tuan lien toi thieu moi dua vao danh sach
   const W = Array.from({ length: XET }, (_, i) => logic.tuanCua(logic.congNgay(dau, -7 * (i + 1)), 'END')), tuan = (await Promise.all(W.map(w => tomTat(g, w)))).filter(Boolean); // moi nhat truoc
-  if (tuan.length < c.nhac) return { cai: c, tuan, list: [] };
+  if (tuan.length < it) return { cai: c, tuan, list: [] };
   const list = [];
   (await dbio.layRoster(g)).forEach(r => {
     if (r.Status === 'LEFT' || !r.Ingame_Canonical || (r.Nghi_Den && r.Nghi_Den >= nay)) return;
     const vao = r.Vao_Luc ? ngayVN(r.Vao_Luc) : ''; if (vao && logic.congNgay(vao, 14) > nay) return;
     const tinh = tuan.filter(t => !(vao && vao > t.start) && !(r.Nghi_Den && t.end >= (r.Nghi_Tu || '') && t.start <= r.Nghi_Den)); let n = 0;
     while (n < tinh.length && ((tinh[n].di[r.STT] || [0])[0] / tinh[n].buoi) * 100 < c.nguong) n++;
-    if (n < c.nhac) return;
+    if (n < it) return;
     const cuoi = tuan.map(t => t.di[r.STT]).find(Boolean), so = L => [L.reduce((a, t) => a + (t.di[r.STT] || [0])[0], 0), L.reduce((a, t) => a + t.buoi, 0)];
     list.push({ stt: r.STT, ingame: r.Ingame_Canonical, zalo: r.Zalo_Name || '', noi: !!r.Zalo_Chat_ID, chat: r.Zalo_Chat_ID || '', ma: r.Activation_Code || '', n, tu: tinh[n - 1].start, dem: so(tinh.slice(0, n)),
       tuan: tuan.slice(0, 4).reverse().map(t => (tinh.includes(t) ? { d: t.start, co: (t.di[r.STT] || [0])[0], buoi: t.buoi, it: ((t.di[r.STT] || [0])[0] / t.buoi) * 100 < c.nguong } : { d: t.start, nghi: true })), cuoi: cuoi ? { ngay: cuoi[1], ten: cuoi[2] } : null, nhacLuc: r.Nhac_Luc || '' });
@@ -54,8 +54,8 @@ async function dsItDi(g) {
 const tinNhac = x => 'Đại hiệp ' + x.ingame + ', ' + x.n + ' tuần nay đại hiệp mới đi ' + x.dem[0] + '/' + x.dem[1] + ' buổi.\n\nĐại hiệp bận thì nhắn Thư ký để xin nghỉ, còn không thì vào cùng anh em nhé.' + (x.ma ? '\n\nXem công của bạn:\n' + logic.LINK_APP + '#xem=' + x.ma : '');
 
 async function xemItDi(q) {
-  const r = await dsItDi(q.guild);
-  return { ok: true, cai: r.cai, soTuan: r.tuan.length, list: r.list.map(x => { const o = Object.assign({}, x, { tin: tinNhac(x) }); delete o.chat; delete o.ma; return o; }) };
+  const r = await dsItDi(q.guild, 1); // dem: [stt, so tuan lien] cua moi nguoi it di tu 1 tuan, cho the va bo loc o trang Luong, Bang
+  return { ok: true, cai: r.cai, soTuan: r.tuan.length, dem: r.list.map(x => [x.stt, x.n]), list: r.list.filter(x => x.n >= r.cai.nhac).map(x => { const o = Object.assign({}, x, { tin: tinNhac(x) }); delete o.chat; delete o.ma; return o; }) };
 }
 /** Cho nut chuong: chi dem nguoi chua duoc nhac trong tuan nay */
 async function demItDi(g) { const r = await dsItDi(g), dau = Date.parse(dauTuanNay() + 'T00:00:00+07:00'), L = r.list.filter(x => !(Date.parse(x.nhacLuc) >= dau)); return { n: L.length, lau: L.filter(x => x.n >= r.cai.roi).length, roi: r.cai.roi }; }

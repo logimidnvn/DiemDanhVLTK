@@ -31,19 +31,17 @@ async function xacNhanKS(xacNhan) {
 }
 function toTen(t, k) { let s = ''; const c = [...String(t).normalize('NFC')], m = []; c.forEach((x, i) => { for (const q of khoa(x)) { s += q; m.push(i); } }); const i = k ? s.indexOf(k) : -1; if (i < 0) return t; const a = m[i], z = m[i + k.length - 1] + 1; return h`${c.slice(0, a).join('')}<mark>${c.slice(a, z).join('')}</mark>${c.slice(z).join('')}`; }
 function locLuong() {
-  const k = khoa(S.timL || ''), raw = (S.timL || '').trim(), cv = S.locCV || 'co', z = S.locZalo || 'all';
+  const k = khoa(S.timL || ''), raw = (S.timL || '').trim(), cv = S.locCV || 'co';
   const L = [...document.querySelectorAll('main [data-n]')]; let n = 0;
   L.forEach(e => {
     const khopTim = !k || khoa(e.dataset.n).includes(k) || khoa(e.dataset.z || '').includes(k) || e.dataset.v === raw;
-    const khopCong = cv === 'all' || (cv === 'co' ? e.dataset.cong === '1' : e.dataset.cong === '0');
-    const khopZalo = z === 'all' || (z === 'co' ? e.dataset.zalo === '1' : e.dataset.zalo === '0');
-    const co = khopTim && khopCong && khopZalo;
+    const co = khopTim && lgKhop(cv, e.dataset.v, e.dataset.z, e.dataset.cong === '1');
     e.hidden = !co; if (co) n++;
     const c = e.querySelector('.tnn'); if (c) c.innerHTML = out(h`${e.dataset.v}. ${toTen(e.dataset.n, k)}`);
   });
   const d = $('#demL'), kh = $('#kcong');
-  if (d) { d.hidden = !k; d.textContent = n ? n + ' trên ' + L.length + ' người' : 'Không có ai khớp bộ lọc'; }
-  if (kh && (k || cv !== 'all' || z !== 'all')) kh.open = [...kh.querySelectorAll('[data-n]')].some(e => !e.hidden);
+  if (d) { d.hidden = !k && (n > 0 || !L.length); d.textContent = n ? n + ' trên ' + L.length + ' người' : cv === 'it' && !k ? itTrong() : 'Không có ai khớp bộ lọc'; }
+  if (kh && (k || cv !== 'all')) kh.open = [...kh.querySelectorAll('[data-n]')].some(e => !e.hidden);
 }
 const tabBarLuong = tab => seg([['luong', 'Lương'], ['thuchi', 'Thu Chi'], ['daugia', 'Đấu giá'], ['thuong', 'Thưởng'], ['phatluong', 'Phát']], tab, 'luongTab', 'Chức năng');
 async function veLuong() {
@@ -56,7 +54,7 @@ async function veLuong() {
 }
 async function veLuongChinh() {
   const tabBar = tabBarLuong('luong');
-  const x = await taiX(), ql = co('TINH_LUONG'), E = id => x.events.find(e => e.Event_ID === id) || { Gio: '', Ten_Hoat_Dong: id }, on = ql && x.tinhLuong, sua = co('CHAM_CONG') && !x.daChot; x.dsLoai.forEach(l => { TENL[l.ma] = l.ten; });
+  const [x] = await Promise.all([taiX(), itTai()]), ql = co('TINH_LUONG'), E = id => x.events.find(e => e.Event_ID === id) || { Gio: '', Ten_Hoat_Dong: id }, on = ql && x.tinhLuong, sua = co('CHAM_CONG') && !x.daChot; x.dsLoai.forEach(l => { TENL[l.ma] = l.ten; });
   if (!x.coSheet) return ['Chưa có bảng công', h`${tuan(x)}${tabBar}<p class="none">Tuần này chưa có bảng công.</p>`];
   const nbT = S.g + x.week.sheet; if (S.nbT !== nbT) { S.nbT = nbT; S.nb = {}; } const kl = S.kl || (innerWidth >= 1000 ? 'bang' : 'ds'), K = l => (x.kim || []).filter(k => k.Loai === l), kho = K('THU').concat(K('CHI'), K('RIENG')), daCo = x.rows.filter(r => +r.goc || +r.tongKim), khong = x.rows.filter(r => !daCo.includes(r)), chi = x.cachChia === 'THEO_LOAI';
   const buoiDaCham = x.cot.filter((c, i) => x.evLoai[i] && x.rows.some(r => +r.cham[i] > 0)).length; // số buổi bang đã chấm trong tuần
@@ -73,25 +71,19 @@ async function veLuongChinh() {
   ${x.trong.length > 0 && !x.daChot && !(on && cbToiNgay(x)) && h`<div class="alert"><p><b class="bad">Chưa có công nào:</b> ${x.trong.slice(0, 4).join(', ')}${x.trong.length > 4 && ' và ' + (x.trong.length - 4) + ' hoạt động khác'}.</p></div>`}
   ${(() => {
     const iLK = S.locLK ? x.cot.indexOf(S.locLK) : -1, locLKOn = kl === 'ds' && iLK >= 0;
-    const cv = S.locCV || 'co', z = S.locZalo || 'all';
-    const demCv = v => x.rows.filter(r => { const c = +r.goc || +r.tongKim; return v === 'all' || (v === 'co' ? c : !c); }).length;
-    const demZ = v => x.rows.filter(r => v === 'all' || (v === 'co' ? r.zaloLinked : !r.zaloLinked)).length;
-    return lgLoc(on, locLKOn, cv, z, demCv, demZ, x.rows.length);
+    return lgLoc(on, locLKOn, S.locCV || 'co', x.rows);
   })()}
   ${seg([['ds', 'Danh sách'], ['bang', 'Chi Tiết']], kl, 'kl', 'Kiểu xem')}
   ${(() => { const iLK = S.locLK ? x.cot.indexOf(S.locLK) : -1, locLKOn = kl === 'ds' && iLK >= 0; if (!locLKOn) return ''; const coF = daCo.filter(r => +r.cham[iLK] > 0), [idLK, dLK] = S.locLK.split('@'); return h`<div class="row" style="justify-content:space-between;padding:0 0 4px"><span class="sub">Đang lọc: ${E(idLK).Ten_Hoat_Dong}, ${ngan(dLK)} (${coF.length} người)</span><button class="btn sm" data-a="boLocLK">Bỏ lọc</button></div>`; })()}
   ${(() => {
     const iLK = S.locLK ? x.cot.indexOf(S.locLK) : -1, locLKOn = kl === 'ds' && iLK >= 0;
     const [idLK, dLK] = locLKOn ? S.locLK.split('@') : ['', ''];
-    const cv = S.locCV || 'co', z = S.locZalo || 'all';
-    const dsHien = locLKOn ? daCo.filter(r => +r.cham[iLK] > 0) : x.rows.filter(r => {
-      const coCong = +r.goc || +r.tongKim;
-      return (cv === 'all' || (cv === 'co' ? coCong : !coCong)) && (z === 'all' || (z === 'co' ? r.zaloLinked : !r.zaloLinked));
-    });
+    const cv = S.locCV || 'co', the = r => h`${itTag(r.stt)}${tagChung(r.zalo)}`;
+    const dsHien = locLKOn ? daCo.filter(r => +r.cham[iLK] > 0) : x.rows.filter(r => lgKhop(cv, r.stt, r.zalo, +r.goc || +r.tongKim));
     const than = kl === 'bang' ? bangRong() : (dsHien.length ? h`<div class="ds hai" id="kcong">${dsHien.map(r => { const chuaCoR = !locLKOn && !(+r.goc || +r.tongKim); return chuaCoR
-      ? h`<button class="nguoi" data-a="nguoi" data-v="${r.stt}" data-n="${r.ten}" data-z="${r.zalo || ''}" data-cong="0" data-zalo="${r.zaloLinked ? 1 : 0}"><span><span class="tnn">${r.stt}. ${r.ten}</span>${r.zalo && h`<span class="sub">Zalo: ${r.zalo}</span>`}</span></button>`
-      : h`<span class="row" style="padding:0"><button class="nguoi" style="flex:1" data-a="nguoi" data-v="${r.stt}" data-n="${r.ten}" data-z="${r.zalo || ''}" data-cong="1" data-zalo="${r.zaloLinked ? 1 : 0}"><span class="ng2"><span class="tnn">${r.stt}. ${r.ten}</span><b>${so(r.goc)}/${buoiDaCham} <small>công</small></b></span><span class="sub ng2"><span>${r.zalo && 'Zalo: ' + r.zalo}</span>${on && h`<b>${so(r.tongKim)} <small>kim</small></b>`}</span>${demMau(x, r)}</button>${locLKOn && h`<button class="btn sm" style="color:var(--r)" data-a="xoaCongNguoi" data-v="${r.stt}" data-eid="${idLK}" data-ngay="${dLK}" data-ten="${r.ten}">Xoá</button>`}</span>`; })}</div>`
-      : h`<p class="none">Không có ai khớp bộ lọc hiện tại.</p>`);
+      ? h`<button class="nguoi" data-a="nguoi" data-v="${r.stt}" data-n="${r.ten}" data-z="${r.zalo || ''}" data-cong="0" data-zalo="${r.zaloLinked ? 1 : 0}"><span><span class="tnn">${r.stt}. ${r.ten}</span>${the(r)}${r.zalo && h`<span class="sub">Zalo: ${r.zalo}</span>`}</span></button>`
+      : h`<span class="row" style="padding:0"><button class="nguoi" style="flex:1" data-a="nguoi" data-v="${r.stt}" data-n="${r.ten}" data-z="${r.zalo || ''}" data-cong="1" data-zalo="${r.zaloLinked ? 1 : 0}"><span class="ng2"><span><span class="tnn">${r.stt}. ${r.ten}</span>${the(r)}</span><b>${so(r.goc)}/${buoiDaCham} <small>công</small></b></span><span class="sub ng2"><span>${r.zalo && 'Zalo: ' + r.zalo}</span>${on && h`<b>${so(r.tongKim)} <small>kim</small></b>`}</span>${demMau(x, r)}</button>${locLKOn && h`<button class="btn sm" style="color:var(--r)" data-a="xoaCongNguoi" data-v="${r.stt}" data-eid="${idLK}" data-ngay="${dLK}" data-ten="${r.ten}">Xoá</button>`}</span>`; })}</div>`
+      : h`<p class="none">${cv === 'it' ? itTrong() : 'Không có ai khớp bộ lọc hiện tại.'}</p>`);
     const tongKimHien = on && kl === 'ds' && !locLKOn ? dsHien.reduce((a, r) => a + (+r.tongKim || 0), 0) : 0;
     return h`<div class="list-head"><h3>${kl === 'bang' ? x.rows.length : dsHien.length} người${tongKimHien > 0 ? h` · <span class="sub">Lương phát: ${so(tongKimHien)} kim</span>` : ''}</h3><button type="button" class="thugon ${S.dsGon ? 'dong' : ''}" data-a="dsThuGon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg><span class="tlabel">${S.dsGon ? 'Mở rộng' : 'Thu gọn'}</span></button></div>
     <div class="list-body ${S.dsGon ? 'dong' : ''}" id="dsBody">${than}</div>`;
