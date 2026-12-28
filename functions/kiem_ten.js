@@ -31,7 +31,7 @@ async function tuNhan(g, tuan, by) {
     const v = d.data(); if (v.Khong_Phai) continue; const x = nd.nhanDien(v.Raw_Text || '', idx);
     if (x && x.status === 'OK' && !x.hoi) { try { await ganCong(g, d.ref, x.stt, by, 'TU_NHAN'); n++; ngay.add(v.Date); } catch (e) { /* vua co nguoi khac duyet */ } }
   }
-  if (n) await nho.tang(g, ['cham', 'khac'].concat(Array.from(ngay, d => 'cham_' + d))); // dong vua them luc dang duyet co the nam o ngay chua bao truoc
+  if (n) await nho.them(g, Array.from(ngay, d => 'cham_' + d)); // dong vua them luc dang duyet co the nam o ngay chua bao truoc
   return n;
 }
 
