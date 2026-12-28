@@ -228,7 +228,7 @@ async function chonNguoi(tieu) { const L = (S.tv || await goi('dsThanhVien', {})
   const m = r.q.match(/^\s*(\d+)/), k = khoa(r.q), c = m ? L.filter(t => t.stt === +m[1]) : L.filter(t => khoa(t.ingame).includes(k) || khoa(t.zalo).includes(k)); if (c.length !== 1) { bao(c.length ? 'Có ' + c.length + ' người khớp, gõ thêm hoặc dùng STT' : 'Không tìm thấy người này'); return 0; } return c[0].stt; }
 async function veTV() {
   S.tv = await goi('dsThanhVien', {}); const T = S.tv, ql = co('TINH_LUONG');
-  const khop = (t, v) => v === 'moi' ? tvMoi(t) : v === 'all' ? !t.roiBang : v === 'roi' ? t.roiBang : v === 'co' ? (!t.roiBang && t.daKetNoiZalo) : (!t.roiBang && !t.daKetNoiZalo);
+  const khop = (t, v) => v === 'moi' ? tvMoi(t) : v === 'all' ? !t.roiBang : v === 'roi' ? t.roiBang : v === 'chung' ? (!t.roiBang && haiZalo(t.zalo).length > 1) : v === 'co' ? (!t.roiBang && t.daKetNoiZalo) : (!t.roiBang && !t.daKetNoiZalo);
   let cho = null; if (S.loc === 'moi' && co('CHAM_CONG')) { cho = (await goi('xemDonMoi', {})).list; S.dm = cho; } // đơn chờ chỉ đọc khi mở mục Mới
   const demLoc = v => T.list.filter(t => khop(t, v)).length + (v === 'moi' ? cho ? cho.length : fmCho() : 0);
   const loc = T.list.filter(t => khop(t, S.loc || 'all')); if (S.loc === 'moi') loc.sort((a, b) => (a.vaoLuc < b.vaoLuc ? 1 : -1));
@@ -236,10 +236,10 @@ async function veTV() {
   return [demTV(), h`${ql && h`<button class="btn main wide" data-a="themTVMoi">+ Thêm thành viên</button><a class="btn wide" href="#khaosat">Nhập danh sách từ file (PDF, Excel, ảnh)</a>`}${fmTheTV()}
   <div class="timo-wrap">
   <label class="timo">${svgTim}<input id="tim" type="search" placeholder="Tìm STT, ingame, Zalo" aria-label="Tìm thành viên" autocomplete="off" value="${S.tim}">${nutXoa}</label>
-  <div class="chips" role="group" aria-label="Lọc thành viên">${chipTV('all', 'Tất cả')}${chipTV('moi', 'Mới')}${chipTV('roi', 'Đã rời')}${chipTV('co', 'Đã nối Zalo')}${chipTV('khong', 'Chưa nối Zalo')}</div>
+  <div class="chips" role="group" aria-label="Lọc thành viên">${chipTV('all', 'Tất cả')}${chipTV('moi', 'Mới')}${chipTV('chung', 'Chung acc')}${chipTV('co', 'Nối Zalo')}${chipTV('khong', 'Chưa nối Zalo')}${chipTV('roi', 'Rời bang')}</div>
   </div>
   ${loc.length || (cho && cho.length) ? h`<div class="ds" id="ds">${cho && cho.map(tvCho)}${loc.map(t => h`<div class="row" data-k="${t.stt + ' ' + khoa(t.ingame) + ' ' + khoa(t.zalo)}"><div><strong>${t.stt}. ${t.ingame || '(trống)'}${tvMoi(t) && tvTag('Mới')}${tagChung(t.zalo)}</strong><span class="sub">${[zaloRa(t.zalo), t.phai, t.cap && 'cấp ' + t.cap, t.vaiTro, t.heSo && 'hệ số ' + so(t.heSo)].filter(Boolean).join(' · ')}</span>${S.loc === 'moi' ? h`<span class="sub">Vào bang ${ngan(new Date(Date.parse(t.vaoLuc) + 252e5).toISOString().slice(0, 10))}, còn thẻ Mới ${tvCon(t)} ngày</span>` : ql && h`<span class="sub">${t.ma}</span>`}</div>
-  ${ql && h`<button class="btn sm nhat" data-a="suaTV" data-v="${t.stt}" aria-label="Sửa ${t.ingame}">Sửa</button>`}</div>`)}</div>` : h`<p class="none">Không có ai trong mục này.</p>`}`, false, locTen];
+  ${ql && h`<button class="btn sm nhat" data-a="suaTV" data-v="${t.stt}" aria-label="Sửa ${t.ingame}">Sửa</button>`}</div>`)}</div>` : h`<p class="none">Không có ai trong mục này.</p>`}`, false, () => { locTen(); const o = $('.chips .on'); if (o) o.parentNode.scrollLeft = o.offsetLeft - o.parentNode.offsetLeft - (o.parentNode.clientWidth - o.offsetWidth) / 2; }];
 }
 async function vePhatLuong() { return noidungPhatLuong(); }
 async function veBotZalo() {
