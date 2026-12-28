@@ -38,12 +38,12 @@ const HD_BUOC = {
     ['a[href="#duyetmoi"]', 'Duyệt người mới', 'Duyệt xong người đó vào danh sách bang, Bot nhắn kết quả và link xem lương.'],
     ['a[href="#formsua"]', 'Sửa câu hỏi', 'Thêm, sửa, xoá câu hỏi và lựa chọn, chỉ áp dụng cho bang này.']],
   canhan: [
-    ['.sm-tuan,.weekbar', 'Chọn tuần', 'Bấm mũi tên để xem lương tuần trước hoặc tuần sau.'],
+    ['.sm-tuan', 'Chọn tuần', 'Bấm mũi tên để xem lương tuần trước hoặc tuần sau.'],
     ['.kh-the', 'Nhận tin qua Zalo', 'Bấm Kích hoạt Bot rồi nhắn tên bang hoặc mã của bạn cho Bot, chỉ làm 1 lần.'],
-    ['.sm-lon,.big-num', 'Số kim bạn nhận', 'Tuần chưa chốt thì hiện Công tạm tính. Có dấu Đã Chốt là số kim chính thức.'],
-    ['.sm-ds li,.sm-cho,.ph [data-v^=gia]', 'Lương tính từ đâu', 'Bấm chữ i để xem cách tính từng dòng. Tuần chưa chốt thì mục này chưa có số.'],
-    ['.sm-ngay,.weekpills', 'Điểm danh trong tuần', 'Số trong ô là số buổi bạn đã đi. Chạm tên hoạt động bên dưới để xem có đi hay vắng.'],
-    ['.sm-kho,.ph .paygrid', 'Ngân khố bang', 'Thu, chi, thưởng và số còn lại để chia lương của cả bang.'],
+    ['.sm-lon', 'Số kim bạn nhận', 'Tuần chưa chốt thì hiện Công tạm tính. Có dấu Đã Chốt là số kim chính thức.'],
+    ['.sm-ds li,.sm-cho', 'Lương tính từ đâu', 'Bấm chữ i để xem cách tính từng dòng. Tuần chưa chốt thì mục này chưa có số.'],
+    ['.sm-ngay', 'Điểm danh trong tuần', 'Số trong ô là số buổi bạn đã đi. Chạm tên hoạt động bên dưới để xem có đi hay vắng.'],
+    ['.sm-kho', 'Ngân khố bang', 'Thu, chi, thưởng và số còn lại để chia lương của cả bang.'],
     ['#trogiup', 'Cần giúp thì bấm dấu hỏi', 'Mở lại chỉ dẫn này và các câu hỏi hay gặp bất cứ lúc nào.']]
 };
 /* Hướng dẫn theo việc: [tên, tóm tắt, các bước, trang, chữ trên nút] */
@@ -81,7 +81,71 @@ const HD_HOI = [
   ['Thắng đấu giá rồi làm gì?', 'Mục Bạn thắng ghi tổng số kim còn phải giao. Giao kim cho Thư ký trong game, Thư ký xác nhận xong thì chuyển thành Đã giao.'],
   ['Quên mật khẩu?', 'Nhắn Thư ký bang để được gửi lại hoặc cấp mã 6 số. Vào bằng mã 6 số thì tạo mật khẩu mới ngay, mã này chỉ dùng được 5 lần.'],
   ['Xem trên máy khác thế nào?', 'Mở link ghim trong nhóm bang, nhập STT rồi nhập mật khẩu của bạn. Máy đó sẽ nhớ cho lần sau.'],
-  ['Đổi giao diện ở đâu?', 'Bấm Đổi phong cách, chọn Kiếm hiệp hoặc Cơ bản.']];
+  ['Bang chủ tài trợ, Hoàn kim là gì?', 'Thưởng ghi Bang chủ tài trợ là kim Bang chủ tặng riêng. Hoàn kim là tiền trả lại cho người có đi hoạt động đó, ví dụ Hoàn MB. Không đi thì không có dòng này.']];
+
+/* Câu hỏi nhanh của quản lý: [câu hỏi, trả lời, trang, chữ nút, từ hay gõ khác]. Tìm ngay trên máy, không gọi máy chủ */
+const HD_NHANH = [
+  ['Có người báo thiếu công, làm sao?', 'Mở Lương, tìm tên người đó rồi chạm vào. Ô xám là chưa có công, chạm để thêm rồi bấm Lưu. App tự tính lại lương, thưởng chia đều và hoàn kim. Tuần đã chốt thì không sửa được.', 'luong', 'Mở Lương', 'bổ sung bù quên chấm sót không có công thêm công'],
+  ['Chấm nhầm công, gỡ thế nào?', 'Một người: mở Lương, chạm vào người đó, chạm ô có màu để gỡ rồi bấm Lưu. Cả hoạt động: ở Chấm công, vuốt hoạt động sang trái rồi bấm Xoá.', 'cham', 'Mở Chấm công', 'xoá công sai sửa công bỏ công'],
+  ['Vì sao chưa chốt lương được?', 'Tuần chỉ chốt được từ 23h Thứ 7. Bấm Rà soát trước khi chốt để xem mục Cần xử lý, sửa xong rồi chốt.', 'luong', 'Mở Lương', 'không chốt được khoá nút chốt mấy giờ khi nào'],
+  ['Chốt lương rồi có sửa được không?', 'Không. Công và lương tuần đã chốt bị khoá. Vì vậy bấm Rà soát và sửa hết trước khi chốt.', 'luong', 'Mở Lương', 'mở khoá huỷ chốt chốt nhầm sửa sau khi chốt'],
+  ['Người mua chưa trả kim thì ghi sao?', 'Vẫn nhập khoản thu, để trạng thái Chưa nhận. Khi nhận kim xong, bấm chữ Chưa nhận ở món đó để đổi. Tiền vẫn tính vào tuần đấu giá.', 'luong', 'Mở Lương', 'nợ thiếu kim chưa trả tiền chưa đưa'],
+  ['Món đấu giá không ai mua?', 'Trên Sàn đấu: hết giờ không ai trả giá thì cho vào Hàng tồn. Thủ công: để trống người mua, món tự vào Hàng tồn. Bán được lúc nào thì bấm Bán lúc đó.', 'luong', 'Mở Lương', 'ế tồn kho không bán được hàng tồn'],
+  ['Trả giá nhầm trên sàn thì xoá thế nào?', 'Người chơi không tự rút được. Thư ký mở món đó ở Sàn đấu, bấm Xoá ở lượt trả nhầm. App ghi lại trong nhật ký.', 'luong', 'Mở Lương', 'sai giá huỷ lượt đặt nhầm bid rút lại'],
+  ['Người thắng đấu giá không lấy đồ?', 'Mở Sàn đấu, mục Chờ nhận, bấm Không lấy. Sau đó giao cho người trả giá thứ 2 hoặc cho vào Hàng tồn.', 'luong', 'Mở Lương', 'bùng bỏ không nhận người thứ hai xù'],
+  ['Người chơi đổi tên ingame hoặc tên Zalo?', 'Chấm công bình thường, app hỏi lại ở Kiểm tra tên. Muốn sửa ngay thì mở Bang, tìm người đó, bấm Sửa.', 'tv', 'Mở Bang', 'đổi nhân vật tên mới sai tên không nhận ra'],
+  ['Hai người chơi chung 1 acc tính sao?', 'Tính 1 công và 1 phần lương. App ghi đủ 2 tên Zalo ở danh sách bang.', 'kiemten', 'Mở Kiểm tra tên', 'dùng chung tài khoản 2 người share'],
+  ['Cho một người rời bang?', 'Mở Bang, tìm người đó, bấm Sửa rồi cho rời bang. Công và lương cũ vẫn còn.', 'tv', 'Mở Bang', 'kick xoá thành viên nghỉ game out đuổi'],
+  ['Người chơi xem lương ở đâu?', 'Gửi link của bang vào nhóm Zalo: mở Zalo Bot, bấm Chép lời mời. Người chơi bấm link, nhập STT, tạo mật khẩu một lần là xem được.', 'botzalo', 'Mở Zalo Bot', 'link phiếu lương gửi link xem công đường dẫn'],
+  ['Đổi hệ số cho một người hoặc cả vai trò?', 'Một người: mở Bang, bấm Sửa rồi nhập hệ số, để trống thì lấy theo vai trò. Cả vai trò: vào Cài đặt, Quản lý bang, chọn bang, Cách tính lương.', 'tv', 'Mở Bang', 'hệ số thư ký bang chủ buff nhân lương'],
+  ['Kim 1 công tính ra sao?', 'Ở trang Lương, bấm chữ i cạnh Lương phát. App hiện phép tính bằng số thật của tuần.', 'luong', 'Mở Lương', 'công thức cách tính lương giá trị một công'],
+  ['Chia tiền Lục Đại, BHTA cho người đánh giải?', 'Nhập khoản thu ở hoạt động đó, phần người chơi tự tách ra chờ chia. Sang mục Thưởng, bấm Chia, chọn Theo team, đặt tỷ lệ rồi chọn người từng team.', 'luong', 'Mở Lương', 'giải thưởng người chơi chờ chia'],
+  ['Chuông báo gì, sao chỉ thấy một bang?', 'Chuông báo việc còn thiếu của bang đang chọn. Muốn xem bang kia thì đổi bang ở góc trên bên trái.', 'viec', 'Mở Việc cần làm', 'thông báo cảnh báo số đỏ'],
+  ['Xem ai đã sửa gì?', 'Chủ hệ thống vào Cài đặt, Nhật ký thao tác, hoặc xem riêng từng bang ở Quản lý bang.', 'nhatky', 'Mở Nhật ký', 'lịch sử ai làm log thay đổi'],
+  ['Dán danh sách mà nhiều dòng không khớp?', 'Xem Thứ tự tên chấm công có đúng cách bang ghi trên Discord không: Cài đặt, Quản lý bang, chọn bang, mục Chấm công. Dòng còn lạ thì chọn ở Kiểm tra tên.', 'bangct', 'Mở Quản lý bang', 'không nhận tên sai thứ tự lỗi dán discord'],
+  ['Tôi muốn đổi mật khẩu đăng nhập?', 'Vào Cài đặt, bấm Đổi mật khẩu.', 'caidat', 'Mở Cài đặt', 'pass tài khoản admin quản lý']];
+const HD_NHANH2 = [
+  ['Phát nhầm người, bỏ đánh dấu sao?', 'Mở Lương, vào mục Phát, chạm lại vào ô của người đó để bỏ dấu đã phát. Lưu ngay, không phải bấm thêm.', 'luong', 'Mở Lương', 'trả lương nhầm người tick nhầm bỏ tick đã phát'],
+  ['Chấm bù sau khi đã nhập kim?', 'Cứ chấm bù khi tuần chưa chốt. App tự tính lại lương, thưởng chia đều và hoàn kim theo công mới, không phải nhập lại. Thưởng Riêng, BHTA, Lục Đại do bạn tự chọn người nên không tự đổi.', 'cham', 'Mở Chấm công', 'chia lại tính lại tự động công bù nhập rồi thu chi thưởng'],
+  ['Hoàn kim cho người đi mà hoạt động không có thu?', 'Mở Lương, mục Thưởng, bấm + Thêm thưởng hoặc hoàn kim, chọn Hoàn kim. Chọn hoạt động, số kim mỗi người, và Có đi nhưng không có thu vào. Đặt một lần, các tuần sau app tự tính.', 'luong', 'Mở Lương', 'hoàn mb mạn bắc trả lại kim'],
+  ['Bang chủ bỏ tiền túi thưởng thì nhập sao?', 'Ở mục Thưởng, khi chia thì đánh dấu Bang chủ tài trợ. Khoản này không trừ lương và không hoàn lại.', 'luong', 'Mở Lương', 'tài trợ tiền túi tặng kim bang chủ'],
+  ['Bang chủ ứng trước tiền đăng ký?', 'Mở Lương, mục Thu Chi, bấm + Khoản chi, nhập số kim rồi đánh dấu Bang chủ đã ứng. Quỹ bang trả lại phần này cho Bang chủ.', 'luong', 'Mở Lương', 'ứng tiền đăng ký pld vtt hoàn cho bang chủ'],
+  ['Đặt ai là Bang chủ?', 'Chủ hệ thống mở Bang, tìm người đó, bấm Sửa rồi đặt Bang chủ. Người này thấy thêm Phần của Bang chủ ở trang Lương.', 'tv', 'Mở Bang', 'vai trò bang chủ phần của bang chủ']];
+HD_NHANH.push(...HD_NHANH2);
+const HD_GOI = ['Thiếu công', 'Chưa chốt được lương', 'Người mua chưa trả kim', 'Quên mật khẩu', 'Trả giá nhầm', 'Đổi tên'];
+/* Chữ viết tắt và chữ đệm hay gặp khi gõ nhanh */
+const HD_TAT = { ko: 'khong', k: 'khong', hok: 'khong', mk: 'mat khau', pass: 'mat khau', dg: 'dau gia', tv: 'thanh vien', ng: 'nguoi', nc: 'nguoi choi', dc: 'duoc', dk: 'duoc', tk: 'tai khoan', acc: 'tai khoan', xoa: 'xoa', del: 'xoa', bot: 'bot zalo', tien: 'kim', kick: 'roi bang', out: 'roi bang', lich: 'lich', bid: 'tra gia', sua: 'sua' };
+const HD_DEM = new Set('lam sao the nao cach de thi la co khong duoc cho toi minh muon can bi va cua o dau gi a nhi vay ay nay khi hay voi mot nhu phai roi nhung cac may ta bao nhieu tai vi trong ra vao cai the'.split(' '));
+let hdKho = null;
+const hdChu = t => boDau(t).split(/[^a-z0-9]+/).filter(Boolean);
+/** Mỗi mục có 3 bậc chữ: tên và từ khoá (nặng nhất), tóm tắt, nội dung */
+function hdKhoCo() {
+  if (hdKho) return hdKho;
+  const ds = HD_NHANH.map(m => ({ n: m, a: [m[0], m[4]], b: '', c: m[1] })).concat(Object.values(HD).flatMap(v => v[1]).map(m => ({ m, a: [m[0]], b: m[1], c: m[2].join(' ') })));
+  ds.forEach(d => { d.A = new Set(hdChu(d.a.join(' '))); d.B = new Set(hdChu(d.b)); d.C = new Set(hdChu(d.c)); d.cum = ' ' + hdChu(d.a.join(' . ') + ' ' + d.b).join(' ') + ' '; });
+  const n = {}; ds.forEach(d => new Set([...d.A, ...d.B, ...d.C]).forEach(w => { n[w] = (n[w] || 0) + 1; }));
+  return hdKho = { ds, nang: w => Math.log(1 + ds.length / (n[w] || 1)) };
+}
+function hdTim(q) {
+  const K = hdKhoCo(), goc = hdChu(q).flatMap(w => (HD_TAT[w] || w).split(' ')), tu = [...new Set(goc.filter(w => !HD_DEM.has(w) && !/^\d$/.test(w)))]; if (!tu.length) return [];
+  const co1 = (s, w) => s.has(w) || (w.length > 2 && [...s].some(x => x.startsWith(w))), tong = tu.reduce((a, w) => a + K.nang(w), 0);
+  return K.ds.map(d => {
+    let diem = 0, phu = 0; tu.forEach(w => { const h1 = co1(d.A, w) ? 3 : co1(d.B, w) ? 2 : co1(d.C, w) ? 1 : 0; if (h1) { phu += K.nang(w); diem += h1 * K.nang(w); } });
+    for (let i = 1; i < goc.length; i++) if (d.cum.includes(' ' + goc[i - 1] + ' ' + goc[i] + ' ')) diem += 1.5;
+    return { d, diem: diem * (phu / tong), phu: phu / tong };
+  }).filter(x => x.phu >= .5 && x.diem > 2).sort((a, b) => b.diem - a.diem).filter((x, i, l) => x.diem >= l[0].diem * .35).slice(0, 5).map(x => x.d);
+}
+const hdNut = (t, chu2) => t && t !== S.t && MH[t] && co(MH[t][1]) && h`<a class="btn nhat wide mt14" href="#${t}">${chu2}</a>`;
+const hdMucNhanh = (m, mo) => h`<details class="xo" ${mo ? new Raw('open') : ''}><summary><span>${m[0]}</span></summary><p class="tg-tl">${m[1]}</p>${hdNut(m[2], m[3])}</details>`;
+const hdKq = q => { const ds = hdTim(q); return ds.length ? h`${ds.map((d, i) => d.n ? hdMucNhanh(d.n, !i) : hdMuc(d.m, !i))}` : h`<p class="sub tg-trong">Chưa có hướng dẫn cho câu này. Thử gõ ngắn hơn, ví dụ “chốt lương”.</p>`; };
+const hdO = goi => h`<div class="tg-o"><input id="tgq" type="search" enterkeyhint="search" autocomplete="off" placeholder="Gõ điều cần hỏi" aria-label="Gõ điều cần hỏi"></div>${goi && h`<div class="tg-goi">${HD_GOI.map(g => h`<button type="button" data-a="hdGoi" data-v="${g}">${g}</button>`)}</div>`}<div id="tgkq" class="tg-ds" aria-live="polite" hidden></div>`;
+/** Gõ tới đâu hiện tới đó; xoá hết chữ thì trở lại danh sách ban đầu */
+function hdGo() {
+  const q = $('#tgq').value.trim(), k = $('#tgkq'), hien = hdChu(q).join('').length > 1; k.hidden = !hien; k.innerHTML = hien ? out(hdKq(q)) : '';
+  const c = $('#tgcon'), g = $('.tg-goi'); if (c) c.hidden = hien; if (g) g.hidden = hien;
+}
+const hdGan = () => { const e = $('#tgq'); if (e) e.oninput = hdGo; };
+const hdGoi = v => { $('#tgq').value = v; hdGo(); };
 
 const hdTrang = () => S.me ? S.t : 'canhan', hdNhoXem = () => { try { return JSON.parse(nho.doc('vl_hdx') || '{}'); } catch { return {}; } };
 const hdXong = (t, het) => { const o = hdNhoXem(); o[t] = 1; if (het) o.het = 1; nho.ghi('vl_hdx', JSON.stringify(o), true); };
@@ -97,12 +161,12 @@ function chiDan(i = 0) {
 }
 function chiDongDo() { hdXong(hdTrang(), true); hdDon(); }
 /* ----- nút dấu hỏi ----- */
-const hdMuc = m => h`<details class="xo"><summary><span>${m[0]}<span class="sub" style="font-weight:400">${m[1]}</span></span></summary><ol>${m[2].map(b => h`<li>${b}</li>`)}</ol>${m[3] && m[3] !== S.t && MH[m[3]] && co(MH[m[3]][1]) && h`<a class="btn nhat wide mt14" href="#${m[3]}">${m[4]}</a>`}</details>`;
+const hdMuc = (m, mo) => h`<details class="xo" ${mo === true ? new Raw('open') : ''}><summary><span>${m[0]}<span class="sub" style="font-weight:400">${m[1]}</span></span></summary><ol>${m[2].map(b => h`<li>${b}</li>`)}</ol>${hdNut(m[3], m[4])}</details>`;
 const hdXemNut = t => HD_BUOC[t] && h`<button class="btn main wide" type="button" data-a="chiLai">Chỉ từng nút trên trang này</button>`;
 function troGiup() {
   if (S.me) {
     const t = S.t, ds = Object.values(HD).flatMap(v => v[1]).filter(m => m[3] === t).slice(0, 6);
-    tam('Trợ giúp', MH[t] ? MH[t][0] : '', h`${hdXemNut(t)}${ds.length ? h`<div class="tg-ds">${ds.map(hdMuc)}</div>` : ''}<a class="btn wide" href="#huongdan">Tất cả hướng dẫn</a>`);
+    tam('Trợ giúp', MH[t] ? MH[t][0] : '', h`${hdO()}<div id="tgcon" class="tg-ds">${hdXemNut(t)}${ds.map(m => hdMuc(m))}<a class="btn wide" href="#huongdan">Mở Trung tâm trợ giúp</a></div>`); hdGan();
   } else {
     tam('Trợ giúp', 'Lương của tôi', h`${hdXemNut('canhan')}<div class="tg-ds">${HD_HOI.map(m => h`<details class="xo"><summary><span>${m[0]}</span></summary><p>${m[1]}</p></details>`)}</div>`);
     dlg.classList.toggle('giay', !!$('.smon')); dlg.addEventListener('close', () => dlg.classList.remove('giay'), { once: true });
@@ -115,5 +179,5 @@ function hdCaNhan() {
 }
 function veHuongDan() {
   const v = S.vt || (chu() ? 'chu' : co('TINH_LUONG') || co('ADMIN_BANG') ? 'ad' : 'tk');
-  return ['Chọn vai trò, rồi mở việc cần làm.', h`${seg(Object.keys(HD).map(k => [k, HD[k][0]]), v, 'vt', 'Vai trò')}${HD[v][1].map(hdMuc)}<p class="sub">Ở mỗi trang, bấm dấu ? góc trên để được chỉ từng nút.</p>`];
+  return ['Gõ câu hỏi, app chỉ cách làm.', h`${hdO(true)}<div id="tgcon" class="tg-ds"><h2 class="cdh">Hướng dẫn theo vai trò</h2>${seg(Object.keys(HD).map(k => [k, HD[k][0]]), v, 'vt', 'Vai trò')}${HD[v][1].map(m => hdMuc(m))}<h2 class="cdh">Câu hỏi hay gặp</h2>${HD_NHANH.map(m => hdMucNhanh(m))}<p class="sub">Ở mỗi trang, bấm dấu ? góc trên để được chỉ từng nút.</p></div>`, false, hdGan];
 }
