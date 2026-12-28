@@ -1,6 +1,7 @@
 // San dau: nguoi choi tu tra gia tren web, het gio thi khoa, Thu ky xac nhan thi thanh khoan THU nhu dau gia nhap tay (dau_gia.js).
-// Moi bang 1 doc guilds/{guild}/san_dau/chung { V, M: { id: mon }, G: { khoa ten: gia 1 cai lan truoc }, C: [ma lenh gan day] }: xem = 1 luot doc, tra gia = 1 luot ghi.
+// Moi bang 1 doc guilds/{guild}/san_dau/chung { V, M: { id: mon }, G: { khoa ten: vat pham }, C: [ma lenh gan day] }: xem = 1 luot doc, tra gia = 1 luot ghi.
 //   mon: { ten, sl, kd, b, n: ma hoat dong, nt: ten hoat dong, het: ms, L: [luot, moi nhat dung dau], Bo: [luot cua nguoi khong lay], X, By, Luc }
+//   vat pham: { ten, kd, b: khoi diem, buoc gia cua 1 cai (lan mo gan nhat, hoac dat tay trong danh sach), sl: so luong lan mo do, n: hoat dong, luc, ban: gia ban 1 cai, ds: 1 neu nam trong danh sach cua bang, tt: thu tu, tay: 1 neu gia dat tay }
 //   luot: { k: ma luot, i: ma nguoi (ND, di theo nguoi khi doi STT, doi ten), s: STT luc tra, t: ten luc tra, g: gia, l: ms, d: ma may, m: 1 neu mat khau vua tao/cap trong 2 gio }
 //   X: '' chua xong | 'NHAN' da nhan kim | 'TON' vao hang ton | 'XOA'
 // Luat gia: cao hon gia hien tai, chia het cho buoc gia, truoc gio chot tinh theo dong ho may chu. Khong gia han, khong rut gia.
@@ -117,12 +118,36 @@ async function xemSan(q) {
   const [roster, ng] = await Promise.all([dbio.layRoster(g), dg.nguon(g)]), tim = timNguoi(roster), dau = Date.parse(tuanCua(n).start + 'T00:00:00+07:00');
   return {
     ok: true, v: d.V, nay: n, nguon: ng.loai.map(l => ({ ma: l.ma, ten: l.ten })).concat(ng.giai.map(x => ({ ma: x.ma, ten: x.ten, tl: Number(x.tl) }))),
-    gia: Object.values(d.G).sort((a, b) => b.luc - a.luc).slice(0, 60),
+    gia: xepVP(d.G),
     list: Object.keys(d.M).map(id => [id, d.M[id]]).filter(([, m]) => m.X !== 'XOA' && (!m.X || m.het >= dau)).map(([id, m]) => {
       const r = m.L[0] && tim(m.L[0]);
       return { id, ten: m.ten, sl: m.sl, kd: m.kd, b: m.b, n: m.n, nt: m.nt, het: m.het, x: m.X || '', by: m.XB || '', ai: r ? { s: Number(r.STT), t: r.Ingame_Canonical } : m.L[0] ? { s: m.L[0].s, t: m.L[0].t } : null, L: m.L.map(l => ({ k: l.k, s: l.s, t: l.t, g: l.g, l: l.l, i: l.i })), rr: m.X ? [] : ruiRo(m, d, tim) };
     })
   };
+}
+
+/** Vat pham cho form: mon da co gia (moi mo truoc) len dau, roi toi danh sach cua bang. Mon trong danh sach luon co mat, mon cu khac lay 60 */
+function xepVP(G) {
+  const L = Object.values(G).sort((a, b) => (b.kd > 0) - (a.kd > 0) || (b.luc || 0) - (a.luc || 0) || (a.tt || 0) - (b.tt || 0)); let c = 0; return L.filter(x => x.ds || c++ < 60);
+}
+/** Sua danh sach vat pham cua bang. Gia, buoc la cua 1 cai; bo trong thi chua co gia.
+ * q: { guild, them: [{ ten, gia? }] } | { guild, sua: { cu: ten cu, ten, gia, b, n } } | { guild, xoa: ten } */
+async function luuVatPham(q) {
+  const gia = v => { if (v == null || v === '') return 0; const n = Number(v); if (!(n > 0) || n > TREN) loi('Giá không hợp lệ'); return Math.round(n * 1e4) / 1e4; }, ten = v => { const t = chu(v, 60); if (!logic.khoa(t)) loi('Thiếu tên vật phẩm'); return t; };
+  const datGia = (o, kd, b) => { if (kd && b > kd) loi('Bước giá phải nhỏ hơn giá'); if (kd !== (o.kd || 0)) { o.sl = 0; o.tay = kd ? 1 : 0; } if (kd) o.kd = kd; else delete o.kd; if (kd && b) o.b = b; else delete o.b; };
+  if (Array.isArray(q.them)) {
+    const M = q.them.map(x => ({ ten: ten((x || {}).ten), kd: gia((x || {}).gia) })); if (!M.length || M.length > 100) loi(M.length ? 'Tối đa 100 món mỗi lần' : 'Chưa có món nào');
+    return sua(q.guild, d => {
+      let tt = Math.max(0, ...Object.values(d.G).map(x => x.tt || 0)), moi = 0;
+      M.forEach(m => { const k = logic.khoa(m.ten), o = d.G[k] = d.G[k] || { ten: m.ten, luc: 0 }; if (!o.ds) { o.ds = 1; o.tt = ++tt; moi++; } if (m.kd) datGia(o, m.kd, 0); });
+      if (Object.values(d.G).filter(x => x.ds).length > 150) loi('Danh sách tối đa 150 món'); return { ok: true, moi, _nk: 'Thêm ' + moi + ' vật phẩm đấu giá' };
+    });
+  }
+  if (q.sua) {
+    const s = q.sua, t = ten(s.ten), kd = gia(s.gia), b = gia(s.b), ng = s.n ? await dg.nguon(q.guild) : null; if (ng && !ng.loai.concat(ng.giai).some(y => y.ma === s.n)) loi('Chọn hoạt động');
+    return sua(q.guild, d => { const c = logic.khoa(s.cu), k = logic.khoa(t), o = d.G[c]; if (!o) loi('Món này không còn trong danh sách'); if (k !== c && d.G[k]) loi('Đã có món ' + d.G[k].ten); delete d.G[c]; o.ten = t; if (!o.ds) { o.ds = 1; o.tt = Math.max(0, ...Object.values(d.G).map(x => x.tt || 0)) + 1; } datGia(o, kd, b); if (s.n) o.n = s.n; else delete o.n; d.G[k] = o; return { ok: true, _nk: 'Sửa vật phẩm đấu giá ' + t }; });
+  }
+  return sua(q.guild, d => { const k = logic.khoa(q.xoa); if (!k || !d.G[k]) loi('Món này không còn trong danh sách'); const t = d.G[k].ten; delete d.G[k]; return { ok: true, _nk: 'Bỏ vật phẩm đấu giá ' + t }; });
 }
 
 /** q: { guild, maLenh, het: ms, ds: [{ ten, sl, kd, b, n }] } */
@@ -139,8 +164,8 @@ async function moSan(q, by) {
     if (lenh && d.C.indexOf(lenh) >= 0) return { ok: true, daCo: true, _thoi: 1 };
     Object.keys(d.M).forEach(id => { if (d.M[id].X && d.M[id].het < n - GIU) delete d.M[id]; }); // mon da xong qua 2 tuan
     if (Object.values(d.M).filter(m => dang(m, n)).length + M.length > MO_MAX) loi('Sàn chỉ mở cùng lúc ' + MO_MAX + ' món');
-    M.forEach((m, i) => { d.M[(n + i).toString(36) + ma(2)] = m; const k = logic.khoa(m.ten); if (k) d.G[k] = Object.assign({}, d.G[k], { ten: m.ten, kd: m.kd / m.sl, b: m.b / m.sl, n: m.n, luc: n + i }); });
-    const K = Object.keys(d.G); if (K.length > 200) K.sort((a, b) => d.G[a].luc - d.G[b].luc).slice(0, K.length - 200).forEach(k => delete d.G[k]);
+    M.forEach((m, i) => { d.M[(n + i).toString(36) + ma(2)] = m; const k = logic.khoa(m.ten); if (k) d.G[k] = Object.assign({}, d.G[k], { ten: m.ten, kd: m.kd / m.sl, b: m.b / m.sl, sl: m.sl, n: m.n, luc: n + i, tay: 0 }); });
+    const K = Object.keys(d.G).filter(k => !d.G[k].ds); if (K.length > 200) K.sort((a, b) => d.G[a].luc - d.G[b].luc).slice(0, K.length - 200).forEach(k => delete d.G[k]);
     if (lenh) d.C = [lenh].concat(d.C).slice(0, 20); return { ok: true, so: M.length };
   });
 }
@@ -216,4 +241,4 @@ async function tomTat(g, roster) {
   return { cho: cho.map(m => ({ ten: m.ten, ai: m.L[0].t, kim: m.L[0].g, het: m.het, w: tuanCua(m.het).sheet })), mo: L.filter(m => m.het > n).map(m => ({ ten: m.ten, het: m.het })), rui: [].concat(...L.filter(m => m.L.length).map(m => ruiRo(m, d, tim).filter(r => r.k !== 'MK' || m.het <= n).map(r => ({ k: r.k, ten: m.ten, t: r.t })))) };
 }
 
-module.exports = { sanNC, traGia, tomNguoi, xemSan, moSan, suaSan, xoaLuot, xoaSan, xacNhanSan, hoanSan, khongLay, tomTat, _ram: ram, _phien: phien };
+module.exports = { sanNC, traGia, tomNguoi, xemSan, luuVatPham, moSan, suaSan, xoaLuot, xoaSan, xacNhanSan, hoanSan, khongLay, tomTat, _ram: ram, _phien: phien };

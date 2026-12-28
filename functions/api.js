@@ -130,6 +130,7 @@ const HANH_DONG = {
   chiaGiai: { quyen: 'chiaGiai', goi: (u, q) => dauGia.chiaGiai(q, u.ten || u.id) },
   goChiaGiai: { quyen: 'goChiaGiai', goi: (u, q) => dauGia.goChiaGiai(q, u.ten || u.id) },
   xemSan: { quyen: 'xemSan', goi: (u, q) => san.xemSan(q) },
+  luuVatPham: { quyen: 'luuVatPham', goi: (u, q) => san.luuVatPham(q) },
   moSan: { quyen: 'moSan', goi: (u, q) => san.moSan(q, u.ten || u.id) },
   suaSan: { quyen: 'suaSan', goi: (u, q) => san.suaSan(q) },
   xoaLuot: { quyen: 'xoaLuot', goi: (u, q) => san.xoaLuot(q) },
@@ -192,7 +193,7 @@ const DOC_NHO = new Set(['nhacViec', 'xem', 'xemThang', 'dsThanhVien', 'xemTongK
 const KIM_TUAN = ['themKim', 'themThuong', 'goThuong', 'thuongBangChu', 'luuDauGia', 'banTon', 'chiaGiai', 'goChiaGiai']; // chi ghi vao tuan q.week (luuDauGia co id: co the la tuan khac)
 const CHI_KIM = KIM_TUAN.concat('tatKim', 'suaKim', 'nhanKim', 'xoaDauGia');
 const NHOM_GHI = Object.assign({ luuGemini: [], luuHoan: [], luuHoanTuan: [], datBangChu: [], chotLuong: ['chot'], gopChot: ['kim', 'kimall', 'chot'], tickPhat: [], boQuaRaSoat: [], guiThuCanhBao: [], guiPhieuCho: [], luuCanhBao: ['khac'], luuItDi: [], nhacItDi: ['khac'], xinNghi: ['khac'], luuForm: ['don'], capMK: [], tuChoiDon: ['don'], goNoi: ['khac'], guiNgay: ['khac'], guiTinGiu: ['khac'], guiLaiLoi: ['khac'] },
-  Object.fromEntries(CHI_KIM.map(a => [a, ['kim', 'kimall']])), Object.fromEntries(['moSan', 'suaSan', 'xoaLuot', 'xoaSan', 'xacNhanSan', 'hoanSan', 'khongLay', 'taoUser', 'suaUser', 'doiTen', 'doiMatKhau', 'datLaiTatCaMK'].map(a => [a, []])));
+  Object.fromEntries(CHI_KIM.map(a => [a, ['kim', 'kimall']])), Object.fromEntries(['luuVatPham', 'moSan', 'suaSan', 'xoaLuot', 'xoaSan', 'xacNhanSan', 'hoanSan', 'khongLay', 'taoUser', 'suaUser', 'doiTen', 'doiMatKhau', 'datLaiTatCaMK'].map(a => [a, []])));
 const CHAM_NGAY = ['chamBangTay', 'xoaCongHD', 'suaCong', 'congTen'];
 const CA_HE_THONG = ['themBang', 'suaBang', 'xoaBang', 'xoaLichVaCong'];
 const chiDoc = a => /^(xem|ds)/.test(a) || ['toi', 'nhacViec', 'raSoat', 'demCongLich'].indexOf(a) >= 0;
