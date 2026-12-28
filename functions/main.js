@@ -8,8 +8,8 @@ const { api, zaloRelay, giuNong } = require("./index");
 Object.assign(exports, { api, zaloRelay, giuNong });
 const { onSchedule } = require("firebase-functions/v2/scheduler");
 exports.guiTinTheoLich = onSchedule({ schedule: "every 15 minutes", timeZone: "Asia/Ho_Chi_Minh", timeoutSeconds: 540, secrets: ["ZALO_BOT_TOKEN"] }, async () => {
-  await require("./canh_bao").chayLich();
-  const tn = require("./tai_nguyen"), vn = new Date(Date.now() + 7 * 36e5); // 3 gio sang moi ngay: don nhat ky, so dem tai nguyen, luot xem qua 2 tuan
+  const tn = require("./tai_nguyen"); await tn.theo("_nen", () => require("./canh_bao").chayLich());
+  const vn = new Date(Date.now() + 7 * 36e5); // 3 gio sang moi ngay: don nhat ky, so dem tai nguyen, luot xem qua 2 tuan
   if (vn.getUTCHours() === 3 && vn.getUTCMinutes() < 15) {
     await Promise.all([require("./nhat_ky").donCu(), tn.donCu()]);
     if (vn.getUTCDay() === 1) await require("./luot_xem").donCu();
