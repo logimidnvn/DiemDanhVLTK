@@ -69,7 +69,7 @@ async function sanNC(q) {
 /** Ma nguoi, tao 1 lan duy nhat khi tra gia lan dau, nam trong doc thanh_vien nen di theo nguoi */
 async function maNguoi(x) {
   if (x.r.ND) return x.r.ND;
-  return (x.r.ND = await dbio.db().runTransaction(async t => { const s = await t.get(x.ref), cu = s.exists && s.data().ND; if (cu) return cu; const m = ma(6); t.set(x.ref, { ND: m }, { merge: true }); return m; }));
+  return (x.r.ND = await nho.ghi([x.g], ['khac'], () => dbio.db().runTransaction(async t => { const s = await t.get(x.ref), cu = s.exists && s.data().ND; if (cu) return cu; const m = ma(6); t.set(x.ref, { ND: m }, { merge: true }); return m; })));
 }
 /** q: { ma | guild+stt, may, id, gia, d: ma may ngau nhien } */
 async function traGia(q) {
