@@ -139,7 +139,8 @@ async function veLuotXem() {
 }
 
 const MK_A = {
-  tnMo: () => tam('Tài nguyên ' + TN.giu + ' ngày', 'Phần trăm mức miễn phí đã dùng', h`<div class="tnl">${TN.list.map(x => { const p = tnPt(x); return h`<span class="sub">${tThu(thu(x.ngay))} ${ngan(x.ngay)}</span>${thanhV(p, tnMuc(p) || 'ok')}<b>${p > 0 && p < 1 ? '<1' : Math.round(p)}%</b>`; })}</div>${!TN.list.length && h`<p class="none">Chưa có số liệu.</p>`}${tnTheo()}<p class="sub">Mỗi ngày tính từ ${TN.gio}:00 tới ${TN.gio}:00 hôm sau, lấy số cao hơn giữa lượt đọc và lượt ghi. App bắt đầu đếm từ trưa ${ngan(TN_DAU)}.</p>`),
+  tnMo: async () => { try { TN = await goi('xemTaiNguyen', {}, 1); const b = $('.tnb'); if (b) b.outerHTML = out(tnHop()); } catch { /* mất mạng: dùng số đang có */ }
+    tam('Tài nguyên ' + TN.giu + ' ngày', 'Phần trăm mức miễn phí đã dùng', h`<div class="tnl">${TN.list.map(x => { const p = tnPt(x); return h`<span class="sub">${tThu(thu(x.ngay))} ${ngan(x.ngay)}</span>${thanhV(p, tnMuc(p) || 'ok')}<b>${p > 0 && p < 1 ? '<1' : Math.round(p)}%</b>`; })}</div>${!TN.list.length && h`<p class="none">Chưa có số liệu.</p>`}${tnTheo()}<p class="sub">Mỗi ngày tính từ ${TN.gio}:00 tới ${TN.gio}:00 hôm sau, lấy số cao hơn giữa lượt đọc và lượt ghi. App bắt đầu đếm từ trưa ${ngan(TN_DAU)}.</p>`); },
   nkBang: () => { NK = null; nkLuc = Date.now(); return den('nhatky'); },
   lxTuanChon: v => { lxLui = v; return ve(); }, lxTabChon: v => { lxTab = v; return ve(); },
   lxChep: () => chep(LX.list.filter(x => !lxDa(x)).map(x => x.stt + '. ' + x.ten).join('\n')),

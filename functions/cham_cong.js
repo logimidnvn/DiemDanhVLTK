@@ -14,7 +14,7 @@ async function ganCong(g, ref, stt, by, cach) {
   return ghiTuan(g, week, loiKhoa(week), async t => {
     const s = await t.get(ref), d = s.exists ? s.data() : null, luc = { Reviewed_By: by, Reviewed_At: new Date().toISOString() };
     if (!d || d.Status !== 'NEED_REVIEW') throw new Error('Dòng này không còn chờ duyệt');
-    const co = stt != null && (await t.get(col.where('Event_ID', '==', d.Event_ID).where('Date', '==', d.Date).where('Status', '==', 'OK'))).docs.some(x => Number(x.data().STT) === stt);
+    const co = stt != null && (await t.get(col.where('Event_ID', '==', d.Event_ID).where('Date', '==', d.Date).where('Status', '==', 'OK').where('STT', '==', stt))).docs.some(x => Number(x.data().STT) === stt);
     t.update(ref, stt == null ? Object.assign({ Status: 'REJECTED' }, luc) : co ? Object.assign({ STT: stt, Status: 'VOID', Reason: 'Đã có công buổi này' }, luc) : Object.assign({ STT: stt, Status: 'OK', Match_Method: cach }, luc));
     return co;
   });
@@ -88,7 +88,7 @@ async function suaCong(q, by) {
   const col = dbio.db().collection('guilds').doc(q.guild).collection('cham_cong'), B = Array.from(buoi.values()), tuan = Array.from(new Set(B.map(b => b.week)));
   return ghiTuan(q.guild, tuan, loiKhoa(tuan.join(', ')), async t => {
     let them = 0, go = 0; const luc = new Date().toISOString(), doc = [];
-    for (const b of B) doc.push(await t.get(col.where('Event_ID', '==', b.eventId).where('Date', '==', b.date).where('Status', '==', 'OK')));
+    for (const b of B) { const c = col.where('Event_ID', '==', b.eventId).where('Date', '==', b.date).where('Status', '==', 'OK'), s = Array.from(b.stt.keys()); doc.push(await t.get(s.length === 1 ? c.where('STT', '==', s[0]) : c)); } // sua 1 nguoi thi chi hoi cong cua nguoi do
     B.forEach((b, i) => b.stt.forEach((co, stt) => {
       const cu = doc[i].docs.filter(d => Number(d.data().STT) === stt);
       if (!co) { cu.forEach(d => t.update(d.ref, { Status: 'VOID', Reviewed_By: by, Reviewed_At: luc })); if (cu.length) go++; }

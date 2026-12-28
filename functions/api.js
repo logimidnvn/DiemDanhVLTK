@@ -195,6 +195,8 @@ const CHI_KIM = KIM_TUAN.concat('tatKim', 'suaKim', 'nhanKim', 'xoaDauGia');
 const NHOM_GHI = Object.assign({ luuGemini: [], luuHoan: [], luuHoanTuan: [], datBangChu: [], chotLuong: ['chot'], gopChot: ['kim', 'kimall', 'chot'], tickPhat: [], boQuaRaSoat: [], guiThuCanhBao: [], guiPhieuCho: [], luuCanhBao: ['khac'], luuItDi: [], nhacItDi: ['khac'], xinNghi: ['khac'], luuForm: ['don'], capMK: [], tuChoiDon: ['don'], goNoi: ['khac'], guiNgay: ['khac'], guiTinGiu: ['khac'], guiLaiLoi: ['khac'] },
   Object.fromEntries(CHI_KIM.map(a => [a, ['kim', 'kimall']])), Object.fromEntries(['luuLichGui', 'tatLichGui', 'xoaLichGui', 'themLich', 'suaLich', 'gopLichCu', 'luuLichTuan', 'xoaLich', 'luuMauTin', 'xoaMauTin', 'luuMau', 'guiThongBao', 'capMa', 'themVaiTro', 'suaVaiTro', 'xoaVaiTro', 'caiLuong', 'doiCongThuc', 'doiThuTuAnh', 'doiCheDoCTNguoiChoi', 'luuMoc', 'themNhomPL', 'suaNhomPL', 'xoaNhomPL', 'luuGiai', 'xoaGiai'].map(a => [a, ['khac']])), // chi dung toi lich, cai dat, danh sach nguoi: cong va kim giu nguyen
   Object.fromEntries(['luuVatPham', 'moSan', 'suaSan', 'xoaLuot', 'xoaSan', 'xacNhanSan', 'hoanSan', 'khongLay', 'taoUser', 'suaUser', 'doiTen', 'doiMatKhau', 'datLaiTatCaMK'].map(a => [a, []])));
+// Lenh ghi duoc xem danh sach nguoi, lich, cong, kim qua bo nho (luon dung ban moi nhat, thay ca nhung gi chinh no vua ghi). Chot luong, nap danh sach, duyet don, doi STT hang loat: khong nam o day, luon doc du lieu goc.
+const GHI_NHO = new Set(['chamBangTay', 'xoaCongHD', 'suaCong', 'duyet', 'duyetThem', 'congTen', 'chonTen', 'capMa', 'suaTV', 'themTV', 'goNoi', 'xinNghi', 'themKim', 'themThuong', 'thuongBangChu', 'suaKim', 'tatKim', 'nhanKim', 'luuDauGia', 'banTon', 'xoaDauGia', 'suaVaiTro', 'xoaVaiTro', 'themVaiTro']);
 const CHAM_NGAY = ['chamBangTay', 'xoaCongHD', 'suaCong', 'congTen'];
 const CA_HE_THONG = ['themBang', 'suaBang', 'xoaBang', 'xoaLichVaCong'];
 const chiDoc = a => /^(xem|ds)/.test(a) || ['toi', 'nhacViec', 'raSoat', 'demCongLich'].indexOf(a) >= 0;
@@ -231,7 +233,7 @@ async function chayLenh(dn, u, q) {
   if (chiDoc(a)) return dn.goi(u, q);
   const bangs = CA_HE_THONG.indexOf(a) >= 0 || !q.guild ? (await dbio.moiBang()).map(b => b.id).concat(CA_HE_THONG.indexOf(a) >= 0 && /^\w{1,40}$/.test(String(q.id || '')) ? String(q.id) : []) : [q.guild];
   const rieng = q.guild ? await nhomTheoDong(q).catch(() => undefined) : undefined;
-  return nho.ghi(Array.from(new Set(bangs)), rieng || nhomGhi(q), () => dn.goi(u, q));
+  return nho.ghi(Array.from(new Set(bangs)), rieng || nhomGhi(q), () => dn.goi(u, q), GHI_NHO.has(a));
 }
 
 /** Doc body JSON cho du frontend khong gui dung header Content-Type: application/json

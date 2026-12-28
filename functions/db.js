@@ -8,7 +8,7 @@ function db() { return getFirestore(); }
 
 /** Doc toan bo roster cua 1 bang, tra ve dang giong doc(ss,'Roster_Mapping') cu */
 async function layRoster(guildId) {
-  const snap = await nho.doc(guildId, 'khac', 'thanh_vien', () => db().collection('guilds').doc(guildId).collection('thanh_vien').get());
+  const snap = await nho.doc(guildId, 'khac', 'thanh_vien', () => db().collection('guilds').doc(guildId).collection('thanh_vien').get(), { col: 'thanh_vien', loc: () => true, gop: true });
   return snap.docs.map(d => Object.assign({ STT: Number(d.id) }, d.data()));
 }
 
@@ -34,13 +34,18 @@ async function moiBang() {
   return snap.docs.map(d => Object.assign({ id: d.id }, d.data()));
 }
 async function dsBangActive() { return (await moiBang()).filter(b => b.active !== false).map(b => b.id); }
+/** Danh sach bang dung de kiem tra quyen va loc: nho 1 phut trong RAM (gan nhu khong bao gio doi). Quyen cua tung tai khoan van doc truc tiep */
+let bangNho = null;
+function bangGan() { if (!bangNho || Date.now() - bangNho.luc > 6e4) { const x = { luc: Date.now(), p: moiBang() }; bangNho = x; x.p.catch(() => { if (bangNho === x) bangNho = null; }); } return bangNho.p; }
 
 /** Tao moi 1 bang (doc 'guilds/{id}'), ghi de toan bo neu da ton tai - dung luc tao, kiem tra trung o lop logic */
 async function ghiBang(id, data) {
+  bangNho = null;
   await db().collection('guilds').doc(id).set(data, { merge: false });
 }
 /** Sua 1 phan du lieu bang (ten, active, ...) */
 async function suaBang(id, patch) {
+  bangNho = null;
   await db().collection('guilds').doc(id).set(patch, { merge: true });
 }
 
@@ -74,8 +79,7 @@ async function layTatCaUser() {
 
 /** Cau hinh bang (Guild_Config cu), doc 'guilds/{id}/cau_hinh/config' - 1 doc duy nhat chua moi key */
 async function cauHinh(guildId) {
-  const d = await db().collection('guilds').doc(guildId).collection('cau_hinh').doc('config').get();
-  return d.exists ? d.data() : {};
+  return nho.motLan('cfg ' + guildId, async () => { const d = await db().collection('guilds').doc(guildId).collection('cau_hinh').doc('config').get(); return d.exists ? d.data() : {}; });
 }
 async function datCauHinh(guildId, k, v) {
   await db().collection('guilds').doc(guildId).collection('cau_hinh').doc('config').set({ [k]: v }, { merge: true });
@@ -141,7 +145,7 @@ async function thayNguoi(guildId, stt, roster, cu, moi) {
 
 /** Toan bo lich hoat dong cua 1 bang (giong layRoster nhung doc lich_hoat_dong) */
 async function layLichHoatDong(guildId) {
-  const snap = await nho.doc(guildId, 'khac', 'lich_hoat_dong', () => db().collection('guilds').doc(guildId).collection('lich_hoat_dong').get());
+  const snap = await nho.doc(guildId, 'khac', 'lich_hoat_dong', () => db().collection('guilds').doc(guildId).collection('lich_hoat_dong').get(), { col: 'lich_hoat_dong', loc: () => true, gop: true });
   return snap.docs.map(d => Object.assign({ Event_ID: d.id }, d.data()));
 }
 /** Dem so dong cham_cong Status=OK khop Event_ID+Date */
@@ -159,15 +163,14 @@ async function demChoDuyet(guildId, week) {
 /** Toan bo dong cham_cong con hieu luc (OK + NEED_REVIEW) cua 1 tuan, kem id doc (dung cho man hinh Xem/Duyet) */
 async function layChamCongTuan(guildId, week) {
   const logic = require('./logic_thuan'), w = /^\d{6}_Lương$/.test(String(week)) && logic.tuanCua('20' + week.slice(4, 6) + '-' + week.slice(2, 4) + '-' + week.slice(0, 2), 'END'), ngay = w && w.sheet === week ? Array.from({ length: 7 }, (_, i) => logic.congNgay(w.start, i)) : [];
-  const hoi = d => { const q = db().collection('guilds').doc(guildId).collection('cham_cong').where('Week_Sheet', '==', week); return (d ? q.where('Date', '==', d) : q).where('Status', 'in', ['OK', 'NEED_REVIEW']).get(); };
-  const snap = ngay.length ? await nho.docTuan(guildId, 'cham_cong ' + week, ngay, () => hoi(), hoi) : await hoi();
+  const hoi = () => db().collection('guilds').doc(guildId).collection('cham_cong').where('Week_Sheet', '==', week).where('Status', 'in', ['OK', 'NEED_REVIEW']).get();
+  const snap = ngay.length ? await nho.doc(guildId, ['chamall'].concat(ngay.map(d => 'cham_' + d)), 'cham_cong ' + week, hoi, { col: 'cham_cong', loc: r => r.Week_Sheet === week && (r.Status === 'OK' || r.Status === 'NEED_REVIEW'), gop: true, lau: true }) : await hoi();
   const da = new Set(); // 1 nguoi 1 buoi chi 1 cong, du co lo ghi 2 dong
   return snap.docs.map(d => Object.assign({ _id: d.id }, d.data())).filter(r => { if (r.Status !== 'OK') return true; const k = r.Event_ID + '@' + r.Date + '@' + r.STT; if (da.has(k)) return false; da.add(k); return true; });
 }
 /** Doc / ghi trang thai chot cua 1 tuan: guilds/{g}/tuan_chot/{week} */
 async function layTuanChot(guildId, week) {
-  const d = await db().collection('guilds').doc(guildId).collection('tuan_chot').doc(week).get();
-  return d.exists ? d.data() : null;
+  return nho.motLan('chot ' + guildId + ' ' + week, async () => { const d = await db().collection('guilds').doc(guildId).collection('tuan_chot').doc(week).get(); return d.exists ? d.data() : null; });
 }
 async function ghiTuanChot(guildId, week, data) {
   await db().collection('guilds').doc(guildId).collection('tuan_chot').doc(week).set(data, { merge: true });
@@ -191,4 +194,4 @@ async function coChuNaoChua() {
   return !snap.empty;
 }
 
-module.exports = { db, layRoster, layHoatDong, thayChamCong, FieldValue, moiBang, dsBangActive, ghiBang, suaBang, chepCauHinhVaLich, layUser, ghiUser, layTatCaUser, cauHinh, datCauHinh, ghiThanhVien, suaThanhVien, xoaThanhVien, xoaCaCollection, doiSTT, thayNguoi, layLichHoatDong, demChamCongOK, demChoDuyet, layChamCongTuan, layTuanChot, ghiTuanChot, layMauTin, ghiMauTin, xoaMauTinDoc, coChuNaoChua };
+module.exports = { db, layRoster, layHoatDong, thayChamCong, FieldValue, moiBang, bangGan, dsBangActive, ghiBang, suaBang, chepCauHinhVaLich, layUser, ghiUser, layTatCaUser, cauHinh, datCauHinh, ghiThanhVien, suaThanhVien, xoaThanhVien, xoaCaCollection, doiSTT, thayNguoi, layLichHoatDong, demChamCongOK, demChoDuyet, layChamCongTuan, layTuanChot, ghiTuanChot, layMauTin, ghiMauTin, xoaMauTinDoc, coChuNaoChua };

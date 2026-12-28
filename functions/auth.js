@@ -48,7 +48,7 @@ async function xacThuc(q) {
 /** Mang cac quyen DOC LAP cua user u o bang g (vd ['CHAM_CONG','TINH_LUONG']), rong neu khong co quyen /
  * bang khong active. CHU luon co du moi quyen (ke ca 'CHU', chi minh CHU moi co). */
 async function capCua(u, g) {
-  const ds = await dbio.dsBangActive();
+  const ds = (await dbio.bangGan()).filter(b => b.active !== false).map(b => b.id);
   if (ds.indexOf(g) < 0) return [];
   if (u.chu) return DS_QUYEN_HOP_LE.concat(['CHU']);
   return chuanHoaQuyen((u.quyen || {})[g]);

@@ -75,7 +75,7 @@ async function luuForm(u, q) {
 /* ----- don va STT con trong ----- */
 /** Don chua xong (cho duyet, bi tu choi). Chi doc lai Firestore khi co don moi */
 async function dsDon(g) {
-  const s = await nho.doc(g, 'don', 'don_moi', () => goc(g).collection('don_moi').where('TT', 'in', ['CHO', 'DANG', 'TU_CHOI']).get());
+  const s = await nho.doc(g, 'don', 'don_moi', () => goc(g).collection('don_moi').where('TT', 'in', ['CHO', 'DANG', 'TU_CHOI']).get(), { col: 'don_moi', loc: d => ['CHO', 'DANG', 'TU_CHOI'].indexOf(d.TT) >= 0 });
   return s.docs.map(d => Object.assign({ id: d.id }, d.data()));
 }
 const choDuyet = async g => (await dsDon(g)).filter(d => d.TT !== 'TU_CHOI');
@@ -84,19 +84,18 @@ const conGiu = (d, don) => !!d && d.Don !== don;
 /** STT cua nguoi da roi bang chi dung lai khi tuan ho roi da chot, va khong con cong hay kim cua so do trong tuan chua chot */
 async function sttRoiDungDuoc(g, r) {
   const T = [0, -7].map(n => logic.tuanCua(logic.congNgay(dauTuanNay(), n), 'END').sheet), col = goc(g).collection.bind(goc(g));
-  const chot = async w => { const s = await nho.doc(g, ['cham', 'kim', 'khac', 'chot'], 'khoa ' + w, () => col('tuan_chot').doc(w).get()); return s.exists && s.data().Status === 'LOCKED'; };
+  const chot = async w => { const s = await nho.doc(g, 'chot', 'khoa ' + w, () => col('tuan_chot').doc(w).get(), { col: 'tuan_chot', id: w }); return s.exists && s.data().Status === 'LOCKED'; };
   if (r.Roi_Luc) { const w = logic.tuanCua(new Date(Date.parse(r.Roi_Luc) + 252e5).toISOString().slice(0, 10), 'END').sheet; if (!await chot(w)) return false; }
   for (const w of T) {
     if (await chot(w)) continue;
-    const co = async (nhom, ten, cot) => (await nho.doc(g, nhom, ten + cot + ' ' + w + ' ' + r.STT, () => col(ten).where('Week_Sheet', '==', w).where(cot, '==', r.STT).get())).docs.map(d => d.data());
-    if ((await co('cham', 'cham_cong', 'STT')).some(x => x.Status === 'OK' || x.Status === 'NEED_REVIEW')) return false;
-    if ((await co(nho.kimTuan(w), 'kim', 'STT')).concat(await co(nho.kimTuan(w), 'kim', 'Mua_STT')).some(x => x.Active !== false)) return false;
+    if ((await dbio.layChamCongTuan(g, w)).some(x => x.STT === r.STT)) return false;
+    if ((await require('./luong').layKimTuan(g, w)).some(x => (x.STT === r.STT || x.Mua_STT === r.STT) && x.Active !== false)) return false;
   }
   return true;
 }
 /** Cac STT 1-100 con trong. don: so ma chinh don nay dang giu van tinh la con */
 async function sttTrong(g, don) {
-  const [roster, giu] = await Promise.all([dbio.layRoster(g), nho.doc(g, 'don', 'giu_stt', () => goc(g).collection('giu_stt').get())]);
+  const [roster, giu] = await Promise.all([dbio.layRoster(g), nho.doc(g, 'don', 'giu_stt', () => goc(g).collection('giu_stt').get(), { col: 'giu_stt', loc: () => true })]);
   const ban = {}, roi = {}; giu.docs.forEach(d => { if (conGiu(d.data(), don)) ban[d.id] = 1; });
   roster.forEach(r => { if (r.Status !== 'LEFT') ban[r.STT] = 1; else roi[r.STT] = r; });
   const ra = [];

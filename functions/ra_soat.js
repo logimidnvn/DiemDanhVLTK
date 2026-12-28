@@ -30,9 +30,9 @@ async function raSoat(q) {
   const g = q.guild, w = logic.tuanTuTen(q.week, 'END'), G = dbio.db().collection('guilds').doc(g), dsTruoc = [1, 2, 3, 4].map(n => congNgayTen(q.week, -7 * n));
   const [L, cho, cham, roster, lich, cfg, chot, lichGui, truoc, noCu, coTruoc] = await Promise.all([
     xemLuongTuan(g, q.week), dbio.demChoDuyet(g, q.week), dbio.layChamCongTuan(g, q.week), dbio.layRoster(g), dbio.layLichHoatDong(g), dbio.cauHinh(g), dbio.layTuanChot(g, q.week),
-    nho.doc(g, 'khac', 'lich_gui', () => G.collection('lich_gui').get()), Promise.all(dsTruoc.map(t => dbio.layTuanChot(g, t))),
-    nho.doc(g, 'kim', 'chua nhan', () => G.collection('kim').where('Da_Nhan', '==', false).get()),
-    nho.doc(g, 'cham', 'co cham ' + dsTruoc[0], () => G.collection('cham_cong').where('Week_Sheet', '==', dsTruoc[0]).where('Status', 'in', ['OK', 'NEED_REVIEW']).limit(1).get())
+    nho.doc(g, 'khac', 'lich_gui', () => G.collection('lich_gui').get(), { col: 'lich_gui', loc: () => true }), Promise.all(dsTruoc.map(t => dbio.layTuanChot(g, t))),
+    nho.doc(g, 'kim', 'chua nhan', () => G.collection('kim').where('Da_Nhan', '==', false).get(), { col: 'kim', loc: k => k.Da_Nhan === false, gop: true }),
+    dbio.layTuanChot(g, dsTruoc[0]).then(async t => ({ empty: t && t.Status === 'LOCKED' ? true : !(await dbio.layChamCongTuan(g, dsTruoc[0])).length })) // chi can khi tuan truoc chua chot
   ]);
   const trong = await payroll.cotTrong(g, q.week, cham), daXem = (chot && chot.Da_Xem) || {}, daChot = !!(chot && chot.Status === 'LOCKED');
   const ds = []; let boQua = 0;

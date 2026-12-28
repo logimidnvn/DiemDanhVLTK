@@ -12,7 +12,7 @@ const nho = require('./nho_dem');
 
 /** Ten bang hien trong tin: ten dang dat o Cai dat (doc guilds/{id}) */
 async function tenBang(guildId, cfg) {
-  const s = await nho.doc(guildId, 'khac', 'ten bang', () => dbio.db().collection('guilds').doc(guildId).get());
+  const s = await nho.doc(guildId, 'khac', 'ten bang', () => dbio.db().collection('guilds').doc(guildId).get(), { col: '_bang' });
   return String((s.exists && s.data().ten) || cfg.GUILD_NAME || guildId);
 }
 

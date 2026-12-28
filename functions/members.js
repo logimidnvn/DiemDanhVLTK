@@ -7,14 +7,19 @@ const { tienPhat } = require('./dau_gia');
 const { layKimTuan } = require('./luong');
 const nd = require('./nhan_dien');
 
+/** Moi ma kich hoat dang co o moi bang. Bang khac cung doc qua bo nho, nen cap 1 ma khong phai doc lai het danh sach */
+async function maDaDung(guildId) {
+  const bang = new Set((await dbio.moiBang()).map(b => b.id).concat(String(guildId))), used = new Set();
+  (await Promise.all(Array.from(bang, g => dbio.layRoster(g)))).forEach(R => R.forEach(r => { if (r.Activation_Code) used.add(r.Activation_Code); }));
+  return used;
+}
+
 /** Sinh ma kich hoat cho nguoi chua co, hoac dang cam ma sai cu phap cu (truoc khi bo doan "bang" cho gon),
  * trong 1 bang (hoac 1 stt neu truyen vao + reset). Ma khong trung giua moi bang.
  * Ma dang: stt_teningame_tenzalo_XXX (xem logic.taoMa). Khong truyen stt -> cap/lam moi cho TAT CA ai dang
  * thieu ma hoac dang cam ma cu phap cu trong bang (khong dong ma dang dung dung cu phap moi). */
 async function sinhMa(guildId, stt, reset) {
-  const used = new Set();
-  const snap = await dbio.db().collectionGroup('thanh_vien').get();
-  snap.docs.forEach(d => { const c = d.data().Activation_Code; if (c) used.add(c); });
+  const used = await maDaDung(guildId);
 
   const roster = await dbio.layRoster(guildId);
   const out = [];
@@ -271,9 +276,7 @@ async function xoaVaiTro(q) {
 /** Khoi phuc lai dung gia tri mã cu (dung cho nut "Hủy, dùng lại mã cũ" sau khi vua "Cấp mã mới"
  * - khong sinh ngau nhien, dat lai dung chuoi ma da luu truoc do, mien la khong bi ai khac dung trung. */
 async function khoiPhucMa(guildId, stt, maCu) {
-  const used = new Set();
-  const snap = await dbio.db().collectionGroup('thanh_vien').get();
-  snap.docs.forEach(d => { const c = d.data().Activation_Code; if (c) used.add(c); });
+  const used = await maDaDung(guildId);
   if (used.has(maCu)) throw new Error('Mã cũ đã được dùng cho người khác, không khôi phục được');
   await dbio.suaThanhVien(guildId, stt, { Activation_Code: maCu });
   return { ok: true, stt: Number(stt), ma: maCu };
