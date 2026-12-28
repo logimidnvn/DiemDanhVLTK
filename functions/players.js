@@ -117,7 +117,7 @@ async function xemCaNhan(q, quanTri) {
 /** Danh sach Bang cong khai (chi id + ten, khong du lieu nhay cam) de hien thi o man "Tu tim ma" - khong can
  * tai khoan nen khong qua auth.xacThuc, giong xemMa (xem thucThi() trong api.js). */
 async function dsBangCongKhai() {
-  const ds = await dbio.moiBang();
+  const ds = await dbio.bangGan();
   return { ok: true, list: ds.filter(b => b.active !== false).map(b => ({ id: b.id, ten: b.ten })) };
 }
 
@@ -133,7 +133,7 @@ function khopNguoi(roster, tu, chiZalo) {
 async function timNguoi(q) {
   const guild = String(q.guild || '').trim(), tu = String(q.tu || '').trim().slice(0, 80), sai = { ok: false, code: 'KHONG_KHOP' };
   if (!/^\w{1,40}$/.test(guild) || !tu) return { ok: false, code: 'THIEU_THONG_TIN' };
-  const bang = (await dbio.moiBang()).find(b => b.id === guild && b.active !== false);
+  const bang = (await dbio.bangGan()).find(b => b.id === guild && b.active !== false);
   if (!bang) return sai;
   const { ra: tim, theoStt } = khopNguoi(await dbio.layRoster(guild), tu); let ra = tim;
   if (q.stt) ra = ra.filter(r => r.STT === Number(q.stt));

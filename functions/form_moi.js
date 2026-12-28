@@ -106,7 +106,7 @@ async function sttTrong(g, don) {
 /* ----- phan nguoi choi, khong can tai khoan ----- */
 async function bangMo(q) {
   const g = String(q.guild || ''); if (!/^\w{1,40}$/.test(g)) return null;
-  return (await dbio.moiBang()).find(b => b.id === g && b.active !== false) || null;
+  return (await dbio.bangGan()).find(b => b.id === g && b.active !== false) || null;
 }
 async function docDon(g, id) { if (!idDon(id)) return null; const s = await refDon(g, id).get(); return s.exists ? Object.assign({ id }, s.data()) : null; }
 const donRa = (d, b) => (d ? { id: d.id, tt: d.TT === 'DANG' ? 'CHO' : d.TT, stt: d.STT, tra: d.Tra, dong: d.Dong || [], lyDo: d.Ly_Do || '', ma: d.Ma, daNoi: !!d.Zalo_Chat_ID, bang: b.ten } : null);

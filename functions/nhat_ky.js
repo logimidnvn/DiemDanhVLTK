@@ -74,6 +74,8 @@ async function ghi(u, q, kq) {
     await them(m[0], rieng || m[1](q, kq), u.ten || u.id, he || !/^\w{1,40}$/.test(String(ma || '')) ? '' : ma);
   } catch (e) { console.error('[nhat_ky] khong ghi duoc', q.action, e && e.message); }
 }
+/** Viec may tu lam trong dem */
+async function tuDong(viec) { try { await them('CAI', viec, 'Tự động', ''); } catch (e) { console.error('[nhat_ky]', e && e.message); } }
 /** Nguoi choi tu lam (tao, doi mat khau) */
 async function nguoiChoi(kq, viec) { const a = kq._ai; delete kq._ai; if (kq.ok && a) try { await them('TV', 'STT ' + a.stt + ' ' + a.ten + ' ' + viec, 'Người chơi', a.g); } catch (e) { console.error('[nhat_ky]', e && e.message); } return kq; }
 
@@ -88,4 +90,4 @@ async function xemNhatKy(u, q) {
 /** Xoa cac ngay qua han, goi moi ngay 1 lan. Xoa theo ten ngay nen khong ton luot doc. */
 async function donCu() { const nay = ngayVN(); await Promise.all([0, 1, 2, 3, 4].map(i => col().doc(lui(nay, GIU + i)).delete())); }
 
-module.exports = { ghi, nguoiChoi, xemNhatKy, donCu, V };
+module.exports = { ghi, tuDong, nguoiChoi, xemNhatKy, donCu, V };
