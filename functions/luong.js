@@ -81,13 +81,13 @@ function mauCuaMa(ma, cfg) {
 
 /** Doc 1 collection con cua bang, tra ve mang kem _id (document id) */
 async function layDanhSach(guildId, ten) {
-  const snap = await nho.doc(guildId, 'khac', ten, () => dbio.db().collection('guilds').doc(guildId).collection(ten).get());
+  const snap = await nho.doc(guildId, 'khac', ten, () => dbio.db().collection('guilds').doc(guildId).collection(ten).get(), { col: ten, loc: () => true });
   return snap.docs.map(d => Object.assign({ _id: d.id }, d.data()));
 }
 
 /** Khoan thu, chi, thuong cua dung 1 tuan */
 async function layKimTuan(guildId, week) {
-  const snap = await nho.doc(guildId, nho.kimTuan(week), 'kim ' + week, () => dbio.db().collection('guilds').doc(guildId).collection('kim').where('Week_Sheet', '==', week).get(), true);
+  const snap = await nho.doc(guildId, nho.kimTuan(week), 'kim ' + week, () => dbio.db().collection('guilds').doc(guildId).collection('kim').where('Week_Sheet', '==', week).get(), { col: 'kim', loc: k => k.Week_Sheet === week, gop: true, lau: true });
   return snap.docs.map(d => Object.assign({ _id: d.id }, d.data()));
 }
 
