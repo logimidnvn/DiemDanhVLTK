@@ -1,7 +1,7 @@
 // San dau: nguoi choi tu tra gia tren web, het gio thi khoa, Thu ky xac nhan thi thanh khoan THU nhu dau gia nhap tay (dau_gia.js).
 // Moi bang 1 doc guilds/{guild}/san_dau/chung { V, M: { id: mon }, G: { khoa ten: vat pham }, C: [ma lenh gan day] }: xem = 1 luot doc, tra gia = 1 luot ghi.
 //   mon: { ten, sl, kd, b, n: ma hoat dong, nt: ten hoat dong, het: ms, L: [luot, moi nhat dung dau], Bo: [luot cua nguoi khong lay], X, By, Luc }
-//   vat pham: { ten, kd, b: khoi diem, buoc gia cua 1 cai (lan mo gan nhat, hoac dat tay trong danh sach), sl: so luong lan mo do, n: hoat dong, luc, ban: gia ban 1 cai, ds: 1 neu nam trong danh sach cua bang, tt: thu tu, tay: 1 neu gia dat tay }
+//   vat pham: { ten, kd, b: khoi diem, buoc gia cua 1 cai (lan mo gan nhat, hoac dat tay trong danh sach), sl: so luong cua lan do, n: hoat dong, luc, ban: gia ban 1 cai, ds: 1 neu nam trong danh sach cua bang, tt: thu tu, tay: 1 neu gia dat tay }
 //   luot: { k: ma luot, i: ma nguoi (ND, di theo nguoi khi doi STT, doi ten), s: STT luc tra, t: ten luc tra, g: gia, l: ms, d: ma may, m: 1 neu mat khau vua tao/cap trong 2 gio }
 //   X: '' chua xong | 'NHAN' da nhan kim | 'TON' vao hang ton | 'XOA'
 // Luat gia: cao hon gia hien tai, chia het cho buoc gia, truoc gio chot tinh theo dong ho may chu. Khong gia han, khong rut gia.
@@ -130,22 +130,23 @@ async function xemSan(q) {
 function xepVP(G) {
   const L = Object.values(G).sort((a, b) => (b.kd > 0) - (a.kd > 0) || (b.luc || 0) - (a.luc || 0) || (a.tt || 0) - (b.tt || 0)); let c = 0; return L.filter(x => x.ds || c++ < 60);
 }
-/** Sua danh sach vat pham cua bang. Gia, buoc la cua 1 cai; bo trong thi chua co gia.
- * q: { guild, them: [{ ten, gia? }] } | { guild, sua: { cu: ten cu, ten, gia, b, n } } | { guild, xoa: ten } */
+/** Sua danh sach vat pham cua bang. gia, b la cua ca sl cai (khong gui sl: cua 1 cai), luu lai thanh don gia; bo trong thi chua co gia.
+ * q: { guild, them: [{ ten, gia?, sl? }] } | { guild, sua: { cu: ten cu, ten, sl, gia, b, n } } | { guild, xoa: ten } */
 async function luuVatPham(q) {
   const gia = v => { if (v == null || v === '') return 0; const n = Number(v); if (!(n > 0) || n > TREN) loi('Giá không hợp lệ'); return Math.round(n * 1e4) / 1e4; }, ten = v => { const t = chu(v, 60); if (!logic.khoa(t)) loi('Thiếu tên vật phẩm'); return t; };
-  const datGia = (o, kd, b) => { if (kd && b > kd) loi('Bước giá phải nhỏ hơn giá'); if (kd !== (o.kd || 0)) { o.sl = 0; o.tay = kd ? 1 : 0; } if (kd) o.kd = kd; else delete o.kd; if (kd && b) o.b = b; else delete o.b; };
+  const soL = v => { if (v == null || v === '') return 1; const n = Number(v); if (!Number.isInteger(n) || n < 1 || n > 1e6) loi('Số lượng không hợp lệ'); return n; };
+  const datGia = (o, sl, kd, b) => { if (kd && b > kd) loi('Bước giá phải nhỏ hơn khởi điểm'); kd /= sl; b /= sl; if (Math.abs(kd - (o.kd || 0)) > 1e-9 || sl !== (o.sl || 1)) { o.sl = kd && sl > 1 ? sl : 0; o.tay = kd ? 1 : 0; } if (kd) o.kd = kd; else delete o.kd; if (kd && b) o.b = b; else delete o.b; };
   if (Array.isArray(q.them)) {
-    const M = q.them.map(x => ({ ten: ten((x || {}).ten), kd: gia((x || {}).gia) })); if (!M.length || M.length > 100) loi(M.length ? 'Tối đa 100 món mỗi lần' : 'Chưa có món nào');
+    const M = q.them.map(x => ({ ten: ten((x || {}).ten), kd: gia((x || {}).gia), sl: soL((x || {}).sl) })); if (!M.length || M.length > 100) loi(M.length ? 'Tối đa 100 món mỗi lần' : 'Chưa có món nào');
     return sua(q.guild, d => {
       let tt = Math.max(0, ...Object.values(d.G).map(x => x.tt || 0)), moi = 0;
-      M.forEach(m => { const k = logic.khoa(m.ten), o = d.G[k] = d.G[k] || { ten: m.ten, luc: 0 }; if (!o.ds) { o.ds = 1; o.tt = ++tt; moi++; } if (m.kd) datGia(o, m.kd, 0); });
+      M.forEach(m => { const k = logic.khoa(m.ten), o = d.G[k] = d.G[k] || { ten: m.ten, luc: 0 }; if (!o.ds) { o.ds = 1; o.tt = ++tt; moi++; } if (m.kd) datGia(o, m.sl, m.kd, 0); });
       if (Object.values(d.G).filter(x => x.ds).length > 150) loi('Danh sách tối đa 150 món'); return { ok: true, moi, _nk: 'Thêm ' + moi + ' vật phẩm đấu giá' };
     });
   }
   if (q.sua) {
-    const s = q.sua, t = ten(s.ten), kd = gia(s.gia), b = gia(s.b), ng = s.n ? await dg.nguon(q.guild) : null; if (ng && !ng.loai.concat(ng.giai).some(y => y.ma === s.n)) loi('Chọn hoạt động');
-    return sua(q.guild, d => { const c = logic.khoa(s.cu), k = logic.khoa(t), o = d.G[c]; if (!o) loi('Món này không còn trong danh sách'); if (k !== c && d.G[k]) loi('Đã có món ' + d.G[k].ten); delete d.G[c]; o.ten = t; if (!o.ds) { o.ds = 1; o.tt = Math.max(0, ...Object.values(d.G).map(x => x.tt || 0)) + 1; } datGia(o, kd, b); if (s.n) o.n = s.n; else delete o.n; d.G[k] = o; return { ok: true, _nk: 'Sửa vật phẩm đấu giá ' + t }; });
+    const s = q.sua, t = ten(s.ten), sl = soL(s.sl), kd = gia(s.gia), b = gia(s.b), ng = s.n ? await dg.nguon(q.guild) : null; if (ng && !ng.loai.concat(ng.giai).some(y => y.ma === s.n)) loi('Chọn hoạt động');
+    return sua(q.guild, d => { const c = logic.khoa(s.cu), k = logic.khoa(t), o = d.G[c]; if (!o) loi('Món này không còn trong danh sách'); if (k !== c && d.G[k]) loi('Đã có món ' + d.G[k].ten); delete d.G[c]; o.ten = t; if (!o.ds) { o.ds = 1; o.tt = Math.max(0, ...Object.values(d.G).map(x => x.tt || 0)) + 1; } datGia(o, sl, kd, b); if (s.n) o.n = s.n; else delete o.n; d.G[k] = o; return { ok: true, _nk: 'Sửa vật phẩm đấu giá ' + t }; });
   }
   return sua(q.guild, d => { const k = logic.khoa(q.xoa); if (!k || !d.G[k]) loi('Món này không còn trong danh sách'); const t = d.G[k].ten; delete d.G[k]; return { ok: true, _nk: 'Bỏ vật phẩm đấu giá ' + t }; });
 }
