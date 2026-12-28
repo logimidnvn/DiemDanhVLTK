@@ -1,6 +1,6 @@
 // San dau: nguoi choi tu tra gia tren web, het gio thi khoa, Thu ky xac nhan thi thanh khoan THU nhu dau gia nhap tay (dau_gia.js).
 // Moi bang 1 doc guilds/{guild}/san_dau/chung { V, M: { id: mon }, G: { khoa ten: vat pham }, C: [ma lenh gan day] }: xem = 1 luot doc, tra gia = 1 luot ghi.
-//   mon: { ten, sl, kd, b, n: ma hoat dong, nt: ten hoat dong, het: ms, L: [luot, moi nhat dung dau], Bo: [luot cua nguoi khong lay], X, By, Luc }
+//   mon: { p: ma phien (cac mon mo cung 1 lan), ten, sl, kd, b, n: ma hoat dong, nt: ten hoat dong, het: ms, L: [luot, moi nhat dung dau], Bo: [luot cua nguoi khong lay], X, By, Luc }
 //   vat pham: { ten, kd, b: khoi diem, buoc gia cua 1 cai (lan mo gan nhat, hoac dat tay trong danh sach), sl: so luong cua lan do, n: hoat dong, luc, ban: gia ban 1 cai, ds: 1 neu nam trong danh sach cua bang, tt: thu tu, tay: 1 neu gia dat tay }
 //   luot: { k: ma luot, i: ma nguoi (ND, di theo nguoi khi doi STT, doi ten), s: STT luc tra, t: ten luc tra, g: gia, l: ms, d: ma may, m: 1 neu mat khau vua tao/cap trong 2 gio }
 //   X: '' chua xong | 'NHAN' da nhan kim | 'TON' vao hang ton | 'XOA'
@@ -57,7 +57,7 @@ async function nguoiXem(q, moi) {
 }
 function choNguoi(d, nd) {
   const n = Date.now(), dau = Date.parse(tuanCua(n).start + 'T00:00:00+07:00');
-  const L = Object.keys(d.M).map(id => [id, d.M[id]]).filter(([, m]) => m.X !== 'XOA' && (!m.X ? m.het > n || m.L.length || m.het >= dau : m.het >= dau)).map(([id, m]) => ({ id, ten: m.ten, sl: m.sl, kd: m.kd, b: m.b, het: m.het, x: m.X === 'TON' ? 'TON' : m.X === 'NHAN' && m.L[0] && nd && m.L[0].i === nd ? 'NHAN' : '', L: m.L.map(l => Object.assign({ s: l.s, t: l.t, g: l.g, l: l.l }, nd && l.i === nd ? { me: 1 } : {})) }));
+  const L = Object.keys(d.M).map(id => [id, d.M[id]]).filter(([, m]) => m.X !== 'XOA' && (!m.X ? m.het > n || m.L.length || m.het >= dau : m.het >= dau)).map(([id, m]) => ({ id, p: m.p || '', ten: m.ten, sl: m.sl, kd: m.kd, b: m.b, het: m.het, x: m.X === 'TON' ? 'TON' : m.X === 'NHAN' && m.L[0] && nd && m.L[0].i === nd ? 'NHAN' : '', L: m.L.map(l => Object.assign({ s: l.s, t: l.t, g: l.g, l: l.l }, nd && l.i === nd ? { me: 1 } : {})) }));
   return { v: d.V, nay: n, list: L };
 }
 /** q: { ma | guild+stt, may, v? } */
@@ -121,7 +121,7 @@ async function xemSan(q) {
     gia: xepVP(d.G),
     list: Object.keys(d.M).map(id => [id, d.M[id]]).filter(([, m]) => m.X !== 'XOA' && (!m.X || m.het >= dau)).map(([id, m]) => {
       const r = m.L[0] && tim(m.L[0]);
-      return { id, ten: m.ten, sl: m.sl, kd: m.kd, b: m.b, n: m.n, nt: m.nt, het: m.het, x: m.X || '', by: m.XB || '', ai: r ? { s: Number(r.STT), t: r.Ingame_Canonical } : m.L[0] ? { s: m.L[0].s, t: m.L[0].t } : null, L: m.L.map(l => ({ k: l.k, s: l.s, t: l.t, g: l.g, l: l.l, i: l.i })), rr: m.X ? [] : ruiRo(m, d, tim) };
+      return { id, p: m.p || '', ten: m.ten, sl: m.sl, kd: m.kd, b: m.b, n: m.n, nt: m.nt, het: m.het, x: m.X || '', by: m.XB || '', ai: r ? { s: Number(r.STT), t: r.Ingame_Canonical } : m.L[0] ? { s: m.L[0].s, t: m.L[0].t } : null, L: m.L.map(l => ({ k: l.k, s: l.s, t: l.t, g: l.g, l: l.l, i: l.i })), rr: m.X ? [] : ruiRo(m, d, tim) };
     })
   };
 }
@@ -160,14 +160,15 @@ async function moSan(q, by) {
     if (!x.ten) o('thiếu tên món'); if (!Number.isInteger(x.sl) || x.sl < 1 || x.sl > 1e6) o('số lượng không hợp lệ'); if (!Number.isInteger(x.kd) || x.kd < 1 || x.kd > TREN) o('thiếu giá khởi điểm');
     if (!Number.isInteger(x.b) || x.b < 1 || x.b > TREN) o('thiếu bước giá'); if (x.kd % x.b) o('khởi điểm ' + so(x.kd) + ' phải chia hết cho bước giá ' + so(x.b)); if (!ngu) o('chọn hoạt động');
     return Object.assign(x, { n: ngu.ma, nt: ngu.ten, het, L: [], X: '', By: by || '', Luc: n });
-  }), lenh = chu(q.maLenh, 40);
+  }), lenh = chu(q.maLenh, 40), p = lenh ? crypto.createHash('sha1').update(q.guild + lenh).digest('hex').slice(0, 8) : ma(4); // gui lai cung lenh thi ra cung ma phien
+  M.forEach(m => { m.p = p; });
   return sua(q.guild, d => {
-    if (lenh && d.C.indexOf(lenh) >= 0) return { ok: true, daCo: true, _thoi: 1 };
+    if (lenh && d.C.indexOf(lenh) >= 0) return { ok: true, daCo: true, p, _thoi: 1 };
     Object.keys(d.M).forEach(id => { if (d.M[id].X && d.M[id].het < n - GIU) delete d.M[id]; }); // mon da xong qua 2 tuan
     if (Object.values(d.M).filter(m => dang(m, n)).length + M.length > MO_MAX) loi('Sàn chỉ mở cùng lúc ' + MO_MAX + ' món');
     M.forEach((m, i) => { d.M[(n + i).toString(36) + ma(2)] = m; const k = logic.khoa(m.ten); if (k) d.G[k] = Object.assign({}, d.G[k], { ten: m.ten, kd: m.kd / m.sl, b: m.b / m.sl, sl: m.sl, n: m.n, luc: n + i, tay: 0 }); });
     const K = Object.keys(d.G).filter(k => !d.G[k].ds); if (K.length > 200) K.sort((a, b) => d.G[a].luc - d.G[b].luc).slice(0, K.length - 200).forEach(k => delete d.G[k]);
-    if (lenh) d.C = [lenh].concat(d.C).slice(0, 20); return { ok: true, so: M.length };
+    if (lenh) d.C = [lenh].concat(d.C).slice(0, 20); return { ok: true, so: M.length, p };
   });
 }
 /** Doi gio chot (chi khi con dang dau; het = 0: chot ngay) hoac doi hoat dong. q: { guild, id, het?, n? } */

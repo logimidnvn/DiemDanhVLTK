@@ -7,6 +7,13 @@ const sdNay = () => Date.now() + sdLech, sdDang = m => !m.x && m.het > sdNay(), 
 const sdGio = t => sdVN(t).slice(11, 16), sdGiay = t => sdVN(t).slice(11, 19), sdNgay = t => (sdVN(t).slice(0, 10) === homNay() ? '' : ' ' + ngan(sdVN(t).slice(0, 10)));
 const sdKe = m => (m.L[0] ? (Math.floor(m.L[0].g / m.b) + 1) * m.b : m.kd), sdGia = m => (m.L[0] ? m.L[0].g : m.kd), sdTen = m => h`${m.ten}${m.sl > 1 ? h` <i>×${so(m.sl)}</i>` : ''}`;
 const sdCon = m => { const s = Math.max(0, Math.ceil((m.het - sdNay()) / 1e3)); return s < 600 ? 'Còn ' + sdHai(s / 60 | 0) + ':' + sdHai(s % 60) : 'Chốt ' + sdGio(m.het) + sdNgay(m.het); };
+/** Phiên = các món mở cùng một lần. Món cũ chưa có mã phiên thì gom theo giờ chốt. Món trong phiên theo thứ tự lúc mở */
+const sdMaP = m => m.p || 't' + m.het.toString(36), sdHetChu = t => { const d = sdVN(t).slice(0, 10); return sdGio(t) + ', ' + thuDai(d) + ' ' + ngan(d); };
+function sdPhien(L) {
+  const M = new Map(); [...L].sort((a, b) => (a.id < b.id ? -1 : 1)).forEach(m => { const k = sdMaP(m); M.has(k) ? M.get(k).push(m) : M.set(k, [m]); });
+  return [...M].map(([p, ds]) => { const dang = ds.some(sdDang); return { p, ds, dang, het: Math.max(...(dang ? ds.filter(sdDang) : ds).map(m => m.het)) }; }).sort((a, b) => b.dang - a.dang || (a.dang ? a.het - b.het : b.het - a.het));
+}
+const sdDoi = t => { const s = Math.max(0, Math.ceil((t - sdNay()) / 1e3)), n = s / 86400 | 0; return (n ? n + ' ngày ' : '') + sdHai((s / 3600 | 0) % 24) + ':' + sdHai((s / 60 | 0) % 60) + ':' + sdHai(s % 60); };
 const sdGap = L => L.some(m => sdDang(m) && m.het - sdNay() < 3e5);
 const sdMot = m => m.sl > 1 && m.b % m.sl === 0 ? ' (' + so(m.b / m.sl) + ' × ' + so(m.sl) + ' cái)' : '';
 /** Giá v có hợp lệ không, trả về câu báo lỗi hoặc '' */
@@ -20,17 +27,18 @@ let sdNhip = 0, sdHen = 0, sdCu = '';
 function sdDung() { clearInterval(sdNhip); clearTimeout(sdHen); sdNhip = sdHen = 0; }
 function sdDem(L, veLai) {
   const c = L.filter(sdDang).map(m => m.id).join(); if (c !== sdCu) { const lan = sdCu; sdCu = c; if (lan) return veLai(); }
+  document.querySelectorAll('[data-sdh]').forEach(e => { e.textContent = sdDoi(+e.dataset.sdh); });
   document.querySelectorAll('[data-sdc]').forEach(e => { const m = L.find(x => x.id === e.dataset.sdc); if (m && sdDang(m)) { e.textContent = sdCon(m); e.classList.toggle('gap', m.het - sdNay() < 3e5); } });
 }
 
 /* ================= NGƯỜI CHƠI ================= */
 let SP = null; // { v, list, mo: món đang mở, go: { id: chữ đang gõ }, chac: giá đang hỏi lại }
-const sdLink = () => /^#dau=\w{1,40}$/.test(location.hash), sdQ = () => ({ ma: S.maRieng, may: S.mayTam || mayCua({ ma: S.maRieng }) });
+const sdLink = () => /^#dau=\w{1,40}(?:\.\w{1,12})?$/.test(location.hash), sdLinkP = () => (location.hash.match(/^#dau=\w{1,40}\.(\w{1,12})$/) || [])[1] || '', sdQ = () => ({ ma: S.maRieng, may: S.mayTam || mayCua({ ma: S.maRieng }) });
 const sdMay = () => { let m = nho.doc('vl_md'); if (!m) { m = Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4); nho.ghi('vl_md', m, true); } return m; };
 /** Nút vào sàn trên phiếu lương, chỉ hiện khi có món đang mở hoặc còn phải giao kim */
 const sdNut = x => x.san ? h`<button type="button" class="sd-vao" data-a="sdVao"><span><b>Sàn đấu giá</b><small>${[x.san.mo && x.san.mo + ' món đang mở', x.san.no && 'còn giao ' + so(x.san.no) + ' kim'].filter(Boolean).join(', ')}</small></span>${ic('phai', 22, 2.4)}</button>` : '';
 async function sdVao() {
-  sdDung(); document.title = 'Sàn đấu giá - Điểm Danh Jx1'; hdDon(); SP = { v: null, list: null, mo: '', go: {}, chac: 0 }; scrollTo(0, 0);
+  sdDung(); document.title = 'Sàn đấu giá - Điểm Danh Jx1'; hdDon(); SP = { v: null, list: null, p: S.vaoSan ? sdLinkP() : '', mo: '', go: {}, chac: 0 }; scrollTo(0, 0);
   sdKhung(h`<p class="sd-ct giua">Đang tải...</p>`); await sdTai(true);
 }
 const sdKhung = than => { app.innerHTML = out(h`<div class="smon sd"><h1 class="sm-an-chu">Sàn Đấu Giá</h1>${new Raw(SM_MAI.replace('Sổ Lương Bang', 'Sàn Đấu Giá'))}<div class="sm-giay"><div class="sd-ai"><span>Đại Hiệp <b>${S.ca ? S.ca.ingame : ''}</b></span><button type="button" data-a="sdVe">Phiếu lương ${ic('phai', 15, 2.6)}</button></div>${than}</div><div class="sm-mep"></div></div>`); };
@@ -41,12 +49,14 @@ async function sdTai(dau) {
   try {
     const r = await gui({ action: 'sanNC', ...sdQ(), ...(P.v != null && { v: P.v }) }); if (SP !== P || !sdO()) return;
     if (!r.ok) { sdDung(); return r.code === 'CAN_MK' ? moPhieu({ ma: S.maRieng }, {}) : sdLoi(r.message); }
-    const cu = P.v; sdNhan(r); if (dau) { const m = P.list.filter(sdDang).sort((a, b) => a.het - b.het)[0]; P.mo = m ? m.id : ''; }
+    const cu = P.v; sdNhan(r); if (dau) { const m = (sdNow() || { ds: [] }).ds.find(sdDang); P.mo = m ? m.id : ''; }
     if (dau) { sdVeNC(); sdCu = P.list.filter(sdDang).map(m => m.id).join(); clearInterval(sdNhip); sdNhip = setInterval(() => { if (!sdO()) return sdDung(); sdDem(SP.list || [], sdVeNC); }, 1000); } else if (cu !== P.v) sdVa();
     doi = sdGap(P.list) ? 4e3 : 2e4;
   } catch (e) { if (SP !== P || !sdO()) return; if (!P.list) return sdLoi(e.message); }
   sdHen = setTimeout(() => (document.hidden ? 0 : sdTai()), doi);
 }
+/** Phiên đang xem: theo link, không có thì phiên sắp chốt nhất */
+function sdNow() { const T = sdPhien(SP.list), x = T.find(y => y.p === SP.p) || T[0]; SP.p = x ? x.p : ''; return x; }
 const sdLoi = t => sdKhung(h`<p class="sd-ct giua">${t || 'Chưa mở được sàn đấu'}</p><button type="button" class="kh-nut" data-a="sdVao">Thử lại</button>`);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && sdO()) sdTai(); });
 const sdLog = m => m.L.length ? h`<ol class="sd-lg">${m.L.map(l => h`<li class="${l.me ? 'toi' : ''}"><span>${l.s}. ${l.t}</span><b>${so(l.g)}</b><time>${sdGiay(l.l)}</time></li>`)}</ol>` : h`<p class="sd-ct">Chưa ai trả giá.</p>`;
@@ -56,22 +66,31 @@ function sdTT(m) {
   const d = m.L[0]; if (!d || m.x === 'TON') return [sdDang(m) ? 'Chưa ai trả giá' : 'Không ai mua', ''];
   if (!sdDang(m)) return [d.s + '. ' + d.t, '']; return d.me ? ['Bạn đang dẫn đầu', 'x'] : m.L.some(l => l.me) ? ['Có người vượt giá bạn', 'd'] : [d.s + '. ' + d.t, ''];
 }
-const sdDongNC = m => { const [t, c] = sdTT(m), dang = sdDang(m), mo = SP.mo === m.id, toi = m.L[0] && m.L[0].me; return h`<section class="sd-m" data-sdm="${m.id}"><button type="button" class="sd-d" data-a="sdMo" data-v="${m.id}" aria-expanded="${mo ? 'true' : 'false'}"><b>${sdTen(m)}</b><b class="sd-g">${so(sdGia(m))} kim</b><span class="sd-t ${c}">${t}</span>${dang ? h`<span data-sdc="${m.id}">${sdCon(m)}</span>` : h`<span>${sdGio(m.het)}${sdNgay(m.het)}</span>`}</button>
+const sdLuot = m => (m.L.length ? so(m.L.length) + ' lượt trả' : 'Khởi điểm');
+const sdDongNC = (m, het) => { const [t, c] = sdTT(m), dang = sdDang(m), mo = SP.mo === m.id, toi = m.L[0] && m.L[0].me; return h`<section class="sd-m" data-sdm="${m.id}"><button type="button" class="sd-d" data-a="sdMo" data-v="${m.id}" aria-expanded="${mo ? 'true' : 'false'}"><b>${sdTen(m)}</b><b class="sd-g">${so(sdGia(m))} kim</b><span class="sd-t ${c}">${t}</span>${dang && m.het !== het ? h`<span data-sdc="${m.id}">${sdCon(m)}</span>` : h`<span class="sd-n">${sdLuot(m)}</span>`}</button>
   ${mo && h`<div class="sd-mo"><div class="sd-log">${sdLog(m)}</div>${dang && h`<div class="sd-rg"><button type="button" data-a="sdBuoc" data-v="-1" data-i="${m.id}" aria-label="Giảm 1 bước">−</button><input id="sdo" data-i="${m.id}" inputmode="numeric" autocomplete="off" enterkeyhint="send" aria-label="Giá muốn trả" value="${SP.go[m.id] || so(sdKe(m))}"><button type="button" data-a="sdBuoc" data-v="1" data-i="${m.id}" aria-label="Tăng 1 bước">+</button><button type="button" class="ra" data-a="sdRa" data-v="${m.id}" ${toi ? 'disabled' : ''}>Trả giá</button></div><p class="sd-ct" id="sdbao" role="status">${sdLuat(m)}</p>`}</div>`}</section>`; };
 /** Tổng kết các món mình thắng */
 function sdTongKet(L) {
   if (!L.length) return ''; const tong = a => a.reduce((t, m) => t + m.L[0].g, 0), con = tong(L.filter(m => m.x !== 'NHAN'));
   return h`<h2 class="sd-h">Bạn thắng ${L.length} món</h2><div class="sd-mo sd-tk">${L.map(m => h`<div><span>${sdTen(m)}</span><b>${so(m.L[0].g)}</b><em class="${m.x === 'NHAN' ? 'x' : 'd'}">${m.x === 'NHAN' ? 'Đã giao' : 'Chờ giao'}</em></div>`)}<div class="t"><span>Tổng</span><b>${so(tong(L))}</b><em>kim</em></div>${con ? h`<p>Còn giao Thư ký <b>${so(con)} kim</b></p>` : h`<p class="x">Đã giao đủ kim</p>`}</div>`;
 }
+/** Khung đầu phiên: giờ chốt, đếm ngược, mình đang dẫn đầu mấy món */
+function sdDauP(x) {
+  const D = x.ds.filter(sdDang), dan = D.filter(m => m.L[0] && m.L[0].me), vuot = D.filter(m => m.L.some(l => l.me) && !m.L[0].me).length;
+  return h`<div><span><b>${x.dang ? 'Phiên chốt ' : 'Phiên đã chốt '}${sdHetChu(x.het)}</b><small>${so(x.ds.length)} vật phẩm</small></span>${x.dang && h`<span class="ho"><small>Còn lại</small><b data-sdh="${x.het}">${sdDoi(x.het)}</b></span>`}</div>${x.dang && h`<p>${dan.length ? 'Bạn dẫn đầu ' + dan.length + ' món, ' + so(dan.reduce((t, m) => t + m.L[0].g, 0)) + ' kim' : 'Bạn chưa dẫn đầu món nào'}${vuot > 0 && ', bị vượt ' + vuot + ' món'}</p>`}`;
+}
 function sdVeNC() {
-  if (!sdO() || !SP.list) return; const y = scrollY, L = SP.list, dang = L.filter(sdDang).sort((a, b) => a.het - b.het), het = L.filter(m => !sdDang(m)).sort((a, b) => b.het - a.het), toi = het.filter(m => m.L[0] && m.L[0].me && m.x !== 'TON'), khac = het.filter(m => !toi.includes(m));
-  sdKhung(h`<div class="sd-ds">${dang.map(sdDongNC)}${!dang.length && h`<p class="sd-ct giua">Chưa có món nào đang mở. Khi có món mới, Thư ký sẽ báo trong nhóm.</p>`}</div>${sdTongKet(toi)}${khac.length > 0 && h`<h2 class="sd-h">Món khác đã chốt</h2><div class="sd-ds">${khac.map(sdDongNC)}</div>`}`); scrollTo(0, y);
+  if (!sdO() || !SP.list) return; const y = scrollY, x = sdNow(), T = sdPhien(SP.list).filter(p => p !== x && p.p !== SP.p), mo = T.filter(p => p.dang).length;
+  const thang = SP.list.filter(m => !sdDang(m) && m.L[0] && m.L[0].me && m.x !== 'TON').sort((a, b) => b.het - a.het), dang = x ? x.ds.filter(sdDang) : [], khac = x ? x.ds.filter(m => !sdDang(m) && !thang.includes(m)) : [];
+  sdKhung(h`${x ? h`<section class="sd-pd" id="sdpd">${sdDauP(x)}</section>` : h`<p class="sd-ct giua">Chưa có phiên đấu nào. Khi có phiên mới, Thư ký sẽ báo trong nhóm.</p>`}<div class="sd-ds">${dang.map(m => sdDongNC(m, x.het))}</div>${sdTongKet(thang)}${khac.length > 0 && h`${dang.length + thang.length > 0 && h`<h2 class="sd-h">Món khác đã chốt</h2>`}<div class="sd-ds">${khac.map(m => sdDongNC(m, x.het))}</div>`}
+  ${T.length > 0 && h`<button type="button" class="sd-pk" data-a="sdPhKhac" aria-expanded="${SP.khac ? 'true' : 'false'}"><span><b>Phiên khác</b><small>${[mo && mo + ' đang mở', T.length - mo && T.length - mo + ' đã chốt'].filter(Boolean).join(', ')}</small></span>${ic('phai', 20, 2.4)}</button>${SP.khac && T.map(p => h`<button type="button" class="sd-pk con" data-a="sdPhXem" data-v="${p.p}"><span><b>${p.dang ? 'Phiên chốt ' : 'Đã chốt '}${sdHetChu(p.het)}</b><small>${so(p.ds.length)} vật phẩm</small></span>${ic('phai', 18, 2.4)}</button>`)}`}`); scrollTo(0, y);
 }
 /** Có lượt mới: chỉ thay chữ, giữ nguyên ô đang gõ. Có món thêm, bớt thì vẽ lại */
 function sdVa() {
-  const o = $('#sdo'), go = o && document.activeElement === o, coMon = [...document.querySelectorAll('[data-sdm]')].map(e => e.dataset.sdm);
-  if (SP.list.some(m => !coMon.includes(m.id) && !(m.L[0] && m.L[0].me && !sdDang(m))) || coMon.some(i => !SP.list.some(m => m.id === i)) || !go) { if (o && !go && SP.go[o.dataset.i]) { const m = SP.list.find(x => x.id === o.dataset.i); if (m && soNhap(SP.go[m.id]) < sdKe(m)) delete SP.go[m.id]; } return sdVeNC(); }
-  SP.list.forEach(m => { const e = document.querySelector(`[data-sdm="${m.id}"]`); if (!e) return; const [t, c] = sdTT(m), s = e.querySelector('.sd-t'), g = e.querySelector('.sd-log'), r = e.querySelector('.ra'); s.className = 'sd-t ' + c; s.textContent = t; e.querySelector('.sd-g').textContent = so(sdGia(m)) + ' kim'; if (g) g.innerHTML = out(sdLog(m)); if (r) r.disabled = !!(m.L[0] && m.L[0].me); });
+  const o = $('#sdo'), go = o && document.activeElement === o, T = SP.list.filter(m => sdMaP(m) === SP.p), coMon = [...document.querySelectorAll('[data-sdm]')].map(e => e.dataset.sdm);
+  if (T.some(m => !coMon.includes(m.id) && !(m.L[0] && m.L[0].me && !sdDang(m))) || coMon.some(i => !T.some(m => m.id === i)) || !go) { if (o && !go && SP.go[o.dataset.i]) { const m = SP.list.find(x => x.id === o.dataset.i); if (m && soNhap(SP.go[m.id]) < sdKe(m)) delete SP.go[m.id]; } return sdVeNC(); }
+  const pd = $('#sdpd'); if (pd) pd.innerHTML = out(sdDauP(sdNow()));
+  T.forEach(m => { const n = document.querySelector(`[data-sdm="${m.id}"] .sd-n`); if (n) n.textContent = sdLuot(m); const e = document.querySelector(`[data-sdm="${m.id}"]`); if (!e) return; const [t, c] = sdTT(m), s = e.querySelector('.sd-t'), g = e.querySelector('.sd-log'), r = e.querySelector('.ra'); s.className = 'sd-t ' + c; s.textContent = t; e.querySelector('.sd-g').textContent = so(sdGia(m)) + ' kim'; if (g) g.innerHTML = out(sdLog(m)); if (r) r.disabled = !!(m.L[0] && m.L[0].me); });
 }
 const sdBao = (t, m) => { const e = $('#sdbao'); if (e) { e.textContent = t || sdLuat(m); e.classList.toggle('d', !!t); } };
 async function sdRa(id) {
@@ -100,7 +119,8 @@ async function sdLay(im) { const g = S.g, r = await goi('xemSan', {}, im); if (g
 async function veSanQT(dau) {
   if (SD.g !== S.g) SD = { d: null, luc: 0, g: S.g, loc: '', n: '', mo: '', xoa: '', khong: '' };
   if (!SD.d || Date.now() - SD.luc > 3000) await sdLay();
-  return ['Người chơi tự trả giá, hết giờ thì khoá.', h`${dau}<section class="box sd-moi"><div class="sd-hg"><h2>Mở đấu giá mới</h2><button type="button" class="btn sm nhat" data-a="sdChep">${ic('chep', 17, 2)}Chép link</button></div><div class="sd-ba"><button type="button" class="btn main" data-a="sdForm" data-v="tin">Dán tin</button>${S.me.docAnh && h`<button type="button" class="btn nhat" data-a="sdForm" data-v="anh">Chọn ảnh</button>`}<button type="button" class="btn nhat" data-a="sdForm" data-v="tay">Nhập tay</button></div>${sdNutVP()}</section><div id="sdq" class="sd-q">${sdThan()}</div>`, false, sdSau];
+  const V = sdDsVP(), n = V.filter(g => g.kd).length;
+  return ['Người chơi tự trả giá, hết giờ thì khoá.', h`${dau}<section class="box sd-moi"><h2>Đấu giá</h2><div class="g2"><button type="button" class="btn main" data-a="sdForm">Mở phiên đấu</button><button type="button" class="btn nhat" data-a="sdVatPham">Thêm vật phẩm</button></div><p class="sub">${V.length ? V.length + ' vật phẩm trong danh sách' + (n ? ', ' + n + ' đã có giá' : ', chưa có giá') : 'Lập danh sách vật phẩm để mở phiên nhanh hơn.'}</p></section><div id="sdq" class="sd-q">${sdThan()}</div>`, false, sdSau];
 }
 const sdConO = () => S.t === 'luong' && S.luongTab === 'daugia' && dgPhan() === 'san' && !!$('#sdq');
 function sdSau() {
@@ -111,14 +131,19 @@ function sdHoi() { clearTimeout(sdHen); sdHen = setTimeout(async () => { if (!sd
 function sdVeQT() { const e = $('#sdq'); if (!e) return; const c = $('.sd-hd'); if (c) SD.cuon = c.scrollLeft; e.innerHTML = out(sdThan()); const m = $('.sd-hd'); if (m) m.scrollLeft = SD.cuon || 0; }
 function sdThan() {
   const T = SD.d.list, N = { cho: T.filter(sdCho), dang: T.filter(sdDang).sort((a, b) => a.het - b.het), xong: T.filter(m => m.x).sort((a, b) => b.het - a.het) }; N.cho.sort((a, b) => b.het - a.het);
-  const loc = SD.loc || (N.cho.length ? 'cho' : 'dang'), hd = SD.d.nguon.filter(n => N[loc].some(m => m.n === n.ma)); if (SD.n && !hd.some(n => n.ma === SD.n)) SD.n = '';
+  const loc = SD.loc || (N.cho.length ? 'cho' : 'dang'), hd = SD.d.nguon.filter(n => N[loc].some(m => m.n === n.ma)); if (SD.n && (loc === 'dang' || !hd.some(n => n.ma === SD.n))) SD.n = '';
   const L = N[loc].filter(m => !SD.n || m.n === SD.n), kim = L.reduce((t, m) => t + (m.L[0] && m.x !== 'TON' ? m.L[0].g : 0), 0), gom = {}; if (loc === 'cho') L.forEach(m => { const k = m.ai.s + '|' + m.ai.t; (gom[k] = gom[k] || []).push(m); });
   const nhieu = Object.values(gom).filter(a => a.length > 1);
   return h`<div class="sd-ghim"><div class="loc" role="group" aria-label="Lọc trạng thái">${[['cho', 'Chờ nhận'], ['dang', 'Đang đấu'], ['xong', 'Đã xong']].map(([k, t]) => h`<button type="button" data-a="sdLoc" data-v="${k}" aria-pressed="${loc === k ? 'true' : 'false'}">${t}${N[k].length > 0 && h` <i class="${k === 'cho' ? 'do' : ''}">${N[k].length}</i>`}</button>`)}</div>
-  ${hd.length > 1 && h`<div class="ch-dg sd-hd" role="group" aria-label="Lọc theo hoạt động"><button type="button" data-a="sdLocHD" data-v="" aria-pressed="${SD.n ? 'false' : 'true'}">Tất cả</button>${hd.map(n => h`<button type="button" class="${lop(n.ma)}" data-a="sdLocHD" data-v="${n.ma}" aria-pressed="${SD.n === n.ma ? 'true' : 'false'}">${n.ten} <b>${N[loc].filter(m => m.n === n.ma).length}</b></button>`)}</div>`}</div>
+  ${loc !== 'dang' && hd.length > 1 && h`<div class="ch-dg sd-hd" role="group" aria-label="Lọc theo hoạt động"><button type="button" data-a="sdLocHD" data-v="" aria-pressed="${SD.n ? 'false' : 'true'}">Tất cả</button>${hd.map(n => h`<button type="button" class="${lop(n.ma)}" data-a="sdLocHD" data-v="${n.ma}" aria-pressed="${SD.n === n.ma ? 'true' : 'false'}">${n.ten} <b>${N[loc].filter(m => m.n === n.ma).length}</b></button>`)}</div>`}</div>
   ${L.length > 0 && h`<p class="sd-tom">${so(L.length)} món${kim > 0 && h`, <b>${so(kim)} kim</b>`}${!kim ? '' : loc === 'cho' ? ' chờ nhận' : loc === 'dang' ? ' đang trả' : ' đã vào quỹ'}</p>`}
   ${nhieu.length > 0 && h`<section class="ds sd-gom">${nhieu.map(a => h`<div class="row"><span><strong>${a[0].ai.s}. ${a[0].ai.t}</strong><span class="sub">Thắng ${a.length} món, thu <b>${so(a.reduce((t, m) => t + m.L[0].g, 0))} kim</b></span></span><button type="button" class="btn sm main" data-a="sdNhan" data-v="${a.map(m => m.id).join()}">Đã nhận đủ</button></div>`)}</section>`}
-  ${L.map(m => sdThe(m, loc))}${!L.length && h`<p class="none">${loc === 'cho' ? 'Không có món nào chờ xác nhận.' : loc === 'dang' ? 'Chưa có món nào đang đấu.' : 'Tuần này chưa có món nào xong.'}</p>`}`;
+  ${loc === 'dang' ? sdPhien(L).map((x, i, T) => sdTheP(x, T.length === 1)) : L.map(m => sdThe(m, loc))}${!L.length && h`<p class="none">${loc === 'cho' ? 'Không có món nào chờ xác nhận.' : loc === 'dang' ? 'Chưa có phiên nào đang đấu.' : 'Tuần này chưa có món nào xong.'}</p>`}`;
+}
+/** Thẻ 1 phiên đang đấu: bấm mở ra các món, chép link phiên */
+function sdTheP(x, mot) {
+  const mo = SD.ph == null ? mot : SD.ph === x.p, tra = x.ds.filter(m => m.L[0]), kim = tra.reduce((t, m) => t + m.L[0].g, 0);
+  return h`<section class="box sd-ph"><button type="button" class="sd-pn" data-a="sdPh" data-v="${x.p}" aria-expanded="${mo ? 'true' : 'false'}"><span><strong>Phiên chốt ${sdHetChu(x.het)}</strong><span class="sub">${so(x.ds.length)} món, ${tra.length ? tra.length + ' món có người trả, ' + so(kim) + ' kim' : 'chưa ai trả giá'}</span></span>${ic('phai', 20, 2.2)}</button>${mo && x.ds.map(m => sdThe(m, 'dang'))}<button type="button" class="btn nhat" data-a="sdChep" data-v="${x.p}">${ic('chep', 18, 2)}Sao chép link phiên</button></section>`;
 }
 /** Thẻ 1 món. Bấm vào để xem lịch sử trả giá và các nút sửa */
 function sdThe(m, loc) {
@@ -136,81 +161,69 @@ const sdMon = id => SD.d.list.find(m => m.id === id);
 async function sdLam(action, q, noi) { let r; try { r = await goi(action, q); } finally { await sdLay(1).catch(() => {}); if (sdConO()) sdVeQT(); } if (noi) bao(typeof noi === 'function' ? noi(r) : noi); chuong(); return r; }
 
 /* ----- form mở đấu giá ----- */
-const sdSo = t => { const m = String(t || '').replace(/[.,](?=\d{3})/g, '').match(/^(\d+)(?:k(\d?)\d*)?$/i); return !m ? 0 : m[2] === undefined ? +m[1] : +m[1] * 1000 + (+m[2] || 0) * 100; };
 const sdOSo = v => { const n = soNhap(v); return Number.isInteger(n) && n > 0 ? n : 0; };
 const sdMaKhoa = t => khoa(t || ''), sdCuCua = t => { const k = sdMaKhoa(t); return k ? SDF.cu.find(x => sdMaKhoa(x.ten) === k) : null; };
+const sdBuocTu = t => [10, 5, 1].find(x => t % x === 0 && t > x) || 1;
 /** Giá gợi ý cho n cái = giá 1 cái (lần mở gần nhất hoặc đặt trong danh sách) x n, làm tròn cho chia hết bước giá */
-function sdTinh(c, n) { const t = c.kd * n, b = c.b > 0 ? Math.max(1, Math.round(c.b * n)) : [10, 5, 1].find(x => Math.round(t) % x === 0); return { b, kd: Math.max(b, Math.round(t / b) * b) }; }
+function sdTinh(c, n) { const t = c.kd * n, b = c.b > 0 ? Math.max(1, Math.round(c.b * n)) : sdBuocTu(Math.round(t)); return { b, kd: Math.max(b, Math.round(t / b) * b) }; }
 /** Có giá cũ thì tự điền. Thư ký đã tự sửa giá thì giữ nguyên */
 function sdDien(d) { const c = sdCuCua(d.ten), n = sdOSo(d.sl); if (c && c.n && !d.n && SD.d.nguon.some(x => x.ma === c.n)) d.n = c.n; if (c && c.kd && n && !d.tay) { const g = sdTinh(c, n); d.b = so(g.b); d.kd = so(g.kd); } return d; }
-const sdDongMoi = (o = {}) => sdDien({ ten: '', sl: '1', kd: '', b: '10', n: SDF.n || '', het: 0, tay: false, ...o });
-const sdGan = d => { const k = sdMaKhoa(d.ten); return k.length > 1 && !sdCuCua(d.ten) ? SDF.cu.find(x => sdMaKhoa(x.ten).includes(k)) : null; };
-/** Tách tin: "Đấu giá 1 càn khôn ... giá khởi điểm 250kim bước giá 10/1 thời gian chốt 16:30 ngày 29-11-2026". Bước 10/1 là 10 kim cho mỗi 1 cái */
-function sdDocTin(t) {
-  t = String(t).normalize('NFC'); const SO = '(\\d[\\d.,]*(?:k(?!im)\\d*)?)', re = (a, b = '') => new RegExp(a + '\\s*:?\\s*' + SO + b, 'i');
-  return (/đấu giá/i.test(t) ? t.split(/đấu giá/i) : t.split('\n')).map(x => x.replace(/\s+/g, ' ').trim()).filter(Boolean).map(x => {
-    const a = x.match(/^[-*•:.\s]*(?:(\d+)\s*(?:x\b|cái|viên|món)?\s+)?(.*?)(?=[\s,.:-]*(?:giá\s+)?khởi điểm|[\s,.:-]*bước giá|[\s,.:-]*(?:thời gian|giờ)?\s*chốt|$)/i), g = x.match(re('khởi điểm')), b = x.match(re('bước giá', '(?:\\s*/\\s*(\\d+))?')), c = x.match(/chốt\s*:?\s*(?:lúc\s*)?(\d{1,2})\s*[:hg]\s*(\d{2})?(?:\s*(?:ngày)?\s*(\d{1,2})[-/.](\d{1,2})(?:[-/.](\d{4}))?)?/i), sl = +a[1] || 1; let het = 0;
-    if (c) { const n = homNay(), d = c[3] ? (c[5] || n.slice(0, 4)) + '-' + sdHai(c[4]) + '-' + sdHai(c[3]) : n; het = Date.parse(d + 'T' + sdHai(c[1]) + ':' + (c[2] || '00') + ':00+07:00') || 0; }
-    const ten = a[2].trim().replace(/(^|\s)\S/g, y => y.toUpperCase()), cu = sdCuCua(ten), o = { ten: cu ? cu.ten : ten, sl: String(sl), het }; if (b) o.b = so(b[2] ? Math.max(1, Math.round(sdSo(b[1]) * sl / +b[2])) : sdSo(b[1])); if (g) o.kd = so(sdSo(g[1]));
-    const d = sdDongMoi(o); if (g) d.kd = o.kd; if (b) d.b = o.b; d.tay = !!(g || b); return d;
-  }).filter(d => d.ten);
-}
+const sdDongMoi = o => { const d = sdDien({ ten: '', sl: '1', kd: '', b: '10', n: '', tay: false, tb: false, ...o }); if (!d.n) d.n = SDF.n; return d; };
 const sdLocal = t => sdVN(t).slice(0, 16), sdTuLocal = v => Date.parse(v + ':00+07:00') || 0;
-async function sdForm(v) {
-  const x = S.x, cu = SD.d.gia.map(g => ({ ...g })); SDF = { buoc: v, tin: '', ds: [], cu, het: Math.ceil((sdNay() + 18e5) / 3e5) * 3e5, lenh: dgMa(), n: '', dang: false, loi: '' };
-  tam('Mở đấu giá', 'Người chơi thấy ngay sau khi bấm Mở', h`<div id="sdf" class="sd-f"></div>`, () => { SDF = null; }); if (v === 'tay') SDF.ds = [sdDongMoi()]; if (v !== 'tin') SDF.buoc = v === 'anh' ? 'anh' : 'ds'; sdVeF(); if (v === 'tin') $('#sdtin').focus({ preventScroll: true });
-  const F = SDF; goi('xemDauGia', { week: x.week.sheet }, 1).then(r => { if (SDF !== F) return; Object.values(r.gia || {}).forEach(g => { const c = cu.find(y => sdMaKhoa(y.ten) === sdMaKhoa(g.ten)); if (c) c.ban = c.ban || g.don; else cu.push({ ten: g.ten, ban: g.don }); }); F.ds.forEach((d, i) => { const e = $('#sdgy' + i); if (e) e.innerHTML = out(sdGoiY(d, i)); }); F.ds.forEach((d, i) => sdVpGan(i)); }, () => {});
+let SDN = null; // phiên soạn dở, đóng nhầm thì mở lại vẫn còn
+function sdForm() {
+  const cu = SD.d.gia.map(g => ({ ...g })), N = SDN && SDN.g === S.g ? SDN : null, som = Math.ceil((sdNay() + 18e5) / 3e5) * 3e5; SDN = null;
+  const F = SDF = { g: S.g, ds: N ? N.ds : [], cu, het: N && N.het > sdNay() + 6e4 ? N.het : som, lenh: dgMa(), n: '', chon: !N, moi: -1, tim: '' };
+  tam('Mở phiên đấu', 'Người chơi thấy ngay sau khi bấm Tạo phiên', h`<div class="sd-f"><div><div class="sdf-g"><label class="f">Ngày<input type="date" id="sdng" value="${sdLocal(F.het).slice(0, 10)}"></label><label class="f">Giờ<input type="time" id="sdgi" value="${sdGio(F.het)}"></label></div><p class="sub" id="sdcau" role="status"></p></div><div><div class="sdf-gh" id="sdgh"><div class="sdf-hg"><span><strong id="sddem"></strong><b id="sdtong"></b></span><button type="button" class="btn nhat" id="sdthem" data-a="sdChonMo"></button><button type="button" class="btn main" id="sdmo" data-a="sdMoSan">Tạo phiên</button></div><p class="bad" id="sdloi" role="alert"></p><div class="sdf-ch" id="sdch"></div><div class="sdf-o sdf-hd"><span>Số lượng</span><span>Khởi điểm</span><span>Bước giá</span></div></div><div class="sdf-b" id="sdds"></div></div></div>`, () => { if (F.ds.length && !F.xong) SDN = F; if (SDF === F) SDF = null; });
+  sdVeChon(); sdVeF(); if (N) bao('Đã giữ lại phiên đang soạn');
+  goi('xemDauGia', { week: S.x.week.sheet }, 1).then(r => { if (SDF !== F) return; Object.values(r.gia || {}).forEach(g => { const c = cu.find(y => sdMaKhoa(y.ten) === sdMaKhoa(g.ten)); if (c) c.ban = c.ban || g.don; else cu.push({ ten: g.ten, ban: g.don }); }); sdVeNut(); F.ds.forEach((d, i) => sdVeGY(i)); }, () => {});
 }
-/** Vật phẩm để chạm chọn dưới ô tên: ô trống thì 2 dòng món hay dùng và nút Tất cả, đang gõ thì lọc theo chữ */
-function sdVpHtml(d, i) {
-  const k = sdMaKhoa(d.ten), cu = SDF.cu, nut = c => h`<button type="button" data-a="sdChonVP" data-v="${cu.indexOf(c)}" data-i="${i}">${c.ten}${c.kd ? h` <b>${so(c.kd)}</b>` : ''}</button>`; if (!cu.length || (k && (!d.go || sdCuCua(d.ten)))) return '';
-  if (k) { const L = cu.filter(c => sdMaKhoa(c.ten).includes(k)); return L.length ? h`<div class="sd-vp">${L.slice(0, 8).map(nut)}</div>` : ''; }
-  return h`<div class="sd-vp ${SDF.moRong ? 'het' : 'gon'}">${(SDF.moRong ? cu : cu.slice(0, 8)).map(nut)}${cu.length > 2 && h`<button type="button" class="them" data-a="sdVpHet">${SDF.moRong ? 'Thu gọn' : 'Tất cả ' + cu.length}</button>`}</div>`;
+/** Khung chọn vật phẩm nằm trong cụm ghim, đang ở cuối bảng vẫn thêm được */
+function sdVeChon() { const F = SDF, e = $('#sdch'), n = $('#sdthem'); n.textContent = F.chon ? 'Đóng' : '+ Thêm'; n.setAttribute('aria-expanded', !!F.chon); F.tim = ''; e.innerHTML = F.chon ? out(h`<span class="timo">${svgTim}<input id="sdvt" autocomplete="off" maxlength="60" placeholder="Tìm hoặc gõ tên vật phẩm" aria-label="Tìm hoặc gõ tên vật phẩm">${nutXoa}</span><div class="sd-vp" id="sdvn"></div>`) : ''; if (F.chon) sdVeNut(); }
+function sdVeNut() {
+  const F = SDF, e = $('#sdvn'), k = sdMaKhoa(F.tim); if (!e) return; const L = F.cu.filter(c => !k || sdMaKhoa(c.ten).includes(k));
+  e.innerHTML = out(h`${L.map(c => h`<button type="button" data-a="sdChonVP" data-v="${F.cu.indexOf(c)}">${c.ten}${c.kd ? h` <b>${so(c.kd)}</b>` : ''}</button>`)}${k && !sdCuCua(F.tim) ? h`<button type="button" class="them" data-a="sdChonVP" data-v="moi">+ Thêm “${F.tim.trim()}”</button>` : ''}${!L.length && !k && h`<p class="sub">Gõ tên món ở trên để thêm. Mở phiên xong app sẽ nhớ.</p>`}`);
 }
-function sdVpGan(i) { const e = $('#sdvp' + i); if (!e) return; e.innerHTML = out(sdVpHtml(SDF.ds[i], i)); const g = e.querySelector('.gon'); if (!g) return; const c = () => [...g.children]; while (c().length > 2 && c().at(-1).offsetTop > c()[0].offsetTop + 60) c().at(-2).remove(); }
+/** Chỉ hiện khi giá đang gõ khác giá gợi ý, hoặc món chưa có giá mà từng bán tay */
 function sdGoiY(d, i) {
-  const c = sdCuCua(d.ten), g = sdGan(d), n = sdOSo(d.sl) || 1, nut = [], bo = SDF.ds.length > 1 && ['sdBoDong', 'Bỏ'], ve = (t, L) => (t || L.some(Boolean)) && h`<div class="sd-gy"><span>${t}</span>${L.filter(Boolean).map(([a, x]) => h`<button type="button" data-a="${a}" data-v="${i}">${x}</button>`)}</div>`;
-  if (!c || !c.kd) return ve(!d.ten.trim() || (d.go && !c && SDF.cu.some(x => sdMaKhoa(x.ten).includes(sdMaKhoa(d.ten)))) ? '' : g && !d.go ? h`Có phải ${g.ten}?` : h`Chưa có giá cũ. Mở lần này xong app sẽ nhớ.${c && c.ban ? ' Bán tay được ' + so(Math.round(c.ban * n)) + '.' : ''}`, [g && !d.go && ['sdDungTen', 'Đúng'], bo]);
-  const m = sdTinh(c, n), khac = d.tay && (so(m.kd) !== d.kd || so(m.b) !== d.b), don = so(c.kd); if (khac) nut.push(['sdDungGia', 'Dùng giá này']); if (bo) nut.push(bo);
-  return h`<div class="sd-gyi"><span>Gợi ý khởi điểm <b>${so(m.kd)} kim</b>${n > 1 && h` <span class="nw">(${don} × ${so(n)})</span>`}</span><button type="button" class="sd-i" data-a="sdVs" data-v="${i}" aria-expanded="${d.vs ? 'true' : 'false'}" aria-label="Vì sao gợi ý giá này">i</button></div>${d.vs && h`<div class="sd-vs">${c.sl > 0 && h`<div><span>${c.tay ? 'Giá bạn đặt' : 'Lần trước mở'}<small>${c.luc && !c.tay ? ngan(sdVN(c.luc).slice(0, 10)) + ', s' : 'S'}ố lượng ${so(c.sl)}</small></span><b>${so(Math.round(c.kd * c.sl))} kim</b></div>`}<div><span>Đơn giá<small>${c.sl > 0 ? so(Math.round(c.kd * c.sl)) + ' : ' + so(c.sl) : c.tay ? 'Đặt trong danh sách vật phẩm' : 'Theo lần mở trước'}</small></span><b>${don} kim</b></div><div class="kq"><span>Lần này ${so(n)} cái<small>${don} × ${so(n)}${Math.abs(c.kd * n - m.kd) > .5 ? ', làm tròn cho chia hết bước giá ' + so(m.b) : ''}</small></span><b>${so(m.kd)} kim</b></div>${c.ban > 0 && h`<div><span>Lần trước bán được<small>Tính cho ${so(n)} cái</small></span><b>${so(Math.round(c.ban * n))} kim</b></div>`}</div>`}${nut.length > 0 && ve('', nut)}`;
+  const c = sdCuCua(d.ten), n = sdOSo(d.sl) || 1; if (!c) return ''; if (!c.kd) return c.ban && !sdOSo(d.kd) ? h`<p class="sdf-gy">Lần trước bán tay được ${so(Math.round(c.ban * n))} kim.</p>` : '';
+  const m = sdTinh(c, n), don = so(c.kd); if (!d.tay || (so(m.kd) === so(sdOSo(d.kd)) && so(m.b) === so(sdOSo(d.b)))) return '';
+  return h`<div class="sd-gyi"><span>Gợi ý <b>${so(m.kd)} kim</b></span><button type="button" class="dung" data-a="sdDungGia" data-v="${i}">Dùng giá này</button><button type="button" class="sd-i" data-a="sdVs" data-v="${i}" aria-expanded="${d.vs ? 'true' : 'false'}" aria-label="Vì sao gợi ý giá này">i</button></div>${d.vs && h`<div class="sd-vs">${c.sl > 0 && h`<div><span>${c.tay ? 'Giá bạn đặt' : 'Lần trước mở'}<small>${c.luc && !c.tay ? ngan(sdVN(c.luc).slice(0, 10)) + ', s' : 'S'}ố lượng ${so(c.sl)}</small></span><b>${so(Math.round(c.kd * c.sl))} kim</b></div>`}<div><span>Đơn giá<small>${c.sl > 0 ? so(Math.round(c.kd * c.sl)) + ' : ' + so(c.sl) : c.tay ? 'Đặt trong danh sách vật phẩm' : 'Theo lần mở trước'}</small></span><b>${don} kim</b></div><div class="kq"><span>Lần này ${so(n)} cái<small>${don} × ${so(n)}${Math.abs(c.kd * n - m.kd) > .5 ? ', làm tròn cho chia hết bước giá ' + so(m.b) : ''}</small></span><b>${so(m.kd)} kim</b></div>${c.ban > 0 && h`<div><span>Lần trước bán được<small>Tính cho ${so(n)} cái</small></span><b>${so(Math.round(c.ban * n))} kim</b></div>`}</div>`}`;
 }
-const sdSai = (d, c) => c === 'ten' ? !d.ten.trim() : c === 'n' ? !d.n : !sdOSo(d[c]) || (c === 'kd' && sdOSo(d.b) > 0 && sdOSo(d.kd) % sdOSo(d.b) !== 0);
-function sdKiem() {
-  const F = SDF; if (F.ds.some(d => ['ten', 'sl', 'b', 'n'].some(c => sdSai(d, c)) || !sdOSo(d.kd))) return 'Điền hết ô đỏ rồi mới mở được.'; const le = F.ds.find(d => sdSai(d, 'kd')); if (le) return 'Khởi điểm ' + le.kd + ' phải chia hết cho bước giá ' + le.b + '.';
-  const t = F.ds.find(d => (d.het || F.het) < sdNay() + 3e4); return t ? (t.het ? 'Giờ chốt của ' + t.ten + ' đã qua, sửa lại.' : 'Giờ chốt phải sau lúc này.') : '';
-}
+const sdVeGY = i => { const e = $('#sdgy' + i); if (e) e.innerHTML = out(sdGoiY(SDF.ds[i], i)); };
+const sdLe = d => sdOSo(d.b) > 0 && sdOSo(d.kd) % sdOSo(d.b) !== 0, sdSai = (d, c) => !sdOSo(d[c]) || (c === 'kd' && sdLe(d));
+const sdThieu = d => (!sdOSo(d.sl) ? 'Thiếu số lượng' : !sdOSo(d.kd) ? 'Thiếu khởi điểm' : !sdOSo(d.b) ? 'Thiếu bước giá' : sdLe(d) ? 'Khởi điểm phải chia hết cho bước giá' : !d.n ? 'Chọn hoạt động nhận tiền' : '');
+const sdLoiGio = () => (!SDF.het ? 'Chọn đủ ngày và giờ' : SDF.het < sdNay() + 3e4 ? 'Giờ chốt phải sau lúc này' : SDF.het > sdNay() + 14 * 864e5 ? 'Giờ chốt không quá 14 ngày' : '');
 function sdVeF() {
-  const e = $('#sdf'), F = SDF; if (!e || !F) return;
-  if (F.buoc === 'tin') { e.innerHTML = out(h`<label class="f">Tin đấu giá trên Discord hoặc Zalo<textarea id="sdtin" rows="5" placeholder="Đấu giá 1 càn khôn song tuyệt bội giá khởi điểm 250 bước giá 10/1 chốt 16:30 ngày 29-11">${F.tin}</textarea></label><p class="sub">Dán nhiều tin một lần cũng được. Thiếu giá thì app lấy giá lần trước.</p>${F.loi && h`<p class="bad" role="alert">${F.loi}</p>`}<div class="luu"><button type="button" class="btn" data-a="sdBuocF" data-v="tay">Nhập tay</button><button type="button" class="btn main" data-a="sdDoc">Đọc tin</button></div>`); return; }
-  if (F.buoc === 'anh') { e.innerHTML = out(F.dang ? h`<p class="sd-cho" role="status">Đang đọc ảnh, thường dưới nửa phút...</p><div class="ga-ch"><i></i></div>` : h`<p class="sub fs15">Chụp màn hình tin đấu giá rồi chọn ảnh, app tự điền tên, số lượng, giá, giờ chốt.</p>${F.loi && h`<p class="bad" role="alert">${F.loi}</p>`}<input class="an" type="file" id="sdtep" accept="image/*" multiple tabindex="-1" aria-hidden="true"><div class="luu"><button type="button" class="btn" data-a="sdBuocF" data-v="tin">Dán tin</button><button type="button" class="btn main" data-a="sdAnh">${ic('anh', 21, 2.1)}Chọn ảnh</button></div>`); return; }
-  const N = SD.d.nguon, o1 = (d, i, c, t) => h`<label>${t}<input data-sdf="${i}" data-c="${c}" ${c === 'ten' ? 'maxlength=60 autocomplete=off' : 'inputmode=numeric autocomplete=off'} value="${d[c]}" class="${sdSai(d, c) ? 'sai' : ''}"></label>`;
-  e.innerHTML = out(h`${F.ds.map((d, i) => h`<section class="sd-o"><div class="sd-o1"><label>Tên món<span class="timo">${svgTim}<input data-sdf="${i}" data-c="ten" maxlength="60" autocomplete="off" placeholder="Tìm hoặc gõ tên vật phẩm" value="${d.ten}">${nutXoa}</span></label><div class="sd-vpo" id="sdvp${i}"></div>${o1(d, i, 'sl', 'Số lượng')}${o1(d, i, 'kd', 'Khởi điểm')}${o1(d, i, 'b', 'Bước giá')}<label>Tiền vào hoạt động<select data-sdf="${i}" data-c="n" class="${d.n ? '' : 'sai'}"><option value="">Chọn</option>${N.map(n => h`<option value="${n.ma}" ${n.ma === d.n ? 'selected' : ''}>${n.ten}${n.tl != null ? ', bang ' + so(n.tl) + '%' : ''}</option>`)}</select></label></div>${d.het > 0 && d.het !== F.het && h`<div class="sd-gy"><span>Chốt riêng ${sdGio(d.het)}${sdNgay(d.het)}</span><button type="button" data-a="sdGioChung" data-v="${i}">Dùng giờ chung</button></div>`}<div id="sdgy${i}">${sdGoiY(d, i)}</div></section>`)}
-  <button type="button" class="btn nhat" data-a="sdThemDong">+ Thêm món</button>
-  <label class="f">Giờ chốt chung<input type="datetime-local" id="sdhet" value="${sdLocal(F.het)}"></label><p class="bad" id="sdloi" role="alert">${sdKiem()}</p><div class="luu"><button type="button" class="btn" data-a="dong">Huỷ</button><button type="button" class="btn main" id="sdmo" data-a="sdMoSan" ${sdKiem() ? 'disabled' : ''}>Mở đấu giá ${F.ds.length} món</button></div>`);
-  F.ds.forEach((d, i) => sdVpGan(i));
+  const F = SDF, N = SD.d.nguon, o = (d, i, c, t) => h`<label class="${c === 'sl' ? '' : 'k'}"><input data-sdf="${i}" data-c="${c}" inputmode="numeric" autocomplete="off" aria-label="${t} ${d.ten}" value="${d[c]}">${c !== 'sl' && h`<span>kim</span>`}</label>`;
+  $('#sdds').innerHTML = out(F.ds.length ? h`${F.ds.map((d, i) => h`<section class="${i === F.moi ? 'moi' : ''}" data-sdr="${i}"><div class="sdf-n"><strong>${d.ten}</strong><select class="nh ${d.n ? lop(d.n) : 'sai'}" data-sdf="${i}" data-c="n" data-nf aria-label="Hoạt động nhận tiền của ${d.ten}"><option value="">Chọn</option>${N.map(n => h`<option value="${n.ma}" ${n.ma === d.n ? 'selected' : ''}>${n.ten}</option>`)}</select><button type="button" data-a="sdBoDong" data-v="${i}" aria-label="Xoá ${d.ten}">${ic('xoa', 20, 1.9)}</button></div><div class="sdf-o">${o(d, i, 'sl', 'Số lượng')}${o(d, i, 'kd', 'Khởi điểm')}${o(d, i, 'b', 'Bước giá')}</div><p class="bad" data-sde="${i}"></p><div id="sdgy${i}">${sdGoiY(d, i)}</div></section>`)}` : h`<p class="none">Chọn vật phẩm ở trên để thêm vào phiên.</p>`); sdSoat();
 }
-function sdSauDoc(ds) { const F = SDF; if (!ds.length) { F.loi = 'Chưa đọc được món nào, kiểm tra lại nội dung.'; return sdVeF(); } F.ds = ds; const g = ds.map(d => d.het).filter(Boolean); if (g.length) { F.het = g[0]; ds.forEach(d => { if (d.het === F.het) d.het = 0; }); } F.buoc = 'ds'; F.loi = ''; sdVeF(); const s = $('#sdf').closest('dialog'); s.scrollTop = 0; }
-async function sdAnh(tep) {
-  const F = SDF; if (!F || !tep.length) return; F.dang = true; F.loi = ''; sdVeF();
-  try { const a = await Promise.all(tep.slice(0, 6).map(gaNen)); a.forEach(x => URL.revokeObjectURL(x.u)); const r = await goi('docTinSan', { anh: a.flatMap(x => x.kq) }, 1); if (SDF !== F) return; F.dang = false; sdSauDoc(sdDocTin(r.dong.join('\n'))); } catch (e) { if (SDF !== F) return; F.dang = false; F.loi = e.message + '. Thử lại hoặc dán tin.'; sdVeF(); }
+function sdSoat() {
+  const F = SDF, g = sdLoiGio(), c = $('#sdcau'); c.textContent = g || 'Phiên chốt ' + sdHetChu(F.het); c.classList.toggle('bad', !!g);
+  F.ds.forEach((d, i) => { document.querySelector(`[data-sde="${i}"]`).textContent = sdThieu(d); document.querySelectorAll(`input[data-sdf="${i}"]`).forEach(o => o.classList.toggle('sai', sdSai(d, o.dataset.c))); });
+  $('#sddem').textContent = F.ds.length + ' vật phẩm'; $('#sdtong').textContent = so(F.ds.reduce((t, d) => t + sdOSo(d.kd), 0)) + ' kim'; $('#sdloi').textContent = '';
 }
-function sdSoat() { const t = sdKiem(); $('#sdloi').textContent = t; $('#sdmo').disabled = !!t; document.querySelectorAll('[data-sdf]').forEach(o => o.classList.toggle('sai', sdSai(SDF.ds[o.dataset.sdf], o.dataset.c))); }
+/** Cuộn tới 1 dòng, nằm ngay dưới cụm ghim */
+function sdToi(i) { const e = document.querySelector(`[data-sdr="${i}"]`), g = $('#sdgh'); if (e) dlg.scrollTo({ top: dlg.scrollTop + e.getBoundingClientRect().top - dlg.getBoundingClientRect().top - g.offsetHeight, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
 document.addEventListener('input', e => {
-  const o = e.target, F = SDF; if (!F) return; if (o.id === 'sdtin') { F.tin = o.value; return; } if (o.id === 'sdhet') { F.het = sdTuLocal(o.value); return sdSoat(); }
-  const i = o.dataset.sdf, c = o.dataset.c; if (i == null) return; const d = F.ds[i]; d[c] = o.value; if (c === 'kd' || c === 'b') d.tay = true; else if (c === 'n') F.n = o.value; else { if (c === 'ten') { d.go = true; const co = !!sdCuCua(d.ten); if (co !== !!d.tu) { d.tay = co && !!d.kd && d.tay; if (!co) { d.kd = ''; d.tay = false; } } d.tu = co; } sdDien(d); if (c === 'ten') sdVpGan(+i); ['kd', 'b', 'n'].forEach(k => { const p = document.querySelector(`[data-sdf="${i}"][data-c="${k}"]`); if (p && p.value !== d[k]) p.value = d[k]; }); }
-  $('#sdgy' + i).innerHTML = out(sdGoiY(d, i)); sdSoat();
+  const o = e.target, F = SDF; if (!F) return; if (o.id === 'sdvt') { F.tim = o.value; return sdVeNut(); } if (o.id === 'sdng' || o.id === 'sdgi') { F.het = $('#sdng').value && $('#sdgi').value ? sdTuLocal($('#sdng').value + 'T' + $('#sdgi').value) : 0; return sdSoat(); }
+  const i = o.dataset.sdf, c = o.dataset.c; if (i == null) return; const d = F.ds[i]; d[c] = o.value;
+  if (c === 'n') { F.n = o.value; o.className = 'nh ' + (o.value ? lop(o.value) : 'sai'); } else if (c === 'sl') sdDien(d); else { d.tay = true; if (c === 'b') d.tb = true; else if (!d.tb && sdOSo(d.kd)) d.b = so(sdBuocTu(sdOSo(d.kd))); }
+  ['kd', 'b'].forEach(k => { const p = document.querySelector(`[data-sdf="${i}"][data-c="${k}"]`); if (p !== o && p.value !== d[k]) p.value = d[k]; }); sdVeGY(+i); sdSoat();
 });
-document.addEventListener('change', e => { if (e.target.id === 'sdtep') { const f = [...e.target.files]; e.target.value = ''; sdAnh(f); } });
+document.addEventListener('focusin', e => { if (SDF && e.target.tagName === 'INPUT' && e.target.dataset.sdf) e.target.select(); });
 async function sdMoSan() {
-  const F = SDF, nut = $('#sdmo'); if (!F || sdKiem() || nut.disabled) return; nut.disabled = true; nut.textContent = 'Đang mở...'; const theo = new Map(); F.ds.forEach(d => { const k = d.het || F.het; theo.set(k, (theo.get(k) || []).concat({ ten: d.ten.trim(), sl: sdOSo(d.sl), kd: sdOSo(d.kd), b: sdOSo(d.b), n: d.n })); });
-  try { let i = 0; for (const [het, ds] of theo) await goi('moSan', { het, ds, maLenh: F.lenh + '_' + i++ }, 1); } catch (e) { if (SDF === F) { $('#sdloi').textContent = e.message; nut.disabled = false; nut.textContent = 'Thử lại'; } return; }
-  const n = F.ds.length; await dgDong(); SD.loc = 'dang'; SD.n = ''; await sdLay(1); if (sdConO()) sdVeQT();
-  if (await hoi('Đã mở ' + n + ' món', h`<p>Gửi link vào nhóm để bang vào trả giá.</p>`, 'Chép tin mời', 'main', true)) await sdChep();
+  const F = SDF, nut = $('#sdmo'); if (!F || nut.disabled) return; if (!F.ds.length) { $('#sdloi').textContent = 'Thêm ít nhất 1 vật phẩm.'; return; } if (sdLoiGio()) { sdSoat(); dlg.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+  const i = F.ds.findIndex(sdThieu); if (i >= 0) { if (F.chon) { F.chon = false; sdVeChon(); } const o = document.querySelector(`input.sai[data-sdf="${i}"]`) || document.querySelector(`select[data-sdf="${i}"]`); o.focus({ preventScroll: true }); sdToi(i); $('#sdloi').textContent = F.ds[i].ten + ': ' + sdThieu(F.ds[i]).toLowerCase() + '.'; return; }
+  nut.disabled = true; nut.textContent = 'Đang tạo'; let r; try { r = await goi('moSan', { het: F.het, ds: F.ds.map(d => ({ ten: d.ten, sl: sdOSo(d.sl), kd: sdOSo(d.kd), b: sdOSo(d.b), n: d.n })), maLenh: F.lenh }, 1); } catch (e) { if (SDF === F) { $('#sdloi').textContent = e.message; nut.disabled = false; nut.textContent = 'Thử lại'; } return; }
+  F.xong = true; SDN = null; if (SDF === F) await dgDong(); SD.loc = 'dang'; SD.n = ''; SD.ph = r.p; await sdLay(1); if (sdConO()) await ve(); sdChep(r.p);
 }
-/** Tin mời kèm link của bang. Danh sách lấy từ các món đang đấu */
-function sdChep() {
-  const L = SD.d.list.filter(sdDang).sort((a, b) => a.het - b.het), link = location.origin + location.pathname + '#dau=' + S.g;
-  return chep('SÀN ĐẤU GIÁ ' + tenBang().toUpperCase() + '\n' + L.slice(0, 20).map(m => '- ' + m.ten + (m.sl > 1 ? ' x' + m.sl : '') + ', từ ' + so(sdKe(m)) + ' kim, chốt ' + sdGio(m.het) + sdNgay(m.het)).join('\n') + (L.length > 20 ? '\n- và ' + (L.length - 20) + ' món nữa' : '') + '\n\nVào trả giá: ' + link);
+/** Tin mời của 1 phiên, xem trước rồi mới chép. Link chỉ mở đúng phiên đó */
+const sdLinkCua = p => location.origin + location.pathname + '#dau=' + S.g + '.' + p;
+const sdTinP = x => 'ĐẤU GIÁ BANG ' + tenBang().replace(/^bang\s+/i, '').toUpperCase() + '\nChốt ' + sdHetChu(x.het) + '\n\n' + x.ds.map((m, i) => (i + 1) + '. ' + m.ten + (m.sl > 1 ? ' x' + so(m.sl) : '') + '\n    ' + (m.L[0] ? 'Đang ' : 'Khởi điểm ') + so(sdGia(m)) + ' kim, bước giá ' + so(m.b) + ' kim').join('\n') + '\n\nBấm link để trả giá:\n' + sdLinkCua(x.p);
+function sdChep(p) {
+  const x = sdPhien(SD.d.list.filter(sdDang)).find(y => y.p === p); if (!x) return bao('Phiên này đã chốt');
+  tam('Gửi phiên đấu', 'Xem trước tin, dán vào Zalo hoặc Discord', h`<div class="sd-tin">${sdTinP(x)}</div><button type="button" class="btn main big" data-a="chep" data-v="${sdTinP(x)}">${ic('chep', 20, 2)}Sao chép tin và link</button><button type="button" class="btn wide nhat" data-a="chep" data-v="${sdLinkCua(p)}">Chỉ sao chép link</button>`);
 }
 Object.assign(CB_A, {
   sdVao, sdVe: () => { sdDung(); SP = null; S.vaoSan = false; scrollTo(0, 0); return moPhieu({ ma: S.maRieng }, { may: S.mayTam }); }, sdMo: v => { SP.mo = SP.mo === v ? '' : v; SP.chac = 0; sdVeNC(); }, sdRa,
@@ -227,10 +240,10 @@ Object.assign(CB_A, {
   sdGo: async v => { const m = sdMon(v); if (await hoi('Gỡ ' + m.ten + ' khỏi sàn?', h`<p>${m.L.length ? 'Đang có ' + m.L.length + ' lượt trả giá, gỡ rồi không lấy lại được.' : 'Chưa ai trả giá món này.'}</p>`, 'Gỡ', 'red')) await sdLam('xoaSan', { id: v }, 'Đã gỡ khỏi sàn'); },
   sdLoai: async v => { const m = sdMon(v), r = await hoi('Tiền ' + m.ten + ' vào đâu?', h`<div class="sd-chon">${SD.d.nguon.map(n => h`<label><input type="radio" name="n" value="${n.ma}" ${n.ma === m.n ? 'checked' : ''}><span>${n.ten}${n.tl != null ? ', bang nhận ' + so(n.tl) + '%' : ''}</span></label>`)}</div>`, 'Đổi'); if (r && r.n && r.n !== m.n) await sdLam('suaSan', { id: v, n: r.n }, 'Đã đổi hoạt động'); },
   sdGioChot: async v => { const m = sdMon(v), r = await hoi('Giờ chốt ' + m.ten, h`<label class="f">Chốt lúc<input type="datetime-local" name="t" data-nf value="${sdLocal(m.het)}"></label><button class="btn wide" value="nay">Chốt ngay bây giờ</button>`, 'Lưu'); if (!r) return; await sdLam('suaSan', { id: v, het: r._nut === 'nay' ? 0 : sdTuLocal(r.t) }, r._nut === 'nay' ? 'Đã chốt' : 'Đã đổi giờ chốt'); },
-  sdForm, sdBuocF: v => { SDF.loi = ''; if (v === 'tay') { SDF.ds = [sdDongMoi()]; SDF.buoc = 'ds'; } else SDF.buoc = v; sdVeF(); }, sdDoc: () => sdSauDoc(sdDocTin(SDF.tin)), sdAnh: () => $('#sdtep').click(), sdMoSan,
-  sdThemDong: () => { SDF.ds.push(sdDongMoi()); sdVeF(); const o = document.querySelectorAll('[data-c=ten]'); o[o.length - 1].focus(); }, sdBoDong: v => { SDF.ds.splice(+v, 1); sdVeF(); }, sdGioChung: v => { SDF.ds[v].het = 0; sdVeF(); }, sdDungTen: v => { const d = SDF.ds[v]; d.ten = sdGan(d).ten; sdDien(d); sdVeF(); }, sdDungGia: v => { const d = SDF.ds[v]; d.tay = false; sdDien(d); sdVeF(); },
-  sdChonVP: (v, b) => { const F = SDF, d = F.ds[b.i], c = F.cu[v]; Object.assign(d, { go: false, vs: false, tu: true }, sdDongMoi({ ten: c.ten, sl: d.sl, het: d.het, n: '' })); if (!d.n) d.n = F.n; F.moRong = 0; const y = dlg.scrollTop; sdVeF(); dlg.scrollTop = y; const o = document.querySelector(`[data-sdf="${b.i}"][data-c=sl]`); o.focus({ preventScroll: true }); o.select(); },
-  sdVpHet: () => { SDF.moRong = !SDF.moRong; SDF.ds.forEach((d, i) => sdVpGan(i)); }, sdVs: v => { const d = SDF.ds[v]; d.vs = !d.vs; $('#sdgy' + v).innerHTML = out(sdGoiY(d, +v)); },
+  sdPhKhac: () => { SP.khac = !SP.khac; sdVeNC(); }, sdPhXem: v => { SP.p = v; SP.khac = false; SP.chac = 0; const m = sdNow().ds.find(sdDang); SP.mo = m ? m.id : ''; sdVeNC(); scrollTo(0, 0); }, sdPh: (v, d, b) => { SD.ph = b.getAttribute('aria-expanded') === 'true' ? '' : v; SD.mo = SD.xoa = ''; sdVeQT(); },
+  sdForm, sdMoSan, sdChonMo: () => { SDF.chon = !SDF.chon; sdVeChon(); if (SDF.chon) $('#sdvt').focus({ preventScroll: true }); },
+  sdChonVP: v => { const F = SDF; F.ds.unshift(sdDongMoi({ ten: v === 'moi' ? F.tim.trim() : F.cu[v].ten })); F.moi = 0; F.chon = false; sdVeChon(); sdVeF(); const o = document.querySelector('[data-sdf="0"][data-c=sl]'); o.focus({ preventScroll: true }); o.select(); sdToi(0); },
+  sdBoDong: v => { SDF.ds.splice(+v, 1); SDF.moi = -1; sdVeF(); }, sdDungGia: v => { const d = SDF.ds[v]; d.tay = d.tb = d.vs = false; sdDien(d); sdVeF(); }, sdVs: v => { const d = SDF.ds[v]; d.vs = !d.vs; sdVeGY(+v); },
   sdVatPham, sdVpThem, sdVpSua, sdVpXem: () => { VPS.het = !VPS.het; sdVpVe(); }
 });
 /** Đổi bộ lọc khi đang cuộn sâu: kéo danh sách về ngay dưới thanh lọc */
@@ -238,7 +251,6 @@ function sdLen() { const q = $('#sdq'); if (q && q.getBoundingClientRect().top <
 
 /* ----- danh sách vật phẩm đấu giá của bang: tên, giá 1 cái, hoạt động nhận tiền ----- */
 const VPS = { q: '', het: false }, sdDsVP = () => SD.d.gia.filter(g => g.ds), sdTenHD = n => (SD.d.nguon.find(x => x.ma === n) || {}).ten || '';
-const sdNutVP = () => { const L = sdDsVP(), n = L.filter(g => g.kd).length; return h`<button type="button" class="sd-dvp" data-a="sdVatPham"><span><strong>Vật phẩm đấu giá</strong><span class="sub">${L.length ? L.length + ' món' + (n ? ', ' + n + ' đã có giá' : ', chưa có giá') : 'Lập danh sách để chọn nhanh khi mở'}</span></span>${ic('phai', 20, 2.2)}</button>`; };
 function sdVatPham() {
   VPS.q = ''; VPS.het = false; dlg.classList.remove('giua');
   tam('Vật phẩm đấu giá', tenBang() + (sdDsVP().length ? ', chạm để đặt giá và hoạt động' : ''), h`${sdDsVP().length > 8 && h`<label class="timo">${svgTim}<input id="vptim" type="search" autocomplete="off" placeholder="Tìm vật phẩm" aria-label="Tìm vật phẩm">${nutXoa}</label>`}<div id="vpds"></div><button type="button" class="btn main big" data-a="sdVpThem">+ Thêm vật phẩm</button>`); sdVpVe();
