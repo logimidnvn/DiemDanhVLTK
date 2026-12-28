@@ -14,5 +14,9 @@ exports.guiTinTheoLich = onSchedule({ schedule: "every 15 minutes", timeZone: "A
     await Promise.all([require("./nhat_ky").donCu(), tn.donCu()]);
     if (vn.getUTCDay() === 1) await require("./luot_xem").donCu();
   }
+  if ([3, 4, 5].indexOf(vn.getUTCHours()) >= 0 && vn.getUTCMinutes() < 15) { // sao luu luc 3 gio; hong thi 4 gio, 5 gio thu lai
+    const nk = require("./nhat_ky"), r = await tn.theo("_saoLuu", () => require("./sao_luu_dem").chay()).catch(e => { console.error("[sao_luu_dem]", e); return { ok: false, loi: ["cả hệ thống"] }; });
+    if (r.ok) await nk.tuDong("Sao lưu dữ liệu " + r.soBang + " bang, " + r.dong.toLocaleString("vi-VN") + " dòng"); else if (!r.daCo) await nk.tuDong("Sao lưu chưa xong: " + r.loi.join(", "));
+  }
   await tn.xa(60);
 });
