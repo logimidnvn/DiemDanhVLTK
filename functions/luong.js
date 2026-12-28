@@ -87,7 +87,7 @@ async function layDanhSach(guildId, ten) {
 
 /** Khoan thu, chi, thuong cua dung 1 tuan */
 async function layKimTuan(guildId, week) {
-  const snap = await nho.doc(guildId, nho.kimTuan(week), 'kim ' + week, () => dbio.db().collection('guilds').doc(guildId).collection('kim').where('Week_Sheet', '==', week).get());
+  const snap = await nho.doc(guildId, nho.kimTuan(week), 'kim ' + week, () => dbio.db().collection('guilds').doc(guildId).collection('kim').where('Week_Sheet', '==', week).get(), true);
   return snap.docs.map(d => Object.assign({ _id: d.id }, d.data()));
 }
 

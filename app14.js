@@ -15,6 +15,8 @@ function sdPhien(L) {
 }
 const sdDoi = t => { const s = Math.max(0, Math.ceil((t - sdNay()) / 1e3)), n = s / 86400 | 0; return (n ? n + ' ngày ' : '') + sdHai((s / 3600 | 0) % 24) + ':' + sdHai((s / 60 | 0) % 60) + ':' + sdHai(s % 60); };
 const sdGap = L => L.some(m => sdDang(m) && m.het - sdNay() < 3e5);
+/** Bao lâu hỏi máy chủ 1 lần: sắp chốt 4 giây, đang đấu 20 giây, không có món nào đang đấu thì 1 phút cho đỡ tốn */
+const sdNhipHoi = L => (sdGap(L) ? 4e3 : L.some(sdDang) ? 2e4 : 6e4);
 const sdMot = m => m.sl > 1 && m.b % m.sl === 0 ? ' (' + so(m.b / m.sl) + ' × ' + so(m.sl) + ' cái)' : '';
 /** Giá v có hợp lệ không, trả về câu báo lỗi hoặc '' */
 function sdXet(m, v) {
@@ -51,7 +53,7 @@ async function sdTai(dau) {
     if (!r.ok) { sdDung(); return r.code === 'CAN_MK' ? moPhieu({ ma: S.maRieng }, {}) : sdLoi(r.message); }
     const cu = P.v; sdNhan(r); if (dau) { const m = (sdNow() || { ds: [] }).ds.find(sdDang); P.mo = m ? m.id : ''; }
     if (dau) { sdVeNC(); sdCu = P.list.filter(sdDang).map(m => m.id).join(); clearInterval(sdNhip); sdNhip = setInterval(() => { if (!sdO()) return sdDung(); sdDem(SP.list || [], sdVeNC); }, 1000); } else if (cu !== P.v) sdVa();
-    doi = sdGap(P.list) ? 4e3 : 2e4;
+    doi = sdNhipHoi(P.list);
   } catch (e) { if (SP !== P || !sdO()) return; if (!P.list) return sdLoi(e.message); }
   sdHen = setTimeout(() => (document.hidden ? 0 : sdTai()), doi);
 }
@@ -127,7 +129,7 @@ function sdSau() {
   sdDung(); sdCu = SD.d.list.filter(sdDang).map(m => m.id).join(); sdNhip = setInterval(() => { if (!sdConO()) return sdDung(); sdDem(SD.d.list, sdVeQT); }, 1000); sdHoi();
   const c = $('.sd-hd'); if (c) c.scrollLeft = SD.cuon || 0;
 }
-function sdHoi() { clearTimeout(sdHen); sdHen = setTimeout(async () => { if (!sdConO()) return sdDung(); try { if (!document.hidden && await sdLay(1) && sdConO()) sdVeQT(); } catch { /* lần sau thử lại */ } if (sdConO()) sdHoi(); }, sdGap(SD.d.list) ? 4e3 : 2e4); }
+function sdHoi() { clearTimeout(sdHen); sdHen = setTimeout(async () => { if (!sdConO()) return sdDung(); try { if (!document.hidden && await sdLay(1) && sdConO()) sdVeQT(); } catch { /* lần sau thử lại */ } if (sdConO()) sdHoi(); }, sdNhipHoi(SD.d.list)); }
 function sdVeQT() { const e = $('#sdq'); if (!e) return; const c = $('.sd-hd'); if (c) SD.cuon = c.scrollLeft; e.innerHTML = out(sdThan()); const m = $('.sd-hd'); if (m) m.scrollLeft = SD.cuon || 0; }
 function sdThan() {
   const T = SD.d.list, N = { cho: T.filter(sdCho), dang: T.filter(sdDang).sort((a, b) => a.het - b.het), xong: T.filter(m => m.x).sort((a, b) => b.het - a.het) }; N.cho.sort((a, b) => b.het - a.het);

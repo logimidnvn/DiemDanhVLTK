@@ -91,6 +91,12 @@ document.addEventListener('change', e => { const k = e.target.dataset && e.targe
 /* ----- tài nguyên máy chủ, đầu trang Nhật ký (chỉ tài khoản chủ) ----- */
 let TN = null; const TN_DAU = '2026-12-27';
 const tnMuc = p => p >= 100 ? 'het' : p >= 80 ? 'gan' : '', thanhV = (p, c) => h`<i class="tvh ${c || ''}"><i style="width:${Math.min(100, Math.max(p > 0 ? 1 : 0, p))}%"></i></i>`;
+const TN_TEN = { xemMa: 'Người chơi mở phiếu', vaoMK: 'Người chơi đăng nhập', taoMK: 'Tạo mật khẩu', sanNC: 'Người chơi xem sàn đấu', traGia: 'Trả giá', ghiXem: 'Đếm lượt xem', timNguoi: 'Tìm tên', nhacViec: 'Nút chuông', xem: 'Trang Chấm công, Lương', dsThanhVien: 'Danh sách, Phát lương', xemThang: 'Xem theo tháng', xemTongKet: 'Bảng tổng kết', xemDauGia: 'Thu chi, đấu giá', xemSan: 'Sàn đấu (thư ký)', raSoat: 'Rà soát', chotLuong: 'Chốt lương', tickPhat: 'Đánh dấu đã phát', chamBangTay: 'Chấm công', suaCong: 'Sửa công', chonTen: 'Chọn tên', suaTV: 'Sửa thành viên', guiNgay: 'Gửi tin Zalo', xemNhatKy: 'Nhật ký', toi: 'Mở app', docAnh: 'Đọc ảnh', _nen: 'Hẹn giờ tự chạy', _zalo: 'Zalo Bot' };
+/** Các chức năng tốn nhiều lượt đọc nhất hôm nay; chức năng lẻ gom vào Việc khác */
+function tnTheo() {
+  const D = {}; (TN.theo || []).forEach(x => { const t = TN_TEN[x.t] || 'Việc khác', o = D[t] = D[t] || { t, d: 0, n: 0 }; o.d += x.d; o.n += x.n; }); const L = Object.values(D).filter(x => x.d).sort((a, b) => b.d - a.d).slice(0, 6);
+  return L.length ? h`<strong>Tốn lượt đọc nhất hôm nay</strong><div class="ds">${L.map(x => h`<div class="row"><span><strong>${x.t}</strong><span class="sub">${so(x.n)} lần, mỗi lần khoảng ${so(Math.round(x.d / Math.max(1, x.n)))}</span></span><b>${so(x.d)}</b></div>`)}</div>` : '';
+}
 const tnPt = x => Math.max(x.d / TN.doc, x.g / TN.ghi) * 100;
 function tnHop() {
   if (!TN) return ''; const x = TN.homNay, m = tnMuc(tnPt(x)), dong = (t, a, b) => h`<span class="tnd"><span>${t}</span><span><b>${so(a)}</b> / ${so(b)}</span>${thanhV(a / b * 100, tnMuc(a / b * 100) || 'ok')}</span>`;
@@ -133,7 +139,7 @@ async function veLuotXem() {
 }
 
 const MK_A = {
-  tnMo: () => tam('Tài nguyên ' + TN.giu + ' ngày', 'Phần trăm mức miễn phí đã dùng', h`<div class="tnl">${TN.list.map(x => { const p = tnPt(x); return h`<span class="sub">${tThu(thu(x.ngay))} ${ngan(x.ngay)}</span>${thanhV(p, tnMuc(p) || 'ok')}<b>${p > 0 && p < 1 ? '<1' : Math.round(p)}%</b>`; })}</div>${!TN.list.length && h`<p class="none">Chưa có số liệu.</p>`}<p class="sub">Mỗi ngày tính từ ${TN.gio}:00 tới ${TN.gio}:00 hôm sau, lấy số cao hơn giữa lượt đọc và lượt ghi. App bắt đầu đếm từ trưa ${ngan(TN_DAU)}.</p>`),
+  tnMo: () => tam('Tài nguyên ' + TN.giu + ' ngày', 'Phần trăm mức miễn phí đã dùng', h`<div class="tnl">${TN.list.map(x => { const p = tnPt(x); return h`<span class="sub">${tThu(thu(x.ngay))} ${ngan(x.ngay)}</span>${thanhV(p, tnMuc(p) || 'ok')}<b>${p > 0 && p < 1 ? '<1' : Math.round(p)}%</b>`; })}</div>${!TN.list.length && h`<p class="none">Chưa có số liệu.</p>`}${tnTheo()}<p class="sub">Mỗi ngày tính từ ${TN.gio}:00 tới ${TN.gio}:00 hôm sau, lấy số cao hơn giữa lượt đọc và lượt ghi. App bắt đầu đếm từ trưa ${ngan(TN_DAU)}.</p>`),
   nkBang: () => { NK = null; nkLuc = Date.now(); return den('nhatky'); },
   lxTuanChon: v => { lxLui = v; return ve(); }, lxTabChon: v => { lxTab = v; return ve(); },
   lxChep: () => chep(LX.list.filter(x => !lxDa(x)).map(x => x.stt + '. ' + x.ten).join('\n')),

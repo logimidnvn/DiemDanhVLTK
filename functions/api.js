@@ -193,11 +193,26 @@ const DOC_NHO = new Set(['nhacViec', 'xem', 'xemThang', 'dsThanhVien', 'xemTongK
 const KIM_TUAN = ['themKim', 'themThuong', 'goThuong', 'thuongBangChu', 'luuDauGia', 'banTon', 'chiaGiai', 'goChiaGiai']; // chi ghi vao tuan q.week (luuDauGia co id: co the la tuan khac)
 const CHI_KIM = KIM_TUAN.concat('tatKim', 'suaKim', 'nhanKim', 'xoaDauGia');
 const NHOM_GHI = Object.assign({ luuGemini: [], luuHoan: [], luuHoanTuan: [], datBangChu: [], chotLuong: ['chot'], gopChot: ['kim', 'kimall', 'chot'], tickPhat: [], boQuaRaSoat: [], guiThuCanhBao: [], guiPhieuCho: [], luuCanhBao: ['khac'], luuItDi: [], nhacItDi: ['khac'], xinNghi: ['khac'], luuForm: ['don'], capMK: [], tuChoiDon: ['don'], goNoi: ['khac'], guiNgay: ['khac'], guiTinGiu: ['khac'], guiLaiLoi: ['khac'] },
-  Object.fromEntries(CHI_KIM.map(a => [a, ['kim', 'kimall']])), Object.fromEntries(['luuVatPham', 'moSan', 'suaSan', 'xoaLuot', 'xoaSan', 'xacNhanSan', 'hoanSan', 'khongLay', 'taoUser', 'suaUser', 'doiTen', 'doiMatKhau', 'datLaiTatCaMK'].map(a => [a, []])));
+  Object.fromEntries(CHI_KIM.map(a => [a, ['kim', 'kimall']])), Object.fromEntries(['luuLichGui', 'tatLichGui', 'xoaLichGui', 'themLich', 'suaLich', 'gopLichCu', 'luuLichTuan', 'xoaLich', 'luuMauTin', 'xoaMauTin', 'luuMau', 'guiThongBao', 'capMa', 'themVaiTro', 'suaVaiTro', 'xoaVaiTro', 'caiLuong', 'doiCongThuc', 'doiThuTuAnh', 'doiCheDoCTNguoiChoi', 'luuMoc', 'themNhomPL', 'suaNhomPL', 'xoaNhomPL', 'luuGiai', 'xoaGiai'].map(a => [a, ['khac']])), // chi dung toi lich, cai dat, danh sach nguoi: cong va kim giu nguyen
+  Object.fromEntries(['luuVatPham', 'moSan', 'suaSan', 'xoaLuot', 'xoaSan', 'xacNhanSan', 'hoanSan', 'khongLay', 'taoUser', 'suaUser', 'doiTen', 'doiMatKhau', 'datLaiTatCaMK'].map(a => [a, []])));
 const CHAM_NGAY = ['chamBangTay', 'xoaCongHD', 'suaCong', 'congTen'];
 const CA_HE_THONG = ['themBang', 'suaBang', 'xoaBang', 'xoaLichVaCong'];
 const chiDoc = a => /^(xem|ds)/.test(a) || ['toi', 'nhacViec', 'raSoat', 'demCongLich'].indexOf(a) >= 0;
 
+const NGAY_DUNG = /^\d{4}-\d\d-\d\d$/, DOI_CHO = ['DOI_STT', 'QUAY_LAI']; // 2 viec nay doi STT nen dung toi moi tuan
+/** Lenh chi mang ma dong: doc dong do de biet dung ngay, tuan nao se doi, khoi phai bo nho ca bang. Khong ro thi tra undefined = coi nhu doi tat ca */
+async function nhomTheoDong(q) {
+  const G = t => dbio.db().collection('guilds').doc(String(q.guild)).collection(t), ma = v => (v != null && v !== '' && /^[\w-]{1,60}$/.test(String(v)) ? String(v) : null), a = q.action;
+  if (a === 'duyet' || a === 'duyetThem' || (a === 'chonTen' && !DOI_CHO.includes(q.viec))) {
+    const ids = Array.from(new Set((a === 'chonTen' ? (Array.isArray(q.logs) ? q.logs : []) : [q.logId]).map(ma))).filter(Boolean).slice(0, 60); if (!ids.length) return undefined;
+    const D = (await Promise.all(ids.map(i => G('cham_cong').doc(i).get()))).filter(s => s.exists).map(s => s.data()), ngay = new Set(D.map(d => String(d.Date)));
+    if (a === 'chonTen') for (const w of new Set(D.map(d => d.Week_Sheet))) (await G('cham_cong').where('Week_Sheet', '==', w).where('Status', '==', 'NEED_REVIEW').get()).docs.forEach(s => ngay.add(String(s.data().Date))); // cac dong khac co the duoc nhan theo
+    return ngay.size && Array.from(ngay).every(d => NGAY_DUNG.test(d)) ? ['cham', 'khac'].concat(Array.from(ngay, d => 'cham_' + d)) : undefined;
+  }
+  const mot = a === 'luuDauGia' ? (Array.isArray(q.ds) && q.ds.length === 1 && q.ds[0] ? q.ds[0].id : null) : ['nhanKim', 'suaKim', 'tatKim', 'xoaDauGia'].includes(a) ? q.id : null; if (!ma(mot)) return undefined;
+  const s = await G('kim').doc(ma(mot)).get(), w = [s.exists ? s.data().Week_Sheet : null, a === 'luuDauGia' ? q.week : null].filter(Boolean).map(String); if (s.exists && !s.data().Week_Sheet) return undefined;
+  return w.every(x => /^\d{6}_/.test(x)) ? ['kim'].concat(Array.from(new Set(w), x => 'kim_' + x)) : undefined;
+}
 function nhomGhi(q) {
   const suaMon = Array.isArray(q.ds) && q.ds.some(x => x && x.id);
   if (KIM_TUAN.indexOf(q.action) >= 0 && /^\d{6}_/.test(String(q.week || '')) && !suaMon) return ['kim', 'kim_' + q.week];
@@ -215,7 +230,8 @@ async function chayLenh(dn, u, q) {
   if (DOC_NHO.has(a)) return nho.trong(() => dn.goi(u, q));
   if (chiDoc(a)) return dn.goi(u, q);
   const bangs = CA_HE_THONG.indexOf(a) >= 0 || !q.guild ? (await dbio.moiBang()).map(b => b.id).concat(CA_HE_THONG.indexOf(a) >= 0 && /^\w{1,40}$/.test(String(q.id || '')) ? String(q.id) : []) : [q.guild];
-  return nho.ghi(Array.from(new Set(bangs)), nhomGhi(q), () => dn.goi(u, q));
+  const rieng = q.guild ? await nhomTheoDong(q).catch(() => undefined) : undefined;
+  return nho.ghi(Array.from(new Set(bangs)), rieng || nhomGhi(q), () => dn.goi(u, q));
 }
 
 /** Doc body JSON cho du frontend khong gui dung header Content-Type: application/json
@@ -250,7 +266,9 @@ async function dangNhap(q, ip) {
 }
 
 /** Chay 1 lenh don: xac thuc -> kiem tra quyen (neu co khai bao) -> goi ham tuong ung. Tra ve object JSON, khong bao gio throw. */
-async function thucThi(q, ip, chung) {
+async function thucThi(q, ip, chung) { return taiNguyen.theo(q && q.user === '_giu_nong_' ? '_nen' : Object.prototype.hasOwnProperty.call(HANH_DONG, q && q.action) || NGUOI_CHOI.has(q && q.action) ? q.action : '_khac', () => lamLenh(q, ip, chung)); }
+const NGUOI_CHOI = new Set(['xemMa', 'taoMK', 'doiMK', 'vaoMK', 'sanNC', 'traGia', 'ghiXem', 'dsBangCongKhai', 'timNguoi', 'moForm', 'xemDon', 'kiemTenMoi', 'guiForm']);
+async function lamLenh(q, ip, chung) {
   try {
     // 'xemMa': man hinh nguoi choi tu nhap Ma kich hoat rieng, khong co tai khoan quan tri (user/key) nen
     // khong qua auth.xacThuc nhu cac lenh khac - ham players.xemCaNhan tu xac thuc bang chinh ma do.

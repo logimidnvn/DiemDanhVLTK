@@ -4,6 +4,7 @@
 const logic = require('./logic_thuan');
 const dbio = require('./db');
 const nd = require('./nhan_dien');
+const nho = require('./nho_dem');
 
 const nguoiRa = r => (r ? { stt: Number(r.STT), ten: r.Ingame_Canonical || '', zalo: r.Zalo_Name || '', so: Number(r.STT_Cu) || Number(r.STT), roi: r.Status === 'LEFT' ? String(r.Roi_Luc || '').slice(0, 10) : '' } : null);
 
@@ -25,11 +26,12 @@ function dsKiem(rows, roster) {
 const cot = g => dbio.db().collection('guilds').doc(g).collection('cham_cong');
 /** Sau khi danh sach doi: cac dong cho duyet khac trong tuan nay da ro la ai thi cong luon */
 async function tuNhan(g, tuan, by) {
-  const { ganCong } = require('./cham_cong'), roster = await dbio.layRoster(g), idx = nd.chuanBi(roster); let n = 0;
+  const { ganCong } = require('./cham_cong'), roster = await dbio.layRoster(g), idx = nd.chuanBi(roster), ngay = new Set(); let n = 0;
   for (const w of tuan) for (const d of (await cot(g).where('Week_Sheet', '==', w).where('Status', '==', 'NEED_REVIEW').get()).docs) {
     const v = d.data(); if (v.Khong_Phai) continue; const x = nd.nhanDien(v.Raw_Text || '', idx);
-    if (x && x.status === 'OK' && !x.hoi) { try { await ganCong(g, d.ref, x.stt, by, 'TU_NHAN'); n++; } catch (e) { /* vua co nguoi khac duyet */ } }
+    if (x && x.status === 'OK' && !x.hoi) { try { await ganCong(g, d.ref, x.stt, by, 'TU_NHAN'); n++; ngay.add(v.Date); } catch (e) { /* vua co nguoi khac duyet */ } }
   }
+  if (n) await nho.tang(g, ['cham', 'khac'].concat(Array.from(ngay, d => 'cham_' + d))); // dong vua them luc dang duyet co the nam o ngay chua bao truoc
   return n;
 }
 
