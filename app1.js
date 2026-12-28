@@ -114,16 +114,16 @@ const vaoCaNhan = (ma, luu) => moPhieu({ ma }, { luu });
 async function doiTuanCaNhan(d) {
   const doi = S.caDoi + d; let r; try { r = await gui({ action: 'xemMa', ma: S.maRieng, doi, may: S.mayTam || mayCua({ ma: S.maRieng }) }); } catch (e) { return bao(e.message); }
   if (r.code) return moPhieu({ ma: S.maRieng }, { doi });
-  S.caDoi = doi; S.ca = r; vePersonal(); if (d < 0) lxBam('TT'); lxMo();
+  S.caDoi = r.tuan ? r.tuan.doi : doi; S.ca = r; vePersonal(); if (S.caDoi < (r.tuan ? r.tuan.luong.doi : 0)) lxBam('TT'); lxMo();
 }
 function vePersonal() {
   const x = S.ca; document.title = 'Lương của tôi - Điểm Danh Jx1';
   (x.dsLoai || []).forEach(l => { MAU_MAP[l.ma] = l.mau; TENL[l.ma] = l.ten; });
   const hd = x.hoatDong || [], td = hd.filter(d => d.co).length, tt = hd.length;
-  const nk = ngayTuanHD(hd, thu(homNay()));
+  const nay = S.caDoi ? 0 : thu(homNay()), nk = ngayTuanHD(hd, nay);
   let streak = 0; for (const g of nk) { if (g.st === 'full') streak++; else if (g.st === 'none' && !streak) continue; else break; }
   const nd = nhomTheoLoai(hd), greet = (x.loi || '').replace(/^(\S+) | (\S+)$/g, (m, d, c) => d ? d + '\u00a0' : '\u00a0' + c).split('\n').map(d => h`<span style="display:block;text-wrap:balance">${d}</span>`);
-  app.innerHTML = out(veSonMon(x, { td, tt, streak, nd, greet, homNay: thu(homNay()) })); hdCaNhan();
+  app.innerHTML = out(veSonMon(x, { td, tt, streak, nd, greet, homNay: nay })); hdCaNhan();
 }
 
 async function vao(lau) {
