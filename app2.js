@@ -136,7 +136,7 @@ async function noidungThuong() {
   <form id="ft" style="display:flex;flex-direction:column;gap:14px">${dan ? h`${o('tongR', 'Tổng kim thưởng (tự cộng)', '0', 'disabled class="tr-auto"')}${o('ly', 'Ghi chú', '', 'maxlength="100"')}` : h`<div class="g2">${o('kim', 'Tổng kim thưởng', '', 'inputmode="decimal" required')}${o('ly', 'Ghi chú', '', 'maxlength="100"')}</div>`}
   ${dan ? nhomQ(x, 'Lấy từ nhóm nào?') : h`${nhomChiaDeu(x)}<p class="sub" id="autoBox" hidden></p>`}
   <label class="ck box-ck"><input type="checkbox" name="bangChu">Bang chủ tài trợ<span class="sub">không trừ lương, không hoàn lại</span></label>
-  <label class="timo">${svgTim}<input id="timTh" placeholder="Nhập tên ingame/zalo/stt" aria-label="Tìm người" autocomplete="off"><button type="button" class="xoa" data-a="xoaTimTh" aria-label="Xoá tìm kiếm">✕</button></label>
+  <label class="timo">${svgTim}<input id="timTh" placeholder="Nhập tên ingame/zalo/stt" aria-label="Tìm người" autocomplete="off">${nutXoa}</label>
   <div class="ds" id="dsTh">${S.tv.list.filter(t => !t.roiBang && t.ingame).map(t => dan
     ? h`<div class="row" data-n="${t.ingame}" data-z="${t.zalo || ''}" data-stt="${t.stt}"><span><strong>${t.stt}. ${t.ingame}</strong>${t.zalo && h`<span class="sub">Zalo: ${t.zalo}</span>`}</span><input class="krin" inputmode="decimal" autocomplete="off" placeholder="0" aria-label="Số kim của ${t.ingame}"></div>`
     : h`<label class="row" data-n="${t.ingame}" data-z="${t.zalo || ''}" data-stt="${t.stt}"><span><strong>${t.stt}. ${t.ingame}</strong><span class="sub">${t.zalo ? 'Zalo: ' + t.zalo + ' · ' : ''}${so(t.cong)} công</span></span><input type="checkbox" name="stt" value="${t.stt}"></label>`)}</div>
@@ -270,6 +270,8 @@ const docChung = q => new Promise((ok, ko) => { hangDoc.push({ q, ok, ko }); if 
 const tienDoc = () => setTimeout(() => { if (!S.me || document.hidden) return; const w = S.x && S.x.week ? [['dsThanhVien', { week: S.x.week.sheet }]] : []; [['dsThanhVien', {}], ...w].forEach(x => goi(x[0], x[1], 1).catch(() => {})); }, 600);
 
 const toiMay = matchMedia('(prefers-color-scheme: dark)'), apMau = () => { const v = nho.doc('vl_mau') || 'auto'; document.documentElement.dataset.mau = v === 'auto' ? toiMay.matches ? 'toi' : 'sang' : v; }; apMau(); toiMay.addEventListener('change', apMau);
+/** Nút X của mọi ô tìm: chỉ hiện khi ô có chữ, bấm là xoá và lọc lại ngay */
+const nutXoa = h`<button type="button" class="xoa" data-a="xoaO" aria-label="Xoá tìm kiếm">✕</button>`;
 const svgTim = h`<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.500 15.500l5 5"/></svg>`;
 const LOP = ['PLD', 'QUA', 'BOSS', 'MB', 'VTT', 'CTC'], MAU_MAP = {};
 const lop = m => { if (LOP.includes(m)) return 'c-' + m; const i = MAU_MAP[m]; return i != null ? 'c-m' + (i % 8) : 'c-KHAC'; };

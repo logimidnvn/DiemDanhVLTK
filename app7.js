@@ -138,7 +138,7 @@ function hdTim(q) {
 const hdNut = (t, chu2) => t && t !== S.t && MH[t] && co(MH[t][1]) && h`<a class="btn nhat wide mt14" href="#${t}">${chu2}</a>`;
 const hdMucNhanh = (m, mo) => h`<details class="xo" ${mo ? new Raw('open') : ''}><summary><span>${m[0]}</span></summary><p class="tg-tl">${m[1]}</p>${hdNut(m[2], m[3])}</details>`;
 const hdKq = q => { const ds = hdTim(q); return ds.length ? h`${ds.map((d, i) => d.n ? hdMucNhanh(d.n, !i) : hdMuc(d.m, !i))}` : h`<p class="sub tg-trong">Chưa có hướng dẫn cho câu này. Thử gõ ngắn hơn, ví dụ “chốt lương”.</p>`; };
-const hdO = goi => h`<div class="tg-o"><input id="tgq" type="search" enterkeyhint="search" autocomplete="off" placeholder="Gõ điều cần hỏi" aria-label="Gõ điều cần hỏi"></div>${goi && h`<div class="tg-goi">${HD_GOI.map(g => h`<button type="button" data-a="hdGoi" data-v="${g}">${g}</button>`)}</div>`}<div id="tgkq" class="tg-ds" aria-live="polite" hidden></div>`;
+const hdO = goi => h`<div class="tg-o"><label class="timo">${svgTim}<input id="tgq" type="search" enterkeyhint="search" autocomplete="off" placeholder="Gõ điều cần hỏi" aria-label="Gõ điều cần hỏi">${nutXoa}</label></div>${goi && h`<div class="tg-goi">${HD_GOI.map(g => h`<button type="button" data-a="hdGoi" data-v="${g}">${g}</button>`)}</div>`}<div id="tgkq" class="tg-ds" aria-live="polite" hidden></div>`;
 /** Gõ tới đâu hiện tới đó; xoá hết chữ thì trở lại danh sách ban đầu */
 function hdGo() {
   const q = $('#tgq').value.trim(), k = $('#tgkq'), hien = hdChu(q).join('').length > 1; k.hidden = !hien; k.innerHTML = hien ? out(hdKq(q)) : '';
@@ -162,7 +162,7 @@ function chiDan(i = 0) {
 function chiDongDo() { hdXong(hdTrang(), true); hdDon(); }
 /* ----- nút dấu hỏi ----- */
 const hdMuc = (m, mo) => h`<details class="xo" ${mo === true ? new Raw('open') : ''}><summary><span>${m[0]}<span class="sub" style="font-weight:400">${m[1]}</span></span></summary><ol>${m[2].map(b => h`<li>${b}</li>`)}</ol>${hdNut(m[3], m[4])}</details>`;
-const hdXemNut = t => HD_BUOC[t] && h`<button class="btn main wide" type="button" data-a="chiLai">Chỉ từng nút trên trang này</button>`;
+const hdXemNut = t => HD_BUOC[t] && h`<button class="btn main wide" type="button" data-a="chiLai">Hướng dẫn chi tiết hệ thống</button>`;
 function troGiup() {
   if (S.me) {
     const t = S.t, ds = Object.values(HD).flatMap(v => v[1]).filter(m => m[3] === t).slice(0, 6);
@@ -179,5 +179,5 @@ function hdCaNhan() {
 }
 function veHuongDan() {
   const v = S.vt || (chu() ? 'chu' : co('TINH_LUONG') || co('ADMIN_BANG') ? 'ad' : 'tk');
-  return ['Gõ câu hỏi, app chỉ cách làm.', h`${hdO(true)}<div id="tgcon" class="tg-ds"><h2 class="cdh">Hướng dẫn theo vai trò</h2>${seg(Object.keys(HD).map(k => [k, HD[k][0]]), v, 'vt', 'Vai trò')}${HD[v][1].map(m => hdMuc(m))}<h2 class="cdh">Câu hỏi hay gặp</h2>${HD_NHANH.map(m => hdMucNhanh(m))}<p class="sub">Ở mỗi trang, bấm dấu ? góc trên để được chỉ từng nút.</p></div>`, false, hdGan];
+  return ['Gõ câu hỏi, app chỉ cách làm.', h`${hdO(true)}<div id="tgcon" class="tg-ds"><h2 class="cdh">Hướng dẫn theo vai trò</h2>${seg(Object.keys(HD).map(k => [k, HD[k][0]]), v, 'vt', 'Vai trò')}${HD[v][1].map(m => hdMuc(m))}<h2 class="cdh">Câu hỏi hay gặp</h2>${HD_NHANH.map(m => hdMucNhanh(m))}<p class="sub">Ở mỗi trang, bấm dấu ? góc trên rồi chọn Hướng dẫn chi tiết hệ thống để được chỉ từng nút.</p></div>`, false, hdGan];
 }

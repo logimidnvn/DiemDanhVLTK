@@ -43,13 +43,27 @@ function tam(tieu, phu, than, khiDong) {
   dlg.onclose = () => { dlg.onclose = null; dlg.innerHTML = ''; if (khiDong) khiDong(); }; if (!dlg.open) dlg.showModal();
 }
 const mucCha = t => { while (CHA[t]) t = CHA[t]; return t; };
+/** Vẽ lại trang. Đang gõ trong ô tìm thì giữ nguyên ô đó, chỉ thay phần xung quanh, để không mất con trỏ hay dở dang dấu tiếng Việt */
+function thayNoi(s) {
+  const o = document.activeElement, giu = o && o.id && o.matches('.timo input') && app.contains(o), k = document.createElement('template');
+  if (giu) k.innerHTML = s;
+  const m = giu && k.content.getElementById(o.id); if (!m || k.content.firstElementChild.className !== app.firstElementChild.className) { app.innerHTML = s; return; }
+  const doi = (cu, moi) => {
+    const a = [...cu.children].find(e => e.contains(o)), b = [...moi.children].find(e => e.contains(m)); if (!a || !b) return;
+    if (a !== o) { a.className = b.className; doi(a, b); }
+    while (a.previousSibling) a.previousSibling.remove(); while (a.nextSibling) a.nextSibling.remove();
+    const sau = []; let n = b.nextSibling; while (n) { sau.push(n); n = n.nextSibling; }
+    while (moi.firstChild !== b) cu.insertBefore(moi.firstChild, a); cu.append(...sau);
+  };
+  doi(app, k.content);
+}
 function khung(t, phu, than, full, hd) {
   const muc = [['cham', 'Chấm công'], ['luong', 'Lương'], ['tv', 'Bang'], ['botzalo', 'Zalo Bot'], ['caidat', 'Cài đặt']].filter(m => co(MH[m[0]][1])), on = mucCha(t), n = soGap(), d = choDuyet(), con = t in CHA;
   const nav = z => muc.map(m => h`<a href="#${m[0]}" class="${on === m[0] ? 'on' : ''}" ${on === m[0] ? new Raw('aria-current="page"') : ''}>${ic(m[0], z, on === m[0] ? 2.3 : 1.8)}${m[1]}${m[0] === 'cham' && d > 0 && h`<i>${d}</i>`}</a>`);
-  app.innerHTML = out(h`<div class="app p-${t} ${full ? 'rong' : ''}"><nav class="side" aria-label="Menu"><b>Điểm Danh Jx1</b>${nav(22)}</nav>
+  thayNoi(out(h`<div class="app p-${t} ${full ? 'rong' : ''}"><nav class="side" aria-label="Menu"><b>Điểm Danh Jx1</b>${nav(22)}</nav>
   <header class="top"><span class="gsb"><select class="gs" id="gs" aria-label="Chọn bang">${S.bang.map(b => h`<option value="${b.id}" ${b.id === S.g ? 'selected' : ''}>${b.ten}</option>`)}</select>${ic('xuong', 18, 2.2)}</span>
   <span><button class="tron" type="button" data-a="troGiup" aria-label="Trợ giúp" id="nhd">?</button><a class="tron" href="#viec" aria-label="Việc cần làm, ${n} việc" id="nch">${ic('chuong', 22)}${n > 0 && h`<i>${n}</i>`}</a></span></header>
-  <main><div class="tt">${con && h`<a href="#${CHA[t] || (co('CHAM_CONG') ? 'cham' : 'luong')}" aria-label="Quay lại">${ic('trai', 26, 2.3)}</a>`}<div><h1>${MH[t][0]}</h1><p id="phu">${phu}</p></div></div>${than}</main>${hd && h`<div class="hd">${hd}</div>`}<nav class="nav" aria-label="Menu chính">${nav(24)}</nav></div>`);
+  <main><div class="tt">${con && h`<a href="#${CHA[t] || (co('CHAM_CONG') ? 'cham' : 'luong')}" aria-label="Quay lại">${ic('trai', 26, 2.3)}</a>`}<div><h1>${MH[t][0]}</h1><p id="phu">${phu}</p></div></div>${than}</main>${hd && h`<div class="hd">${hd}</div>`}<nav class="nav" aria-label="Menu chính">${nav(24)}</nav></div>`));
   document.title = (n ? '(' + n + ') ' : '') + 'Điểm Danh Jx1';
 }
 function lamMoi() {
@@ -210,7 +224,7 @@ async function chamAnh() {
   chuong();
   const x = await taiX(), m = $('#dsev'), hd = $('.hd'); if (S.t !== 'cham' || !m || S.ngay !== ngay) return; const ds2 = hoatDong(x, ngay), sau = !cho && ds2.find(k => k.st === 'cho'); if (sau && xong) S.ev = sau.e.Event_ID; m.innerHTML = out(ds2.map(oHd)); $('#phu').textContent = phuNgay(ds2); if (hd) { hd.innerHTML = out(cho ? h`<button type="button" class="btn main big" data-a="scrollDuyet">Duyệt ${cho} tên</button>` : nutAnh()); hd.hidden = false; }
 }
-async function chonNguoi(tieu) { const L = (S.tv || await goi('dsThanhVien', {})).list.filter(t => !t.roiBang); const r = await hoi(tieu, h`<label class="f">Gõ STT hoặc tên<input name="q" list="dsn" required autocomplete="off"></label><datalist id="dsn">${L.map(t => h`<option value="${t.stt} - ${t.ingame} - ${t.zalo}"></option>`)}</datalist>`, 'Chọn'); if (!r) return 0;
+async function chonNguoi(tieu) { const L = (S.tv || await goi('dsThanhVien', {})).list.filter(t => !t.roiBang); const r = await hoi(tieu, h`<label class="f">Gõ STT hoặc tên<span class="timo">${svgTim}<input name="q" list="dsn" placeholder="Ví dụ: 12" required autocomplete="off">${nutXoa}</span></label><datalist id="dsn">${L.map(t => h`<option value="${t.stt} - ${t.ingame} - ${t.zalo}"></option>`)}</datalist>`, 'Chọn'); if (!r) return 0;
   const m = r.q.match(/^\s*(\d+)/), k = khoa(r.q), c = m ? L.filter(t => t.stt === +m[1]) : L.filter(t => khoa(t.ingame).includes(k) || khoa(t.zalo).includes(k)); if (c.length !== 1) { bao(c.length ? 'Có ' + c.length + ' người khớp, gõ thêm hoặc dùng STT' : 'Không tìm thấy người này'); return 0; } return c[0].stt; }
 async function veTV() {
   S.tv = await goi('dsThanhVien', {}); const T = S.tv, ql = co('TINH_LUONG');
@@ -221,7 +235,7 @@ async function veTV() {
   const chipTV = (v, ten) => h`<button class="lchip ${(S.loc || 'all') === v ? 'on' : ''}" aria-pressed="${(S.loc || 'all') === v ? 'true' : 'false'}" data-a="loc" data-v="${v}">${ten}<span class="n">${demLoc(v)}</span></button>`;
   return [demTV(), h`${ql && h`<button class="btn main wide" data-a="themTVMoi">+ Thêm thành viên</button><a class="btn wide" href="#khaosat">Nhập danh sách từ file (PDF, Excel, ảnh)</a>`}${fmTheTV()}
   <div class="timo-wrap">
-  <label class="timo"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.500 15.500l5 5"/></svg><input id="tim" type="search" placeholder="Tìm STT, ingame, Zalo" aria-label="Tìm thành viên" autocomplete="off" value="${S.tim}"><button type="button" class="xoa" data-a="xoaTimTV" aria-label="Xoá tìm kiếm">✕</button></label>
+  <label class="timo">${svgTim}<input id="tim" type="search" placeholder="Tìm STT, ingame, Zalo" aria-label="Tìm thành viên" autocomplete="off" value="${S.tim}">${nutXoa}</label>
   <div class="chips" role="group" aria-label="Lọc thành viên">${chipTV('all', 'Tất cả')}${chipTV('moi', 'Mới')}${chipTV('roi', 'Đã rời')}${chipTV('co', 'Đã nối Zalo')}${chipTV('khong', 'Chưa nối Zalo')}</div>
   </div>
   ${loc.length || (cho && cho.length) ? h`<div class="ds" id="ds">${cho && cho.map(tvCho)}${loc.map(t => h`<div class="row" data-k="${t.stt + ' ' + khoa(t.ingame) + ' ' + khoa(t.zalo)}"><div><strong>${t.stt}. ${t.ingame || '(trống)'}${tvMoi(t) && tvTag('Mới')}${tagChung(t.zalo)}</strong><span class="sub">${[zaloRa(t.zalo), t.phai, t.cap && 'cấp ' + t.cap, t.vaiTro, t.heSo && 'hệ số ' + so(t.heSo)].filter(Boolean).join(' · ')}</span>${S.loc === 'moi' ? h`<span class="sub">Vào bang ${ngan(new Date(Date.parse(t.vaoLuc) + 252e5).toISOString().slice(0, 10))}, còn thẻ Mới ${tvCon(t)} ngày</span>` : ql && h`<span class="sub">${t.ma}</span>`}</div>
@@ -246,7 +260,7 @@ async function veBotZalo() {
   <div class="ds">${lich.map(l => h`<div class="row"><a href="#lichgui?${l.id}" style="flex:1;min-width:0"><div><strong>${l.ten}</strong><span class="sub ${l.active ? '' : 'bad'}">${l.thu.map(t => t === 8 ? 'CN' : 'T' + t).join(', ')} lúc ${l.gio}</span></div></a>${sw('tatLichGui', l.active, l.ten, l.id)}</div>`)}</div>
   <button class="btn wide" data-a="themLichGui">+ Thêm lịch gửi</button>
   <div style="display:flex;justify-content:space-between;align-items:center;margin-top:16px"><h2 style="font-size:15px;margin:0">Danh sách thành viên</h2><button class="btn sm chu" data-a="bzGon">${S.bz.gon ? 'Mở rộng' : 'Thu gọn'}</button></div>
-  ${!S.bz.gon && h`<input id="timBZ" type="search" placeholder="Tìm STT, ingame, Zalo" aria-label="Tìm thành viên" value="${S.timBZ || ''}">
+  ${!S.bz.gon && h`<label class="timo">${svgTim}<input id="timBZ" type="search" placeholder="Tìm STT, ingame, Zalo" aria-label="Tìm thành viên" value="${S.timBZ || ''}">${nutXoa}</label>
   ${loc.length ? h`<div class="ds">${loc.map(t => h`<div class="row"><div><strong>${t.stt}. ${t.ingame || '(trống)'}</strong><span class="sub">${t.zalo || ''}</span>${!t.daKetNoiZalo && h`<span class="sub bad">Chưa nối Zalo</span>`}</div>${chon && t.daKetNoiZalo ? h`<label class="ck"><input type="checkbox" data-c="bzChon" value="${t.stt}" ${S.bz.chon[t.stt] ? 'checked' : ''} aria-label="Chọn ${t.ingame || 'STT ' + t.stt}"></label>` : !t.daKetNoiZalo ? h`<button class="btn sm nhat" data-a="chep" data-v="${t.ma}">Chép mã</button>` : co('ADMIN_BANG') && h`<button class="btn sm" data-a="goNoi" data-v="${t.stt}">Gỡ nối</button>`}</div>`)}</div>` : h`<p class="none">Không có ai.</p>`}`}`, false, null];
 }
 async function veLichGui() {
@@ -270,7 +284,7 @@ async function veThongBao() {
   return ['Tin không liên quan công/lương, ai cũng gửi được',
   h`<label class="f">Nội dung<textarea id="tbNoi" rows="6" maxlength="2000" placeholder="Ví dụ: Bang nghỉ Tết từ 29 Tết đến mùng 4, mùng 5 hoạt động lại bình thường.">${S.tb.noiDung}</textarea><span class="sub" style="display:block;text-align:right" id="tbDem">${(S.tb.noiDung || '').length} / 2000</span></label>
   <div><span class="sub" style="display:block;font-weight:700;margin-bottom:6px">Gửi cho</span><div class="g2"><button class="seg ${chon ? '' : 'on'}" aria-pressed="${chon ? 'false' : 'true'}" data-a="tbLoai" data-v="CA_BANG">Cả bang</button><button class="seg ${chon ? 'on' : ''}" aria-pressed="${chon ? 'true' : 'false'}" data-a="tbLoai" data-v="CHON">Chọn người</button></div></div>
-  ${chon ? h`<input id="tbQ" type="search" placeholder="Tìm STT, ingame, Zalo" aria-label="Tìm thành viên" value="${S.tb.q || ''}">
+  ${chon ? h`<label class="timo">${svgTim}<input id="tbQ" type="search" placeholder="Tìm STT, ingame, Zalo" aria-label="Tìm thành viên" value="${S.tb.q || ''}">${nutXoa}</label>
   <div class="row" style="justify-content:space-between"><label class="ck g10"><input type="checkbox" id="tbAll" ${loc.length && loc.every(t => S.tb.chon[t.stt]) ? 'checked' : ''}>Chọn tất cả (${noi.length})</label><span class="sub">Đã chọn: ${soNhan}</span></div>
   <div class="ds" id="tbDs">${loc.map(t => h`<div class="row" data-k="${khoa(t.stt + ' ' + t.ingame + ' ' + (t.zalo || ''))}"><div><strong>${t.stt}. ${t.ingame || '(trống)'}</strong><span class="sub">${t.vaiTro || ''}</span></div><label class="ck"><input type="checkbox" data-c="tbChon" value="${t.stt}" ${S.tb.chon[t.stt] ? 'checked' : ''} aria-label="Chọn ${t.ingame || 'STT ' + t.stt}"></label></div>`)}</div>${!loc.length && h`<p class="none">Không có ai.</p>`}`
   : h`<div class="box" style="display:flex;align-items:center;gap:12px"><span class="sub">${noi.length} người sẽ nhận. ${chuaNoi > 0 ? chuaNoi + ' người chưa nối Zalo sẽ không nhận được.' : 'Mọi người trong bang đã kết nối Zalo.'}</span></div>`}
