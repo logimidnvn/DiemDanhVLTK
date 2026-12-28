@@ -319,7 +319,7 @@ async function moLinkXem() {
   const m = linkXem(); if (!m) return veAppChinh();
   S.xemLink = m[0]; if (dlg.open) dlg.close();
   const cn = d => { const t = Date.parse(d + 'T00:00Z'); return t + (7 - (new Date(t).getUTCDay() || 7)) * 864e5; };
-  const doi = m[2] ? Math.round((cn('20' + m[4] + '-' + m[3] + '-' + m[2]) - cn(homNay())) / 6048e5) || 0 : 0;
+  const doi = m[2] ? Math.round((cn('20' + m[4] + '-' + m[3] + '-' + m[2]) - cn(homNay())) / 6048e5) || 0 : null; // link không ghi ngày: máy chủ chọn tuần lương gần nhất
   app.innerHTML = out(h`<div class="login"><p class="sub">Đang mở phiếu...</p></div>`);
   await moPhieu({ ma: m[1].toLowerCase() }, { doi });
 }

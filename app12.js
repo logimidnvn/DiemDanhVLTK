@@ -12,13 +12,13 @@ function mayNho(ma, may, q) { const o = mayDoc(); o[ma] = may; if (q.guild) o[q.
 
 /** Mở phiếu lương. q: { ma } hoặc { guild, stt }; t: { doi, luu: nhớ là người của máy này, may: khoá tạm khi còn dùng mật khẩu tạm } */
 async function moPhieu(q, t = {}) {
-  const doi = t.doi || 0; let r; try { r = await gui({ action: 'xemMa', ...q, doi, may: t.may || mayCua(q) }); } catch (e) { return mkKhung('Chưa mở được', '', h`<p class="kh-giua">${e.message}</p><button type="button" class="kh-nut" data-mk="lai">Thử lại</button>`, () => moPhieu(q, t)); }
+  const doi = t.doi; let r; try { r = await gui({ action: 'xemMa', ...q, ...(doi != null && { doi }), may: t.may || mayCua(q) }); } catch (e) { return mkKhung('Chưa mở được', '', h`<p class="kh-giua">${e.message}</p><button type="button" class="kh-nut" data-mk="lai">Thử lại</button>`, () => moPhieu(q, t)); }
   if (r.code === 'TAO_MK' || r.code === 'CAN_MK') return mkVao(r.code === 'TAO_MK' ? 'tao' : 'vao', q, { ...t, ai: r });
   if (r.code === 'DA_ROI') return mkKhung('Không vào được', '', h`<p class="kh-giua">Bạn không còn trong danh sách bang nên không xem được trang lương.</p><p class="kh-phu giua">Nếu có nhầm lẫn, liên hệ Thư ký bang.</p>`);
   if (r.code === 'MA_SAI' && q.ma) { const o1 = mayDoc(), k = Object.keys(o1).find(x => x.includes('|') && o1[x] === q.ma); if (k) { const [guild, stt] = k.split('|'); return moPhieu({ guild, stt: +stt }, t); } } // thư ký cấp mã định danh mới: máy đã nhớ vẫn nhận ra người
   if (!r.ok) return S.xemLink || q.guild ? mkKhung('Chưa mở được', '', h`<p class="kh-giua">Link hoặc mã này không còn dùng được, có thể mã đã được cấp lại.</p><p class="kh-phu giua">Liên hệ Thư ký bang để lấy link mới.</p>`) : veNhapMa('Mã không đúng. Liên hệ thư ký bang để được cấp lại mã.');
   if (q.guild && r.ma && !t.may && mayCua(q) && mayDoc()[q.guild + '|' + q.stt] !== r.ma) mayNho(r.ma, mayCua(q), q);
-  S.ca = r; S.maRieng = r.ma || q.ma; S.mayTam = t.may || ''; S.caDoi = doi;
+  S.ca = r; S.maRieng = r.ma || q.ma; S.mayTam = t.may || ''; S.caDoi = r.tuan ? r.tuan.doi : doi || 0;
   if (t.luu) { nho.ghi('vl_vt', 'player', true); nho.ghi('vl_ma', S.maRieng, true); }
   if (S.vaoSan) return sdVao(); scrollTo(0, 0); vePersonal(); lxMo();
 }
@@ -109,13 +109,13 @@ async function lxGui(p) {
 function lxLuu(ma, f) { const o = lxDoc(), w = lxTuan(), x = o[ma] && o[ma].w === w ? o[ma] : { w, t: o[ma] ? o[ma].t : 0, c: o[ma] ? o[ma].c : '', k: [] }; f(x); o[ma] = x; nho.ghi('vl_lx', JSON.stringify(o), true); }
 async function lxMo() {
   const x = S.ca, ma = S.maRieng, cu = lxDoc()[ma] || {}, p = {}; if (!x || S.caDoi > 0) return;
-  if (!S.caDoi && !(Date.now() - (cu.t || 0) < 18e5)) p.mo = 1; if (x.daChot && S.caDoi >= -1 && cu.c !== x.week.sheet) p.chot = x.week.sheet;
+  if (!(Date.now() - (cu.t || 0) < 18e5)) p.mo = 1; if (x.daChot && S.caDoi >= -1 && cu.c !== x.week.sheet) p.chot = x.week.sheet;
   if ((p.mo || p.chot) && await lxGui(p)) lxLuu(ma, o => { if (p.mo) o.t = Date.now(); if (p.chot) o.c = p.chot; });
 }
 function lxBam(k) { const cu = lxDoc()[S.maRieng]; if (lxCho.has(k) || (cu && cu.w === lxTuan() && cu.k.includes(k))) return; lxCho.add(k); clearTimeout(lxHen); lxHen = setTimeout(lxXa, 3000); }
 async function lxXa() { const k = [...lxCho], ma = S.maRieng; lxCho = new Set(); clearTimeout(lxHen); if (k.length && await lxGui({ k })) lxLuu(ma, o => { o.k = o.k.concat(k); }); }
 document.addEventListener('visibilitychange', () => { if (document.hidden) lxXa(); });
-document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-a=piTip],[data-a=hdInfo]'); if (b && S.ca && b.closest('.smon')) lxBam(b.dataset.a === 'hdInfo' ? 'DD' : /^(thu|chi|thuong|conlai)$/.test(b.dataset.v) ? 'NK' : 'CT'); });
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-a=piTip],[data-a=hdInfo]'); if (b && S.ca && b.closest('.smon')) lxBam(b.dataset.a === 'hdInfo' ? 'DD' : /^(thu|chi|thuong|conlai|phat)$/.test(b.dataset.v) ? 'NK' : 'CT'); });
 
 // phía quản trị
 let LX = null, lxTab = 'chua', lxLui = '0'; const lxDa = x => x.n > 0 || x.c > 0;

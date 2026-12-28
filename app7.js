@@ -38,7 +38,8 @@ const HD_BUOC = {
     ['a[href="#duyetmoi"]', 'Duyệt người mới', 'Duyệt xong người đó vào danh sách bang, Bot nhắn kết quả và link xem lương.'],
     ['a[href="#formsua"]', 'Sửa câu hỏi', 'Thêm, sửa, xoá câu hỏi và lựa chọn, chỉ áp dụng cho bang này.']],
   canhan: [
-    ['.sm-tuan', 'Chọn tuần', 'Bấm mũi tên để xem lương tuần trước hoặc tuần sau.'],
+    ['.sm-tuan', 'Chọn tuần', 'Bấm mũi tên để xem các tuần khác trong tháng.'],
+    ['.sm-doi', 'Lương và công tuần này', 'Mở trang là thấy phiếu lương gần nhất. Bấm nút này để xem công tuần đang chạy, bấm lần nữa để quay về.'],
     ['.kh-the', 'Nhận tin qua Zalo', 'Bấm Kích hoạt Bot rồi nhắn tên bang hoặc mã của bạn cho Bot, chỉ làm 1 lần.'],
     ['.sm-lon', 'Số kim bạn nhận', 'Tuần chưa chốt thì hiện Công tạm tính. Có dấu Đã Chốt là số kim chính thức.'],
     ['.sm-ds li,.sm-cho', 'Lương tính từ đâu', 'Bấm chữ i để xem cách tính từng dòng. Tuần chưa chốt thì mục này chưa có số.'],
@@ -75,6 +76,8 @@ const HD = {
 /* Câu hỏi hay gặp ở trang Lương của tôi */
 const HD_HOI = [
   ['Vì sao chỉ thấy Công tạm tính?', 'Tuần này bang chưa chốt lương. Khi bang nhập thu chi và chốt xong, số kim, Lương chi tiết và Ngân khố bang sẽ hiện đầy đủ.'],
+  ['Xem công tuần này ở đâu?', 'Mở trang là thấy phiếu lương gần nhất. Bấm nút Xem công tuần này ở đầu phiếu để xem công tuần đang chạy. Chỉ xem lại được các tuần trong tháng.'],
+  ['Bù trừ giữa các hoạt động là gì?', 'Hoạt động nào chi nhiều hơn thu thì các hoạt động còn dư góp bù theo tỷ lệ. Bấm Bù trừ giữa các hoạt động ngay trên Tổng nhận để xem từng khoản.'],
   ['Thiếu công thì làm sao?', 'Chạm tên hoạt động ở mục Điểm danh tuần để xem buổi nào ghi Vắng, rồi nhắn thư ký bang trước khi chốt lương.'],
   ['Kim 1 công tính thế nào?', 'Bấm chữ i cạnh mỗi dòng trong Lương chi tiết. App hiện phép tính bằng số thật của tuần đó.'],
   ['Trả giá trên sàn đấu thế nào?', 'Bấm nút Sàn đấu giá ở đầu phiếu, chọn món, bấm + để tăng giá hoặc gõ thẳng số kim rồi bấm Trả giá. Giá phải chia hết cho bước giá. Đã trả thì không rút lại được.'],

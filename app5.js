@@ -13,6 +13,12 @@ function dongMa() {
   const ma = S.maRieng || '';
   return ma && !BOT_DU_CHO ? h`<div class="sm-ma"><span>Mã: <b>${ma.split('_').slice(0, 2).join('_')}_••••</b></span><button type="button" data-a="chep" data-v="${ma}" aria-label="Sao chép mã định danh">${ic('chep', 18, 2)}</button></div>` : '';
 }
+/** Hàng chọn tuần và nút đổi giữa phiếu lương với công tuần này. Máy chủ quyết định tuần nào xem được (x.tuan) */
+function smTuan(x, tam) {
+  const w = x.tuan, d = w ? w.doi : 0, mui = (v, ten, i, con) => h`<button type="button" data-a="tuanCaNhan" data-v="${v}" aria-label="${ten}" ${con ? '' : new Raw('disabled')}>${ic(i, 22, 2.6)}</button>`;
+  const nhan = !w ? '' : !tam ? 'Phiếu lương' : d === 0 ? 'Công tuần này' : d === w.luong.doi ? 'Đang chờ chốt lương' : 'Chưa chốt lương', nut = (v, ten, t, cls) => h`<button type="button" class="sm-doi ${cls}" data-a="tuanCaNhan" data-v="${v}">${cls ? ic('trai', 20, 2.6) : h`<em>Mới</em>`}<span>${ten}<small>${ngan(t.start)} – ${ngan(t.end)}</small></span>${!cls && ic('phai', 20, 2.6)}</button>`;
+  return h`  <div class="sm-tuan">${mui(-1, 'Tuần trước', 'trai', !w || w.lui)}<strong>${nhan && h`<small>${nhan}</small>`}${ngan(x.week.start)} – ${ngan(x.week.end)}</strong>${mui(1, 'Tuần sau', 'phai', !w || w.toi)}</div>${w && w.luong.doi < 0 && (d < 0 ? nut(-d, 'Xem công tuần này', w.nay, '') : nut(w.luong.doi, 'Về phiếu lương', w.luong, 've'))}`;
+}
 function veSonMon(x, tk) {
   const R = s => new Raw(s), f = x.formula, chips = x.giaChips || [], hd = x.hoatDong || [], dau = so(x.tongKim);
   const iGia = (ma, ten) => h`<button type="button" class="ibtn" data-a="piTip" data-v="${ma}" aria-label="Cách tính ${ten}">i</button>`;
@@ -31,16 +37,17 @@ function veSonMon(x, tk) {
   const cho = ten => h`<div><h2>${ten}</h2><span>Chờ chốt lương</span></div>`;
   return h`<div class="smon"><h1 class="sm-an-chu">Sổ Lương Bang</h1>${R(SM_MAI)}
   <div class="sm-giay">
-  <div class="sm-tuan"><button type="button" data-a="tuanCaNhan" data-v="-1" aria-label="Tuần trước">${ic('trai', 22, 2.6)}</button><strong>${ngan(x.week.start)} – ${ngan(x.week.end)}</strong><button type="button" data-a="tuanCaNhan" data-v="1" aria-label="Tuần sau">${ic('phai', 22, 2.6)}</button></div>
+${smTuan(x, tam)}
   <div class="sm-ai"><strong>Đại Hiệp ${x.ingame}</strong><span>Bang <b>${x.bang}</b> · STT <b>${x.stt}</b>${x.roiBang ? ' · đã rời bang' : ''}</span>${dongMa()}</div>${sdNut(x)}${theZalo(x)}
-  <div class="sm-lon">${R(SM_NUI)}${x.daChot && !tam ? R(SM_CHOT) : ''}<p>${tam ? 'Công tạm tính' : 'Tổng nhận tuần này'}</p><div class="sm-so" style="font-size:${tam ? 60 : dau.length > 7 ? 42 : dau.length > 5 ? 50 : 60}px">${tam ? cong : dau}<small>${tam ? 'công' : 'kim'}</small></div><p>${tk.td}/${tk.tt} buổi${hs != null ? ' · Hệ số ' + so(hs) : ''}</p></div>
+  <div class="sm-lon">${R(SM_NUI)}${x.daChot && !tam ? R(SM_CHOT) : ''}<p>${tam ? 'Công tạm tính' : 'Tổng nhận'}</p><div class="sm-so" style="font-size:${tam ? 60 : dau.length > 7 ? 42 : dau.length > 5 ? 50 : 60}px">${tam ? cong : dau}<small>${tam ? 'công' : 'kim'}</small></div><p>${tk.td}/${tk.tt} buổi${hs != null ? ' · Hệ số ' + so(hs) : ''}</p></div>
   ${x.loi && h`<p class="sm-chao">${tk.greet}</p>`}
   ${f && !tam ? h`${vach}<div class="sm-h"><h2>Lương chi tiết</h2><span>kim</span></div>${rows.length ? h`<p class="sm-chu sm-chu0">Bấm vào <i class="ibtn" aria-hidden="true">i</i> để xem cách tính</p>` : ''}${rows.length ? h`<ol class="sm-ds">${rows}</ol>` : h`<p class="sm-chu">Tuần này chưa có công.</p>`}
+  ${rows.length && x.buTru ? h`<button type="button" class="sm-bu" data-a="piTip" data-v="butru"><span>Bù trừ giữa các hoạt động</span><i class="ibtn" aria-hidden="true">i</i></button>` : ''}
   <div class="sm-tong"><span>Tổng nhận</span><b style="font-size:${dau.length > 7 ? 20 : 24}px">${dau} <small>kim</small></b></div>` : ''}
   ${vach}<div class="sm-h"><h2>Điểm danh tuần</h2><span>${tk.td}/${tk.tt} buổi</span></div><div class="sm-ngay">${ngay}</div>
   ${tk.streak >= 2 ? h`<p class="sm-chu"><b>${tk.streak} ngày liền</b> đi đủ hoạt động</p>` : ''}
   <div class="sm-hd">${tk.nd.length ? h`${tk.nd.map(n => h`<button type="button" data-a="hdInfo" data-v="${n.loai}">${n.ten} <b>${n.items.filter(d => d.co).length}/${n.items.length}</b>${ic('phai', 13, 2.4)}</button>`)}` : h`<p class="sm-chu sm-chu0">Tuần này bang chưa có hoạt động.</p>`}</div>${tk.nd.length ? h`<p class="sm-chu">Bấm vào ${ic('phai', 13, 3)} để xem chi tiết công</p>` : ''}
-  ${tam ? h`${vach}<div class="sm-cho">${cho('Lương chi tiết')}${cho('Ngân khố bang')}</div><p class="sm-chu">Hai mục này hiện đầy đủ sau khi bang nhập thu chi và chốt lương.</p>` : x.tongBang ? h`${vach}<div class="sm-h"><h2>Ngân khố bang</h2></div><div class="sm-kho">${kho('thu', 'Thu', t.thu, 'ok')}${kho('chi', 'Chi', t.chi, 'bad')}${kho('thuong', 'Thưởng', t.thuong, 'ok')}${kho('conlai', 'Còn lại', t.conLai, '')}</div>` : ''}
+  ${tam ? h`${vach}<div class="sm-cho">${cho('Lương chi tiết')}${cho('Ngân khố bang')}</div><p class="sm-chu">Hai mục này hiện đầy đủ sau khi bang nhập thu chi và chốt lương.</p>` : x.tongBang ? h`${vach}<div class="sm-h"><h2>Ngân khố bang</h2></div><div class="sm-kho">${kho('thu', 'Thu', t.thu, 'ok')}${kho('chi', 'Chi', t.chi, 'bad')}${kho('thuong', 'Thưởng', t.thuong, 'ok')}${kho('conlai', 'Còn lại', t.conLai, '')}</div>${t.phat > 0 ? h`<button type="button" class="sm-tong sm-phat" data-a="piTip" data-v="phat"><span>Phát lương<i class="ibtn" aria-hidden="true">i</i></span><b>${so(t.phat)} <small>kim</small></b></button>` : ''}` : ''}
   <div class="sm-nut"><button type="button" data-a="doiVaiTro">Đổi mã khác</button></div>
   </div><div class="sm-mep"></div></div>`;
 }
