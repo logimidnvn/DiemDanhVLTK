@@ -18,7 +18,7 @@ async function kimGanDay(g, week) {
   const nay = dauTuanNay(), ds = Array.from(new Set([week].concat(Array.from({ length: TUAN_GOI_Y }, (_, i) => logic.tuanCua(logic.congNgay(nay, -7 * i), 'END').sheet))));
   return [].concat(...await Promise.all(ds.map(w => layKimTuan(g, w))));
 }
-const hangTon = async g => (await nho.doc(g, 'kim', 'hang_ton', () => col(g, 'hang_ton').where('Active', '==', true).get())).docs.map(d => Object.assign({ _id: d.id }, d.data()));
+const hangTon = async g => (await nho.doc(g, 'kim', 'hang_ton', () => col(g, 'hang_ton').where('Active', '==', true).get(), { col: 'hang_ton', loc: k => k.Active === true })).docs.map(d => Object.assign({ _id: d.id }, d.data()));
 const chay = k => k.Active !== false;
 const tron = v => logic.tron(v, 2);
 const chu = (v, n) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n);
