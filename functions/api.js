@@ -34,6 +34,7 @@ const luotXem = require('./luot_xem');
 const kiemTen = require('./kiem_ten');
 const taiNguyen = require('./tai_nguyen');
 const san = require('./san_dau');
+const saoLuu = require('./sao_luu_dem');
 
 /** Nhung action da port xong. moi muc: { quyen?: ten quyen trong auth.QUYEN (bo qua = khong kiem tra theo bang),
  * can: 'q'|'guild'|'guildWeek'|'none', goi: async (nguoiGoi, q) => ket qua } */
@@ -161,6 +162,8 @@ const HANH_DONG = {
   capMK: { quyen: 'capMK', goi: (u, q) => matKhau.capMK(q, u.ten || u.id) },
   xemNhatKy: { goi: (u, q) => nhatKy.xemNhatKy(u, q) }, // tu chan: chi tai khoan chu
   xemLuotXem: { quyen: 'xemLuotXem', goi: (u, q) => luotXem.xemLuotXem(q) },
+  xemSaoLuu: { goi: (u) => saoLuu.xemSaoLuu(u) }, // tu chan: chi tai khoan chu
+  khoiPhuc: { goi: (u, q) => saoLuu.khoiPhuc(u, q) }, // tu chan: chi tai khoan chu, tu bao bo nho dem
   xemTaiNguyen: { goi: (u) => taiNguyen.xemTaiNguyen(u) }, // tu chan: chi tai khoan chu
   capMa: { quyen: 'capMa', goi: (u, q) => members.capMa(q) },
   dsBangTT: { goi: (u) => formMoi.dsBangTT(u) }, // tu loc theo quyen tung bang
@@ -192,7 +195,7 @@ const DOC_NHO = new Set(['nhacViec', 'xem', 'xemThang', 'dsThanhVien', 'xemTongK
 // Lenh ghi chi dung toi 1 nhom du lieu. Lenh la khong khai bao o day thi coi nhu doi TAT CA, nen them lenh moi khong so quen.
 const KIM_TUAN = ['themKim', 'themThuong', 'goThuong', 'thuongBangChu', 'luuDauGia', 'banTon', 'chiaGiai', 'goChiaGiai']; // chi ghi vao tuan q.week (luuDauGia co id: co the la tuan khac)
 const CHI_KIM = KIM_TUAN.concat('tatKim', 'suaKim', 'nhanKim', 'xoaDauGia');
-const NHOM_GHI = Object.assign({ luuGemini: [], luuHoan: [], luuHoanTuan: [], datBangChu: [], chotLuong: ['chot'], gopChot: ['kim', 'kimall', 'chot'], tickPhat: [], boQuaRaSoat: [], guiThuCanhBao: [], guiPhieuCho: [], luuCanhBao: ['khac'], luuItDi: [], nhacItDi: ['khac'], xinNghi: ['khac'], luuForm: ['don'], capMK: [], tuChoiDon: ['don'], goNoi: ['khac'], guiNgay: ['khac'], guiTinGiu: ['khac'], guiLaiLoi: ['khac'] },
+const NHOM_GHI = Object.assign({ khoiPhuc: [], luuGemini: [], luuHoan: [], luuHoanTuan: [], datBangChu: [], chotLuong: ['chot'], gopChot: ['kim', 'kimall', 'chot'], tickPhat: [], boQuaRaSoat: [], guiThuCanhBao: [], guiPhieuCho: [], luuCanhBao: ['khac'], luuItDi: [], nhacItDi: ['khac'], xinNghi: ['khac'], luuForm: ['don'], capMK: [], tuChoiDon: ['don'], goNoi: ['khac'], guiNgay: ['khac'], guiTinGiu: ['khac'], guiLaiLoi: ['khac'] },
   Object.fromEntries(CHI_KIM.map(a => [a, ['kim', 'kimall']])), Object.fromEntries(['luuLichGui', 'tatLichGui', 'xoaLichGui', 'themLich', 'suaLich', 'gopLichCu', 'luuLichTuan', 'xoaLich', 'luuMauTin', 'xoaMauTin', 'luuMau', 'guiThongBao', 'capMa', 'themVaiTro', 'suaVaiTro', 'xoaVaiTro', 'caiLuong', 'doiCongThuc', 'doiThuTuAnh', 'doiCheDoCTNguoiChoi', 'luuMoc', 'themNhomPL', 'suaNhomPL', 'xoaNhomPL', 'luuGiai', 'xoaGiai'].map(a => [a, ['khac']])), // chi dung toi lich, cai dat, danh sach nguoi: cong va kim giu nguyen
   Object.fromEntries(['luuVatPham', 'moSan', 'suaSan', 'xoaLuot', 'xoaSan', 'xacNhanSan', 'hoanSan', 'khongLay', 'taoUser', 'suaUser', 'doiTen', 'doiMatKhau', 'datLaiTatCaMK'].map(a => [a, []])));
 // Lenh ghi duoc xem danh sach nguoi, lich, cong, kim qua bo nho (luon dung ban moi nhat, thay ca nhung gi chinh no vua ghi). Chot luong, nap danh sach, duyet don, doi STT hang loat: khong nam o day, luon doc du lieu goc.

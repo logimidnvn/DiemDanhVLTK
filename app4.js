@@ -96,7 +96,7 @@ async function xoaLichCongDo() {
   const d = (dem.ketQua || [])[0] || { daXoa: {} }, dx = d.daXoa || {};
   const tong = (dx.lich_hoat_dong || 0) + (dx.cham_cong || 0) + (dx.tuan_chot || 0) + (dx.kim || 0);
   if (!tong) { bao('Bang này chưa có dữ liệu để xoá'); return; }
-  const r = await hoi('Xoá lịch hoạt động, chấm công và thu/chi/thưởng của ' + tenBang() + '?', h`<p class="bad">Sẽ xoá ${dx.lich_hoat_dong || 0} lịch hoạt động, ${dx.cham_cong || 0} lượt chấm công, ${dx.kim || 0} khoản thu/chi/thưởng, ${dx.tuan_chot || 0} tuần đã chốt. Có sao lưu trước khi xoá nhưng không xem/khôi phục lại được qua app. Không hoàn tác được.</p>${o('xacNhan', 'Gõ chính xác XOA để xác nhận', '', 'required autocomplete="off"')}`, 'Xoá vĩnh viễn', 'red');
+  const r = await hoi('Xoá lịch hoạt động, chấm công và thu/chi/thưởng của ' + tenBang() + '?', h`<p class="bad">Sẽ xoá ${dx.lich_hoat_dong || 0} lịch hoạt động, ${dx.cham_cong || 0} lượt chấm công, ${dx.kim || 0} khoản thu/chi/thưởng, ${dx.tuan_chot || 0} tuần đã chốt. Lỡ xoá thì vào Cài đặt, Sao lưu mỗi đêm để lấy lại bản đêm gần nhất.</p>${o('xacNhan', 'Gõ chính xác XOA để xác nhận', '', 'required autocomplete="off"')}`, 'Xoá', 'red');
   if (!r) return;
   if (r.xacNhan.trim() !== 'XOA') { bao('Chưa gõ đúng XOA, chưa xoá gì'); return; }
   await goi('xoaLichVaCong', { xacNhan: 'XOA' });

@@ -89,7 +89,12 @@ async function nhacViec(u, guild) {
     const cap = await auth.capCua(u, b.id); if (!cap.length) return [];
     try { return await viecCuaBang(b, cap); } catch (e) { console.error('[nhacViec] ' + b.id + ' ' + (e && e.stack || e)); return []; } // 1 bang loi khong lam mat viec cua bang khac
   }));
-  return { ok: true, list: [].concat(...ds) };
+  const list = [].concat(...ds);
+  if (u.chu) try { // sap het muc mien phi trong ngay: chi bao tai khoan chu
+    const m = await require('./tai_nguyen').mucHomNay(), doc = m.d / m.doc >= m.g / m.ghi, p = Math.max(m.d / m.doc, m.g / m.ghi), gio = require('./tai_nguyen').gioTinhLai();
+    if (p >= .8) bang.forEach(b => list.unshift({ guild: b.id, bang: b.ten || b.id, gap: true, loai: 'TAI_NGUYEN', noiDung: p >= 1 ? 'Đã vượt mức miễn phí hôm nay' : 'Sắp hết mức miễn phí hôm nay', phu: 'Đã ' + (doc ? 'đọc ' + so(m.d) + ' / ' + so(m.doc) : 'ghi ' + so(m.g) + ' / ' + so(m.ghi)) + ', tính lại lúc ' + gio + ':00', nut: 'Xem', toi: 'TaiNguyen', soLuong: 1 }));
+  } catch (e) { console.error('[nhacViec] tai nguyen', e && e.message); }
+  return { ok: true, list };
 }
 
 module.exports = { nhacViec, viecCuaBang };

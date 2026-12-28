@@ -65,23 +65,36 @@ async function chay() {
   return { ok: kq.ok, loi, dong: Object.values(kq.bang).reduce((a, n) => a + n, 0), soBang: Object.keys(kq.bang).length };
 }
 
-/** Dua du lieu ve nhu ban sao. Chua noi vao nut nao trong app. q: { guild, ngay, cot: [collection], xemTruoc, xoaThua }
- * Doc nao mat thi tao lai, khac thi sua ve nhu cu; doc moi them sau dem do thi giu nguyen, tru khi xoaThua. Truoc khi ghi luon cat ban hien tai lai */
-async function khoiPhuc(q) {
-  const g = q.guild, du = await doc(g + '_' + q.ngay); if (!du) throw new Error('Không có bản sao đêm này');
-  const cot = (q.cot || []).filter(t => LE.concat('cham_cong', 'kim').indexOf(t) >= 0 && du[t]); if (!cot.length) throw new Error('Chưa chọn phần cần khôi phục');
-  const viec = [], dem = {}, truoc = {}, chu = o => JSON.stringify(goi(o), (k, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort((a, b) => (a[0] < b[0] ? -1 : 1))) : v));
-  for (const t of cot) {
-    const tuan = t === 'cham_cong' || t === 'kim' ? Array.from(new Set(Object.values(du[t]).map(x => x.Week_Sheet))) : null, c = G(g).collection(t), nay = {}, n = dem[t] = { mat: 0, doi: 0, thua: 0 };
-    if (!tuan) (await c.get()).docs.forEach(d => { nay[d.id] = d.data(); }); else for (const w of tuan) (await c.where('Week_Sheet', '==', w).get()).docs.forEach(d => { nay[d.id] = d.data(); });
-    truoc[t] = nay;
-    Object.keys(du[t]).forEach(id => { if (!nay[id]) n.mat++; else if (chu(nay[id]) !== chu(du[t][id])) n.doi++; else return; viec.push([c.doc(id), du[t][id]]); });
-    Object.keys(nay).forEach(id => { if (du[t][id] || (tuan && ['VOID', 'REJECTED'].indexOf(nay[id].Status) >= 0)) return; n.thua++; if (q.xoaThua) viec.push([c.doc(id), null]); });
+/** Cac dem da sao luu, chi tai khoan chu */
+async function xemSaoLuu(u) {
+  if (!u.chu) throw new Error('Chỉ tài khoản chủ xem được sao lưu'); const s = await col().doc('_so').get();
+  return { ok: true, giu: GIU, list: ((s.exists && s.data().ds) || []).map(x => ({ ngay: x.ngay, luc: x.luc, du: !!x.ok, bang: x.bang || {} })) };
+}
+// Cac phan chon duoc khi khoi phuc. San dau dang mo, don nguoi moi: khong khoi phuc, de khong de len viec dang chay
+const PHAN = [['nguoi', 'Danh sách người', ['thanh_vien']], ['cong', 'Công và lịch', ['lich_hoat_dong', 'cham_cong']], ['kim', 'Thu chi, đấu giá', ['kim', 'hang_ton']], ['chot', 'Tuần đã chốt', ['tuan_chot']], ['cai', 'Cài đặt', ['cau_hinh', 'he_so_cong', 'muc_thuong', 'lich_gui', 'mau_tin']]];
+const RIENG = { thanh_vien: ['MK', 'ND'], tuan_chot: ['Dang_Chot'], cau_hinh: ['Canh_Bao_Da'], lich_gui: ['Last_Sent_Day', 'Last_Sent_Week'] }; // nguoi con do thi giu mat khau hien tai; dau viec da lam giu nguyen
+const chu = o => JSON.stringify(goi(o), (k, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort((a, b) => (a[0] < b[0] ? -1 : 1))) : v));
+/** Dua du lieu 1 bang ve nhu ban sao. q: { guild, ngay, xemTruoc: true (chi dem) | phan: [ma], xacNhan: 'KHOI PHUC' }
+ * Doc nao mat thi tao lai, khac thi sua ve nhu dem do; thu them vao sau dem do thi giu nguyen. Truoc khi ghi cat ban hien tai lai (giu 5 ban gan nhat) */
+async function khoiPhuc(u, q) {
+  if (!u.chu) throw new Error('Chỉ tài khoản chủ khôi phục được'); const g = String(q.guild || ''); if (!/^\w{1,40}$/.test(g) || !/^\d{4}-\d\d-\d\d$/.test(q.ngay || '')) throw new Error('Thiếu bang hoặc ngày');
+  const xem = q.xemTruoc === true, chon = PHAN.filter(p => xem || (Array.isArray(q.phan) && q.phan.indexOf(p[0]) >= 0)); if (!xem && q.xacNhan !== 'KHOI PHUC') throw new Error('Cần gõ KHOI PHUC để xác nhận'); if (!chon.length) throw new Error('Chưa chọn phần cần khôi phục');
+  const du = await doc(g + '_' + q.ngay); if (!du) throw new Error('Không có bản sao đêm này');
+  const viec = [], truoc = {}, dem = chon.map(([ma, ten, cot]) => ({ ma, ten, cot, mat: 0, doi: 0 }));
+  for (const n of dem) for (const t of n.cot) {
+    const tuan = t === 'cham_cong' || t === 'kim' ? Array.from(new Set(Object.values(du[t] || {}).map(x => x.Week_Sheet))) : null, c = G(g).collection(t), co = {}, R0 = RIENG[t] || [];
+    if (!tuan) (await c.get()).docs.forEach(d => { co[d.id] = d.data(); }); else for (const w of tuan) (await c.where('Week_Sheet', '==', w).get()).docs.forEach(d => { co[d.id] = d.data(); });
+    truoc[t] = co;
+    Object.keys(du[t] || {}).forEach(id => {
+      let x = du[t][id]; if (co[id]) { x = Object.assign({}, x); R0.forEach(k => { delete x[k]; if (co[id][k] !== undefined) x[k] = co[id][k]; }); if (chu(x) === chu(co[id])) return; n.doi++; } else n.mat++;
+      viec.push([c.doc(id), x]);
+    });
   }
-  if (q.xemTruoc !== false) return { ok: true, xemTruoc: true, dem };
-  await cat(g + '_truockp_' + Date.now(), truoc);
-  await nho.ghi([g], undefined, async () => { for (let i = 0; i < viec.length; i += 400) { const b = dbio.db().batch(); viec.slice(i, i + 400).forEach(([r, d]) => (d ? b.set(r, d) : b.delete(r))); await b.commit(); } });
-  return { ok: true, dem, so: viec.length };
+  const list = dem.map(({ cot, ...x }) => x); if (xem) return { ok: true, xemTruoc: true, list };
+  if (!viec.length) return { ok: true, so: 0, list };
+  const so = col().doc('_truoc'), s0 = await so.get(), ten = g + '_truoc_' + Date.now(), cu = ((s0.exists && s0.data().ds) || []).concat(ten); await cat(ten, truoc); await so.set({ ds: cu.slice(-5) }); for (const t of cu.slice(0, -5)) await xoa(t);
+  await nho.ghi([g], undefined, async () => { for (let i = 0; i < viec.length; i += 400) { const b = dbio.db().batch(); viec.slice(i, i + 400).forEach(([r, d]) => b.set(r, d)); await b.commit(); } });
+  return { ok: true, so: viec.length, list, _nk: 'Khôi phục ' + chon.map(p => p[1].toLowerCase()).join(', ') + ' về bản sao đêm ' + q.ngay.slice(8) + '/' + q.ngay.slice(5, 7) + ', ' + viec.length + ' dòng' };
 }
 
-module.exports = { chay, khoiPhuc, _doc: doc, _so: () => col().doc('_so') };
+module.exports = { chay, xemSaoLuu, khoiPhuc, _doc: doc };

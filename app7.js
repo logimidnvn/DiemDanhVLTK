@@ -104,6 +104,7 @@ const HD_NHANH = [
   ['Kim 1 công tính ra sao?', 'Ở trang Lương, bấm chữ i cạnh Lương phát. App hiện phép tính bằng số thật của tuần.', 'luong', 'Mở Lương', 'công thức cách tính lương giá trị một công'],
   ['Chia tiền Lục Đại, BHTA cho người đánh giải?', 'Nhập khoản thu ở hoạt động đó, phần người chơi tự tách ra chờ chia. Sang mục Thưởng, bấm Chia, chọn Theo team, đặt tỷ lệ rồi chọn người từng team.', 'luong', 'Mở Lương', 'giải thưởng người chơi chờ chia'],
   ['Chuông báo gì, sao chỉ thấy một bang?', 'Chuông báo việc còn thiếu của bang đang chọn. Muốn xem bang kia thì đổi bang ở góc trên bên trái.', 'viec', 'Mở Việc cần làm', 'thông báo cảnh báo số đỏ'],
+  ['Lỡ xoá nhầm, sửa nhầm thì lấy lại sao?', 'Chủ hệ thống vào Cài đặt, Sao lưu mỗi đêm, chọn đêm cần lấy lại rồi bấm Khôi phục. App cho xem trước sẽ đổi những gì, thứ thêm vào sau đêm đó vẫn giữ nguyên.', 'saoluu', 'Mở Sao lưu', 'khôi phục backup phục hồi mất dữ liệu hoàn tác'],
   ['Xem ai đã sửa gì?', 'Chủ hệ thống vào Cài đặt, Nhật ký thao tác, hoặc xem riêng từng bang ở Quản lý bang.', 'nhatky', 'Mở Nhật ký', 'lịch sử ai làm log thay đổi'],
   ['Dán danh sách mà nhiều dòng không khớp?', 'Xem Thứ tự tên chấm công có đúng cách bang ghi trên Discord không: Cài đặt, Quản lý bang, chọn bang, mục Chấm công. Dòng còn lạ thì chọn ở Kiểm tra tên.', 'bangct', 'Mở Quản lý bang', 'không nhận tên sai thứ tự lỗi dán discord'],
   ['Tôi muốn đổi mật khẩu đăng nhập?', 'Vào Cài đặt, bấm Đổi mật khẩu.', 'caidat', 'Mở Cài đặt', 'pass tài khoản admin quản lý']];

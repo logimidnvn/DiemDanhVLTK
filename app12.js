@@ -74,6 +74,27 @@ const tvCon = t => Math.max(1, Math.ceil((Date.parse(t.vaoLuc) + TV_MOI - Date.n
 const tvTag = (t, cho) => h`<em class="tvt ${cho ? 'cho' : ''}">${t}</em>`;
 const tvCho = d => h`<div class="row" data-k="${khoa(d.ingame) + ' ' + khoa(d.zalo)}"><div><strong>${d.ingame}${tvTag('Chờ', 1)}</strong><span class="sub">Zalo: ${d.zalo}</span><span class="sub">Gửi form ${fmLuc(d.luc)}</span>${d.canhBao.length > 0 && h`<span class="sub bad">Có tên gần trùng, xem kỹ trước khi duyệt</span>`}</div>${d.canhBao.length ? h`<a class="btn sm nhat" href="#duyetmoi">Xem</a>` : h`<button type="button" class="btn sm main" data-a="dmDuyet" data-v="${d.id}" aria-label="Duyệt ${d.ingame}">Duyệt</button>`}</div>`;
 
+/* ----- Sao lưu mỗi đêm (chỉ tài khoản chủ) ----- */
+let SLU = null;
+const slLuc = t => { const v = new Date(t + 252e5).toISOString(); return v.slice(11, 16) + ', ' + ngan(v.slice(0, 10)); };
+const slLay = async () => (SLU = await goi('xemSaoLuu', {}, 1));
+/** Dòng phụ ở Cài đặt: hiện bản gần nhất, lấy số mới ở nền */
+function slGan() {
+  const chu2 = () => { const x = SLU && SLU.list.find(y => y.du); return x ? 'Bản gần nhất ' + slLuc(x.luc) : SLU ? 'Chưa có bản nào, tự chạy lúc 3 giờ sáng' : 'Giữ 7 đêm gần nhất'; };
+  slLay().then(() => { const e = $('#slg'); if (e) e.textContent = chu2(); }).catch(() => {}); return chu2();
+}
+async function veSaoLuu() {
+  if (!chu()) return ['', h`<p class="none">Chỉ tài khoản chủ xem được.</p>`]; const r = await slLay();
+  return ['Tự chạy 3 giờ sáng, giữ ' + r.giu + ' đêm gần nhất', h`${S.bang.length > 1 && h`<p class="sub">Khôi phục cho bang đang chọn: <b>${tenBang()}</b></p>`}<div class="ds">${r.list.map(x => { const n = Object.keys(x.bang).length, co1 = x.bang[S.g] != null; return h`<div class="row"><div><strong>${tThu(thu(x.ngay))} ${ngan(x.ngay)}</strong><span class="sub ${x.du ? '' : 'bad'}">${x.du ? n + ' bang, đủ' : 'Chưa đủ, chỉ có ' + n + ' bang'}</span></div>${co1 && h`<button type="button" class="btn sm nhat" data-a="slXem" data-v="${x.ngay}" aria-label="Khôi phục đêm ${ngan(x.ngay)}">Khôi phục</button>`}</div>`; })}${!r.list.length && h`<p class="none">Chưa có bản nào. Bản đầu tiên chạy lúc 3 giờ sáng.</p>`}</div>`];
+}
+async function slXem(v) {
+  const r = await goi('khoiPhuc', { ngay: v, xemTruoc: true, xacNhan: false }), L = r.list.filter(x => x.mat || x.doi), t = 'Bang ' + tenBang() + ', đêm ' + ngan(v), khac = x => [x.mat && 'thiếu ' + so(x.mat), x.doi && 'khác ' + so(x.doi)].filter(Boolean).join(', ');
+  if (!L.length) return tam(t, 'So với hiện tại', h`<p class="none">Dữ liệu hiện tại giống hệt đêm đó, không cần khôi phục.</p>`);
+  const k = await hoi('Đêm ' + ngan(v), h`<p>${t}. Chọn phần muốn đưa về như đêm đó:</p><div class="ds">${r.list.map(x => { const co1 = x.mat || x.doi; return h`<label class="ck slc"><input type="checkbox" name="p_${x.ma}" ${co1 ? '' : 'disabled'}><span><strong>${x.ten}</strong><span class="sub">${co1 ? 'So với đêm đó: ' + khac(x) : 'Không khác'}</span></span></label>`; })}</div><p class="sub">Những gì đã sửa sau đêm đó ở phần được chọn sẽ mất. Thứ mới thêm vẫn giữ nguyên.</p>${o('xacNhan', 'Gõ KHOI PHUC để xác nhận', '', 'required autocomplete="off" autocapitalize="characters" data-nf')}`, 'Khôi phục', 'red');
+  if (!k) return; const phan = r.list.filter(x => k['p_' + x.ma]).map(x => x.ma); if (!phan.length) return bao('Chưa chọn phần nào, chưa đổi gì'); if (k.xacNhan.trim().toUpperCase() !== 'KHOI PHUC') return bao('Chưa gõ đúng KHOI PHUC, chưa đổi gì');
+  const z = await goi('khoiPhuc', { ngay: v, phan, xacNhan: 'KHOI PHUC' }); bao('Đã khôi phục ' + so(z.so) + ' dòng'); S.x = null; S.tvN = null; await ve(); chuong();
+}
+
 /* ----- Nhật ký thao tác ----- */
 const NK_LOAI = [['', 'Tất cả'], ['CONG', 'Chấm công'], ['LUONG', 'Lương'], ['TV', 'Thành viên'], ['CAI', 'Cài đặt']]; let NK = null, nkLuc = 0;
 async function veNhatKy() {
@@ -91,7 +112,7 @@ document.addEventListener('change', e => { const k = e.target.dataset && e.targe
 /* ----- tài nguyên máy chủ, đầu trang Nhật ký (chỉ tài khoản chủ) ----- */
 let TN = null; const TN_DAU = '2026-12-27';
 const tnMuc = p => p >= 100 ? 'het' : p >= 80 ? 'gan' : '', thanhV = (p, c) => h`<i class="tvh ${c || ''}"><i style="width:${Math.min(100, Math.max(p > 0 ? 1 : 0, p))}%"></i></i>`;
-const TN_TEN = { xemMa: 'Người chơi mở phiếu', vaoMK: 'Người chơi đăng nhập', taoMK: 'Tạo mật khẩu', sanNC: 'Người chơi xem sàn đấu', traGia: 'Trả giá', ghiXem: 'Đếm lượt xem', timNguoi: 'Tìm tên', nhacViec: 'Nút chuông', xem: 'Trang Chấm công, Lương', dsThanhVien: 'Danh sách, Phát lương', xemThang: 'Xem theo tháng', xemTongKet: 'Bảng tổng kết', xemDauGia: 'Thu chi, đấu giá', xemSan: 'Sàn đấu (thư ký)', raSoat: 'Rà soát', chotLuong: 'Chốt lương', tickPhat: 'Đánh dấu đã phát', chamBangTay: 'Chấm công', suaCong: 'Sửa công', chonTen: 'Chọn tên', suaTV: 'Sửa thành viên', guiNgay: 'Gửi tin Zalo', xemNhatKy: 'Nhật ký', toi: 'Mở app', docAnh: 'Đọc ảnh', capMa: 'Cấp mã định danh', _saoLuu: 'Sao lưu mỗi đêm', _nen: 'Hẹn giờ tự chạy', _zalo: 'Zalo Bot' };
+const TN_TEN = { xemMa: 'Người chơi mở phiếu', vaoMK: 'Người chơi đăng nhập', taoMK: 'Tạo mật khẩu', sanNC: 'Người chơi xem sàn đấu', traGia: 'Trả giá', ghiXem: 'Đếm lượt xem', timNguoi: 'Tìm tên', nhacViec: 'Nút chuông', xem: 'Trang Chấm công, Lương', dsThanhVien: 'Danh sách, Phát lương', xemThang: 'Xem theo tháng', xemTongKet: 'Bảng tổng kết', xemDauGia: 'Thu chi, đấu giá', xemSan: 'Sàn đấu (thư ký)', raSoat: 'Rà soát', chotLuong: 'Chốt lương', tickPhat: 'Đánh dấu đã phát', chamBangTay: 'Chấm công', suaCong: 'Sửa công', chonTen: 'Chọn tên', suaTV: 'Sửa thành viên', guiNgay: 'Gửi tin Zalo', xemNhatKy: 'Nhật ký', toi: 'Mở app', docAnh: 'Đọc ảnh', capMa: 'Cấp mã định danh', _saoLuu: 'Sao lưu mỗi đêm', khoiPhuc: 'Khôi phục',  _nen: 'Hẹn giờ tự chạy', _zalo: 'Zalo Bot' };
 /** Các chức năng tốn nhiều lượt đọc nhất hôm nay; chức năng lẻ gom vào Việc khác */
 function tnTheo() {
   const D = {}; (TN.theo || []).forEach(x => { const t = TN_TEN[x.t] || 'Việc khác', o = D[t] = D[t] || { t, d: 0, n: 0 }; o.d += x.d; o.n += x.n; }); const L = Object.values(D).filter(x => x.d).sort((a, b) => b.d - a.d).slice(0, 6);
@@ -139,7 +160,9 @@ async function veLuotXem() {
 }
 
 const MK_A = {
+  slXem: v => slXem(v),
   tnMo: async () => { try { TN = await goi('xemTaiNguyen', {}, 1); const b = $('.tnb'); if (b) b.outerHTML = out(tnHop()); } catch { /* mất mạng: dùng số đang có */ }
+    if (!TN) return bao('Chưa tải được, thử lại sau');
     tam('Tài nguyên ' + TN.giu + ' ngày', 'Phần trăm mức miễn phí đã dùng', h`<div class="tnl">${TN.list.map(x => { const p = tnPt(x); return h`<span class="sub">${tThu(thu(x.ngay))} ${ngan(x.ngay)}</span>${thanhV(p, tnMuc(p) || 'ok')}<b>${p > 0 && p < 1 ? '<1' : Math.round(p)}%</b>`; })}</div>${!TN.list.length && h`<p class="none">Chưa có số liệu.</p>`}${tnTheo()}<p class="sub">Mỗi ngày tính từ ${TN.gio}:00 tới ${TN.gio}:00 hôm sau, lấy số cao hơn giữa lượt đọc và lượt ghi. App bắt đầu đếm từ trưa ${ngan(TN_DAU)}.</p>`); },
   nkBang: () => { NK = null; nkLuc = Date.now(); return den('nhatky'); },
   lxTuanChon: v => { lxLui = v; return ve(); }, lxTabChon: v => { lxTab = v; return ve(); },
