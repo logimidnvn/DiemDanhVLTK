@@ -127,7 +127,7 @@ async function plDuLieu(week) {
   const g = S.g, k = g + '|' + week;
   if (PL.k === k && S.pl && Date.now() - PL.luc < 60000) return S.pl; // vừa tick xong: dùng số đang có, khỏi đọc lại
   const d = await goi('dsThanhVien', { guild: g, week }); if (g !== S.g) return d;
-  if (PL.k !== k) { PL.k = k; S.plTick = {}; PL.vua.clear(); PL.truoc = null; }
+  if (PL.k !== k) { PL.k = k; S.plLoc = 'khong'; S.plTick = {}; PL.vua.clear(); PL.truoc = null; }
   return S.pl = d;
 }
 function plGhi(stts, on) {
@@ -149,7 +149,7 @@ async function plGui() {
 }
 async function noidungPhatLuong() {
   let week = S.wpl; if (!week) { const x0 = S.x && S.x.week ? S.x : await taiX(); week = x0.week.sheet; }
-  const d = await plDuLieu(week); S.plLoc = S.plLoc || 'all';
+  const d = await plDuLieu(week); S.plLoc = S.plLoc || 'khong';
   const all = d.list.filter(t => !t.roiBang && t.kim > 0);
   const tick = stt => stt in S.plTick ? S.plTick[stt] : all.find(t => t.stt === stt).daPhat;
   const daPhat = all.filter(t => tick(t.stt)), chuaPhat = all.filter(t => !tick(t.stt));
@@ -160,11 +160,11 @@ async function noidungPhatLuong() {
   const o = (ten, kim, n, cls, v) => h`<button type="button" class="pg-cell" data-a="plNhay" data-v="${v}"><span class="pg-label">${ten}${ic('phai', 12, 2.8)}</span><span class="h2p"><b class="pg-val ${cls}">${so(kim)}</b><small>${n} người</small></span></button>`;
   return [`Tuần ${d.week.slice(0, 2)}/${d.week.slice(2, 4)}: ${daPhat.length}/${all.length} đã phát`,
   h`<div class="box" style="display:flex;justify-content:space-between;align-items:center;gap:10px"><span>${d.daChot ? 'Chạm vào ô là lưu ngay' : 'Tuần chưa chốt nên chưa tick được'}</span><button class="btn sm nhat" data-a="doiTuanPL">Đổi tuần</button></div>${plKim(d, daPhat, chuaPhat, kimDaPhat, kimChuaPhat)}
-  <div class="moc" id="moc"></div><div class="ghim"><div class="so4 hai4">${o('Đã phát', kimDaPhat, daPhat.length, 'ok', 'co')}${o('Chưa phát', kimChuaPhat, chuaPhat.length, 'bad', 'khong')}</div>
-  <div class="loc demp" role="group" aria-label="Lọc">${[['all', 'Tất cả', all], ['khong', 'Chưa phát', chuaPhat], ['co', 'Đã phát', daPhat]].map(([v, t, L]) => h`<button type="button" data-a="plLoc" data-v="${v}" aria-pressed="${S.plLoc === v ? 'true' : 'false'}">${t} <i>${L.length}</i></button>`)}</div>
+  <div class="moc" id="moc"></div><div class="ghim"><div class="so4 hai4">${o('Chưa phát', kimChuaPhat, chuaPhat.length, 'bad', 'khong')}${o('Đã phát', kimDaPhat, daPhat.length, 'ok', 'co')}</div>
+  <div class="loc demp" role="group" aria-label="Lọc">${[['khong', 'Chưa phát', chuaPhat], ['co', 'Đã phát', daPhat], ['all', 'Tất cả', all]].map(([v, t, L]) => h`<button type="button" data-a="plLoc" data-v="${v}" aria-pressed="${S.plLoc === v ? 'true' : 'false'}">${t} <i>${L.length}</i></button>`)}</div>
   <label class="timo">${svgTim}<input id="timPL" type="search" autocomplete="off" placeholder="Tìm STT, ingame, Zalo" aria-label="Tìm thành viên" value="${S.timPL || ''}">${nutXoa}</label></div><div class="ds-loc">
   ${d.daChot && all.length > 0 && h`<label class="ck g10"><input type="checkbox" id="plAll" ${loc.length && loc.every(t => tick(t.stt)) ? 'checked' : ''}><span>Chọn tất cả (đang lọc)</span></label>`}
-  ${loc.length ? h`<div class="ds">${loc.map(t => h`<div class="row"><div><strong>${t.stt}. ${t.ingame}${tagChung(t.zalo)}</strong>${t.zalo && h`<span class="sub">Zalo: ${zaloRa(t.zalo)}</span>`}<span class="sub"><b>${so(t.kim)}</b> kim</span></div>${d.daChot ? h`<label class="ck"><span class="sub">${t.stt in S.plTick ? 'Đang lưu' : t.daPhat ? 'Đã phát' : 'Chưa phát'}</span><input type="checkbox" data-c="plTick" value="${t.stt}" ${tick(t.stt) ? 'checked' : ''} aria-label="Đã phát cho ${t.ingame}"></label>` : h`<span class="sub">${t.daPhat ? 'Đã phát' : 'Chưa phát'}</span>`}</div>`)}</div>` : h`<p class="none">Không có ai khớp bộ lọc.</p>`}</div>`,
+  ${loc.length ? h`<div class="ds">${loc.map(t => h`<div class="row"><div><strong>${t.stt}. ${t.ingame}${tagChung(t.zalo)}</strong>${t.zalo && h`<span class="sub">Zalo: ${zaloRa(t.zalo)}</span>`}<span class="sub"><b>${so(t.kim)}</b> kim</span></div>${d.daChot ? h`<label class="ck"><span class="sub">${t.stt in S.plTick ? 'Đang lưu' : t.daPhat ? 'Đã phát' : 'Chưa phát'}</span><input type="checkbox" data-c="plTick" value="${t.stt}" ${tick(t.stt) ? 'checked' : ''} aria-label="Đã phát cho ${t.ingame}"></label>` : h`<span class="sub">${t.daPhat ? 'Đã phát' : 'Chưa phát'}</span>`}</div>`)}</div>` : h`<p class="none">${!k && all.length && S.plLoc === 'khong' ? 'Đã phát đủ cho mọi người.' : !k && S.plLoc === 'co' ? 'Chưa phát cho ai.' : 'Không có ai khớp bộ lọc.'}</p>`}</div>`,
   false];
 }
 /* ---------- vuốt dòng đã chấm công để hiện Xem/Xoá (xem app3.js) ---------- */
