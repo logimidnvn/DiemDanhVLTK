@@ -115,7 +115,7 @@ async function lxMo() {
 function lxBam(k) { const cu = lxDoc()[S.maRieng]; if (lxCho.has(k) || (cu && cu.w === lxTuan() && cu.k.includes(k))) return; lxCho.add(k); clearTimeout(lxHen); lxHen = setTimeout(lxXa, 3000); }
 async function lxXa() { const k = [...lxCho], ma = S.maRieng; lxCho = new Set(); clearTimeout(lxHen); if (k.length && await lxGui({ k })) lxLuu(ma, o => { o.k = o.k.concat(k); }); }
 document.addEventListener('visibilitychange', () => { if (document.hidden) lxXa(); });
-document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-a=piTip],[data-a=hdInfo]'); if (b && S.ca && b.closest('.smon,.ph')) lxBam(b.dataset.a === 'hdInfo' ? 'DD' : /^(thu|chi|thuong|conlai)$/.test(b.dataset.v) ? 'NK' : 'CT'); });
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-a=piTip],[data-a=hdInfo]'); if (b && S.ca && b.closest('.smon')) lxBam(b.dataset.a === 'hdInfo' ? 'DD' : /^(thu|chi|thuong|conlai)$/.test(b.dataset.v) ? 'NK' : 'CT'); });
 
 // phía quản trị
 let LX = null, lxTab = 'chua', lxLui = '0'; const lxDa = x => x.n > 0 || x.c > 0;
