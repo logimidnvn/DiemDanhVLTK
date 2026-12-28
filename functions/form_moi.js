@@ -90,7 +90,7 @@ async function sttRoiDungDuoc(g, r) {
     if (await chot(w)) continue;
     const co = async (nhom, ten, cot) => (await nho.doc(g, nhom, ten + cot + ' ' + w + ' ' + r.STT, () => col(ten).where('Week_Sheet', '==', w).where(cot, '==', r.STT).get())).docs.map(d => d.data());
     if ((await co('cham', 'cham_cong', 'STT')).some(x => x.Status === 'OK' || x.Status === 'NEED_REVIEW')) return false;
-    if ((await co('kimall', 'kim', 'STT')).concat(await co('kimall', 'kim', 'Mua_STT')).some(x => x.Active !== false)) return false;
+    if ((await co(nho.kimTuan(w), 'kim', 'STT')).concat(await co(nho.kimTuan(w), 'kim', 'Mua_STT')).some(x => x.Active !== false)) return false;
   }
   return true;
 }
