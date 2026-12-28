@@ -260,11 +260,12 @@ function lgSoLieu(x, T, cong, chi) {
   <div class="ghim g1"><div class="so4">${o('Thu', T.thu, 'THU', 'ok')}${o('Thưởng', T.tongThuong, 'RIENG', 'ok')}${o('Chi', T.chi, 'CHI', 'bad')}<div class="pg-cell"><span class="pg-label">Còn lại${i(`cl|${T.thu}|${T.chi}|${T.thuongTru || 0}`)}</span>${so1('', T.conLai, '')}</div></div></div>
   ${chi ? h`<div class="gia-l" role="group" aria-label="Kim 1 công">${x.loai.map((l, k) => l !== 'BOSS' && h`<span class="${lop(l)}"><i>${tenL(l)}</i><b>${so(x.gia[k])}</b></span>`)}</div>` : h`<div class="k1-l"><span>Kim 1 công${i(`k1c|${T.conLai}|${cong}|${T.donGia}`)}</span><b>${so(lamTronCong(T.donGia))} kim</b></div>`}`;
 }
-function lgLoc(on, theoBuoi, cv, z, demCv, demZ, tong) {
-  const tat = cv === 'all' && z === 'all', n = (f, v, t, d, bat) => h`<button type="button" data-a="locBo" data-f="${f}" data-v="${v}" aria-pressed="${bat ? 'true' : 'false'}">${t} <b>${d}</b></button>`;
+const lgKhop = (cv, stt, zalo, cong) => cv === 'all' || (cv === 'co' ? !!cong : cv === 'khong' ? !cong : cv === 'chung' ? haiZalo(zalo).length > 1 : itKhop(stt));
+function lgLoc(on, theoBuoi, cv, L) {
+  const n = (v, t) => h`<button type="button" data-a="locBo" data-v="${v}" aria-pressed="${cv === v ? 'true' : 'false'}">${t} <b>${L.filter(r => (v === 'it' ? itSo(r.stt) : lgKhop(v, r.stt, r.zalo, +r.goc || +r.tongKim))).length}</b></button>`;
   return h`<div class="moc" id="moc"></div><div class="ghim g2l ${on ? '' : 'mot'}"><div class="hang-l ${S.timMo || S.timL ? 'mo' : ''}"><button type="button" class="tron kinh" data-a="timMo" aria-label="Tìm người">${svgTim}</button>
   <label class="timo">${svgTim}<input id="timL" type="search" placeholder="Tìm ingame, Zalo, STT" aria-label="Tìm theo tên ingame, tên zalo hoặc số thứ tự" autocomplete="off" value="${S.timL || ''}">${nutXoa}</label><button type="button" class="tron tat" data-a="timMo" aria-label="Đóng ô tìm">${ic('dong', 20, 2.2)}</button>
-  ${!theoBuoi && h`<div class="ch-dg" role="group" aria-label="Lọc danh sách">${n('all', 'all', 'Tất cả', tong, tat)}${n('cv', 'co', 'Đã chấm', demCv('co'), cv === 'co')}${n('cv', 'khong', 'Chưa công', demCv('khong'), cv === 'khong')}${n('z', 'co', 'Đã nối Zalo', demZ('co'), z === 'co')}${n('z', 'chua', 'Chưa nối Zalo', demZ('chua'), z === 'chua')}</div>`}</div>
+  ${!theoBuoi && h`<div class="ch-dg" role="group" aria-label="Lọc danh sách">${n('all', 'Tất cả')}${n('co', 'Đã chấm')}${n('khong', 'Chưa chấm')}${n('chung', 'Chung acc')}${co('CHAM_CONG') && n('it', 'Ít hoạt động')}</div>`}</div>${!theoBuoi && cv === 'it' && itHang(L.map(r => r.stt))}
   <p class="sub" id="demL" role="status" hidden></p></div>`;
 }
 function lgSau() { locLuong(); cbTai(); if (S.moRaSoat) { S.moRaSoat = 0; if (co('TINH_LUONG') && !S.x.daChot) raSoatMo(true).catch(e => bao(e.message)); } }
