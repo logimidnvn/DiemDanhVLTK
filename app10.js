@@ -107,6 +107,16 @@ document.addEventListener('pointermove', e => { if (!fmKeo) return; const { d } 
 document.addEventListener('keydown', e => { const t = e.target.closest && e.target.closest('[data-tay]'); if (!t || !['ArrowUp', 'ArrowDown'].includes(e.key)) return; e.preventDefault(); const d = t.closest('[data-i]'); if (fmDoiCho(d, e.key === 'ArrowDown')) { t.focus(); fmKeoXong(d.parentNode); } });
 
 /* ----- thành viên ít hoạt động ----- */
+/* Thẻ và bộ lọc ở trang Lương, Bang: hỏi máy chủ 1 lần rồi nhớ 10 phút, xoá khi có lệnh làm số tuần đổi */
+let IT = null; const IT_DOI = /chot|nghi|itdi|TV|don|roi|xoa/i, IT_MUC = [[0, 'Tất cả'], [1, '1 tuần'], [2, '2 tuần'], [3, 'Từ 3 tuần']];
+async function itTai() {
+  if (!co('CHAM_CONG')) return IT = null; const g = S.g; if (IT && IT.g === g && Date.now() - IT.luc < 6e5) return IT;
+  try { const r = await goi('xemItDi', {}, 1); IT = { g, luc: Date.now(), bat: r.cai.bat, nguong: r.cai.nguong, soTuan: r.soTuan, m: Object.fromEntries(r.dem || []) }; } catch { IT = null; } return IT;
+}
+const itSo = stt => (IT && IT.g === S.g && IT.m[stt]) || 0, itMuc = (n, w) => n > 0 && (!w || (w === 3 ? n >= 3 : n === w)), itKhop = stt => itMuc(itSo(stt), S.itW || 0);
+const itTag = stt => itSo(stt) > 0 && h`<em class="tvt it ${itSo(stt) >= 3 ? 'do' : ''}">Ít đi ${itSo(stt)} tuần</em>`;
+const itHang = L => IT && IT.bat && IT.soTuan > 0 && h`<div class="itw" role="group" aria-label="Số tuần liền ít hoạt động">${IT_MUC.map(([w, t]) => h`<button type="button" data-a="itW" data-v="${w}" aria-pressed="${(S.itW || 0) === w ? 'true' : 'false'}">${t} <b>${L.filter(s => itMuc(itSo(s), w)).length}</b></button>`)}</div><p class="sub itg">Đi dưới ${IT.nguong}% số buổi, tính các tuần đã chốt gần nhất.</p>`;
+const itTrong = () => !IT ? 'Chưa tải được, bạn mở lại trang.' : !IT.bat ? 'Cảnh báo ít hoạt động đang tắt ở bang này.' : !IT.soTuan ? 'Bang chưa có tuần nào chốt. Chốt tuần đầu tiên xong, app tự nhận ra ai ít đi.' : 'Không có ai trong mục này.';
 const idSo = () => S.viec.filter(v => v.guild === S.g && v.loai === 'IT_DI').reduce((a, v) => a + v.soLuong, 0);
 async function veItDi() {
   const r = S.itd = await goi('xemItDi', {}), c = r.cai, cd = co('ADMIN_BANG') && h`<a class="btn wide" href="#itdicd">Đặt ngưỡng cảnh báo</a>`;
