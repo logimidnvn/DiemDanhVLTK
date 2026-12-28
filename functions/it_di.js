@@ -23,13 +23,13 @@ async function luuItDi(q) {
 
 /** So buoi cua 1 tuan da qua: { start, buoi, di } hoac null neu tuan chua chot / khong co cong */
 async function tomTat(g, w) {
-  const s = await nho.doc(g, 'khac', 'tuan ' + w.sheet, () => goc(g).collection('tuan_chot').doc(w.sheet).get()), t = s.exists ? s.data() : null;
+  const s = await nho.doc(g, 'chot', 'tuan ' + w.sheet, () => goc(g).collection('tuan_chot').doc(w.sheet).get(), { col: 'tuan_chot', id: w.sheet }), t = s.exists ? s.data() : null;
   if (!t || t.Status !== 'LOCKED') return null;
   if (t.Di) return t.Buoi ? { start: w.start, end: w.end, buoi: t.Buoi, di: t.Di } : null;
   const [cham, lich] = await Promise.all([dbio.layChamCongTuan(g, w.sheet), dbio.layLichHoatDong(g)]), ten = {}, buoi = new Set(), di = {};
   lich.forEach(e => { ten[e.Event_ID] = e.Ten_Hoat_Dong || ''; });
   cham.filter(r => r.Status === 'OK').forEach(r => { buoi.add(r.Event_ID + '@' + r.Date); const x = di[r.STT] = di[r.STT] || [0, '', '']; x[0]++; if (r.Date >= x[1]) { x[1] = r.Date; x[2] = ten[r.Event_ID] || ''; } });
-  await goc(g).collection('tuan_chot').doc(w.sheet).set({ Buoi: buoi.size, Di: di }, { merge: true }); await nho.tang(g, ['khac']);
+  await nho.ghi([g], ['chot'], () => goc(g).collection('tuan_chot').doc(w.sheet).set({ Buoi: buoi.size, Di: di }, { merge: true }));
   return buoi.size ? { start: w.start, end: w.end, buoi: buoi.size, di } : null;
 }
 
