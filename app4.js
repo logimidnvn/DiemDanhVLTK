@@ -9,20 +9,35 @@ function nhomTheoLoai(hd) { const nhom = {}; hd.forEach(d => { const k = d.loai 
 // Số lẻ trước khi làm tròn, vd "14,7 kim = ". Cắt bớt (không làm tròn) để 14,498 không hiện thành 14,5 rồi lại ra 14.
 const giaLe = v => Math.floor((+v || 0) * 100 + 1e-6) / 100;
 const kimLe = v => { const n = giaLe(v); return Number.isInteger(n) ? '' : so(n) + ' kim = '; };
+const gtDong = (ten, so1, phu, cls) => h`<div class="${cls || ''}"><span>${ten}${phu && h`<small>${phu}</small>`}</span><b>${so1}</b></div>`;
+/** Một chú giải chung cho mọi hoạt động: hoạt động nào chi nhiều hơn thu, hoạt động nào bù bao nhiêu */
+const buTruHtml = b => h`<div class="gt"><h4>Chi nhiều hơn thu</h4>${b.thieu.map(t => gtDong(t.ten, '−' + so(t.kim), [t.thu > 0 && 'Thu ' + so(t.thu), t.chi > 0 && 'chi ' + so(t.chi), t.hoan > 0 && 'hoàn kim người đi ' + so(t.hoan)].filter(Boolean).join(', ').replace(/^./, c => c.toUpperCase()), 'tr'))}${gtDong('Tổng thiếu', so(b.tongThieu) + ' kim', '', 'kq tr')}</div>
+<div class="gt"><h4>Bù hoạt động</h4>${b.bu.map(t => gtDong(t.ten, so(t.kim)))}${gtDong('Tổng bù', so(b.tongBu) + ' kim', '', 'kq')}</div>
+<p class="gt-p">Hoạt động nào có số dư thu thì góp bù phần ${so(b.tongBu)} kim theo tỷ lệ. Phần còn lại chia theo tổng số công hoạt động.</p>`;
+/** Phát lương = lương chia theo công + từng khoản thưởng, hoàn kim + phần làm tròn của từng người */
+function phatHtml(x, t) {
+  const m = new Map(), tron2 = v => Math.round(v * 100) / 100, L = Math.abs((+t.conLai || 0) - (+t.luong || 0)) < 1 ? Math.max(0, +t.conLai || 0) : +t.luong || 0;
+  (x.kim || []).filter(k => k.Loai === 'RIENG').forEach(k => { const quy = k.Quy && k.Quy !== 'CHUNG' ? tenL(k.Quy) || k.Quy : '', ten = k.Nguon === 'HOAN' ? k.Nguon_Ten : 'Thưởng ' + (k.Nguon ? k.Nguon_Ten : quy || 'riêng'); m.set(ten, (m.get(ten) || 0) + (+k.So_Kim || 0)); });
+  const du = tron2(t.phat - L - [...m.values()].reduce((a, v) => a + v, 0));
+  return h`<div class="gt">${gtDong('Còn lại, chia theo công', so(L))}${[...m].map(([ten, v]) => gtDong(ten, '+' + so(tron2(v))))}${du ? gtDong('Làm tròn', (du > 0 ? '+' : '−') + so(Math.abs(du)), 'Kim mỗi người làm tròn thành số nguyên') : ''}${gtDong('Phát lương', so(t.phat) + ' kim', '', 'kq')}</div>`;
+}
 function piTipCaNhan(v) {
   const x = S.ca, p = v.split('|'), k = p[0]; let tieu, than, t = x.tongBang || {}; const tru = Math.round(((+t.thu || 0) - (+t.chi || 0) - (+t.conLai || 0)) * 100) / 100;
   if (k === 'thu') return dsInfoPopup(x, 'THU');
   else if (k === 'chi') return dsInfoPopup(x, 'CHI');
   else if (k === 'thuong') return dsInfoPopup(x, 'RIENG');
   else if (k === 'conlai') { tieu = 'Còn lại'; than = h`<p>Còn lại = Thu − Chi${tru ? ' − Thưởng trừ quỹ' : ''}.</p><p class="calc-eq">${so(t.thu)} − ${so(t.chi)}${tru ? ' − ' + so(tru) : ''} = <b style="color:var(--ok)">${so(t.conLai)} kim</b></p>`; }
+  else if (k === 'butru') { tieu = 'Bù trừ giữa các hoạt động'; than = buTruHtml(x.buTru); }
+  else if (k === 'phat') { tieu = 'Phát lương'; than = phatHtml(x, t); }
   else if (k === 'giadc') { tieu = 'Kim 1 công quy đổi'; than = h`<p>(Thu − Chi) / Tổng công quy đổi cả bang, làm tròn đến số nguyên gần nhất (từ 0,5 trở lên thì làm tròn lên):</p><p class="calc-eq">${kimLe((x.formula || {}).donGia)}<b style="color:var(--ok)">${so(lamTronCong((x.formula || {}).donGia || 0))} kim/công</b></p>`; }
   else {
     const g = (x.giaChips || []).find(g => g.ma === p[1]), ma = g ? g.ma : p[1];
     const thuN = (x.kim || []).filter(k => k.Loai === 'THU' && k.Quy === ma).reduce((a, k) => a + (Number(k.So_Kim) || 0), 0);
     const chiN = (x.kim || []).filter(k => k.Loai === 'CHI' && k.Quy === ma).reduce((a, k) => a + (Number(k.So_Kim) || 0), 0);
-    const quyN = g && g.quy != null ? g.quy : thuN - chiN, bu = Math.round((thuN - chiN - quyN) * 100) / 100; // phần quỹ bị trừ để bù khoản chi chung
+    const quyN = g && g.quy != null ? g.quy : thuN - chiN, tron2 = v => Math.round(v * 100) / 100, lech = tron2(thuN - chiN - quyN), bu = g && g.bu != null ? g.bu : Math.max(0, lech), khac = tron2(lech - bu); // khac: thưởng lấy từ quỹ hoạt động
+    const tru = [[chiN, ''], [khac, ' (thưởng)'], [bu, ' (bù)']].filter(v => v[0] > 0);
     tieu = 'Kim 1 công ' + (g ? g.ten : '');
-    than = g && g.tongCong > 0 ? h`<p>(Thu − Chi hoạt động) / Tổng công hoạt động, làm tròn đến số nguyên gần nhất (từ 0,5 trở lên thì làm tròn lên):</p>${chiN > 0 ? h`<p class="calc-eq">${so(thuN)} − ${so(chiN)} = ${so(thuN - chiN)} kim</p>` : ''}${bu > 0 ? h`<p class="calc-eq">Bù khoản chi chung ${so(bu)} kim, còn ${so(quyN)} kim</p>` : ''}<p class="calc-eq">${so(quyN)} / ${so(g.tongCong)} công = ${kimLe(g.gia)}<b style="color:var(--ok)">${so(lamTronCong(g.gia))} kim/công</b></p>` : h`<p>Hoạt động này tuần này chưa có công, nên tạm tính 0 kim/công.</p>`;
+    than = g && g.tongCong > 0 ? h`<p>(Thu − Chi hoạt động${khac > 0 ? ' − Thưởng' : ''}${bu > 0 ? ' − Bù trừ' : ''}) / Tổng công hoạt động, làm tròn đến số nguyên gần nhất (từ 0,5 trở lên thì làm tròn lên):</p>${tru.length ? h`<p class="calc-eq">${so(thuN)}${tru.map(v => ' − ' + so(v[0]) + v[1])} = ${so(quyN)} kim</p>` : ''}<p class="calc-eq">${so(quyN)} / ${so(g.tongCong)} công = ${kimLe(g.gia)}<b style="color:var(--ok)">${so(lamTronCong(g.gia))} kim/công</b></p>` : h`<p>Hoạt động này tuần này chưa có công, nên tạm tính 0 kim/công.</p>`;
   }
   tip(tieu, than);
 }
