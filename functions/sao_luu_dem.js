@@ -58,7 +58,7 @@ async function chay() {
   for (const b of await dbio.moiBang()) {
     try { const r = await nho.trong(() => motBang(b.id, ngay, so)); kq.bang[b.id] = r.dong; cu[b.id] = r.cu; } catch (e) { kq.ok = false; loi.push(b.ten || b.id); console.error('[sao_luu_dem]', b.id, e && e.stack || e); }
   }
-  try { await cat('users_' + ngay, { users: Object.fromEntries((await dbio.db().collection('users').get()).docs.map(d => [d.id, d.data()])) }); } catch (e) { kq.ok = false; loi.push('tài khoản'); console.error('[sao_luu_dem] users', e && e.message); }
+  try { const du = {}; for (const t of ['users', 'tm_dang_ky', 'tm_giao_dich', 'tm_don']) du[t] = Object.fromEntries((await dbio.db().collection(t).get()).docs.map(d => [d.id, d.data()])); await cat('users_' + ngay, du); } catch (e) { kq.ok = false; loi.push('tài khoản'); console.error('[sao_luu_dem] users', e && e.message); }
   const moi = [kq].concat(ds.filter(x => x.ngay !== ngay)).sort((a, b) => (a.ngay < b.ngay ? 1 : -1)), tot = moi.filter(x => x.ok), giu = new Set(tot.slice(0, GIU).map(x => x.ngay).concat(ngay)), qua = tot.length > GIU ? moi.filter(x => !giu.has(x.ngay) && x.ngay < tot[GIU - 1].ngay) : []; // chi bo ban cu khi da du 7 ban tot moi hon
   await ref.set({ ds: moi.filter(x => qua.indexOf(x) < 0), cu });
   for (const x of qua) for (const t of Object.keys(x.bang).concat('users')) await xoa(t + '_' + x.ngay);
