@@ -109,11 +109,11 @@ async function xoaBangHoi(nguoiGoi, q) {
  * Moi bang tra ve kem truong 'quyen' - 1 MANG cac quyen doc lap, vd ['CHAM_CONG','TINH_LUONG'] - de FE
  * tinh menu hien ra. Du lieu cu (1 chuoi) duoc tu dong chuyen thanh mang tuong duong (xem auth.chuanHoaQuyen). */
 async function dsBang(nguoiGoi) {
-  const ds = await ganLink(await dbio.moiBang());
+  const goc = await ganLink(await dbio.moiBang()), cuaKhach = new Set(goc.filter(b => b.Tm && b.Tm.Chu === nguoiGoi.id).map(b => b.id)), ds = await require('./thuong_mai').kemHan(goc);
   if (nguoiGoi.chu) return ds.map(b => Object.assign({}, b, { quyen: ['XEM', 'CHAM_CONG', 'TINH_LUONG', 'ADMIN_BANG', 'CHU'] }));
   const quyen = nguoiGoi.quyen || {};
   return ds.filter(b => quyen[b.id] && auth.chuanHoaQuyen(quyen[b.id]).length)
-    .map(b => Object.assign({}, b, { quyen: auth.chuanHoaQuyen(quyen[b.id]) }));
+    .map(b => Object.assign({}, b, { quyen: auth.chuanHoaQuyen(quyen[b.id]).concat(cuaKhach.has(b.id) ? ['CHU'] : []) })); // khach thue duoc toan quyen o dung bang cua ho
 }
 
 /** Ma ngan cua bang dung trong link (#moi=s1). Dat 1 lan roi giu nguyen, doi ten bang link cu van chay.
@@ -137,4 +137,4 @@ async function timLink(q) {
   return b ? { ok: true, id: b.id } : { ok: false, code: 'KHONG_CO' };
 }
 
-module.exports = { timLink, taoBangHoi, suaBangHoi, xoaBangHoi, dsBang, idHopLe, tenHopLe };
+module.exports = { timLink, taoBangHoi, suaBangHoi, xoaBangHoi, dsBang, idHopLe, tenHopLe, sinhIdTuTen };

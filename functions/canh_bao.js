@@ -88,7 +88,7 @@ async function nhacBang(g, vn) {
 /** Ham hen gio 15 phut */
 async function chayLich(vn) {
   vn = vn || gioVN();
-  for (const g of await dbio.dsBangActive()) {
+  for (const g of await require('./thuong_mai').bangChay()) {
     const thu = async (ten, fn) => { try { await fn(); } catch (e) { console.error('[lich gui] ' + ten, g, e && e.message); } };
     await thu('lich', async () => {
       for (const d of (await lichCol(g).where('Active', '==', true).get()).docs) {

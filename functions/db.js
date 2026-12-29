@@ -38,6 +38,8 @@ async function dsBangActive() { return (await moiBang()).filter(b => b.active !=
 let bangNho = null;
 function bangGan() { if (!bangNho || Date.now() - bangNho.luc > 6e4) { const x = { luc: Date.now(), p: moiBang() }; bangNho = x; x.p.catch(() => { if (bangNho === x) bangNho = null; }); } return bangNho.p; }
 
+/** Vua ghi thang vao doc bang (thuong_mai.js): lan sau doc lai */
+const quenBang = () => { bangNho = null; };
 /** Tao moi 1 bang (doc 'guilds/{id}'), ghi de toan bo neu da ton tai - dung luc tao, kiem tra trung o lop logic */
 async function ghiBang(id, data) {
   bangNho = null;
@@ -194,4 +196,4 @@ async function coChuNaoChua() {
   return !snap.empty;
 }
 
-module.exports = { db, layRoster, layHoatDong, thayChamCong, FieldValue, moiBang, bangGan, dsBangActive, ghiBang, suaBang, chepCauHinhVaLich, layUser, ghiUser, layTatCaUser, cauHinh, datCauHinh, ghiThanhVien, suaThanhVien, xoaThanhVien, xoaCaCollection, doiSTT, thayNguoi, layLichHoatDong, demChamCongOK, demChoDuyet, layChamCongTuan, layTuanChot, ghiTuanChot, layMauTin, ghiMauTin, xoaMauTinDoc, coChuNaoChua };
+module.exports = { db, layRoster, layHoatDong, thayChamCong, FieldValue, moiBang, bangGan, quenBang, dsBangActive, ghiBang, suaBang, chepCauHinhVaLich, layUser, ghiUser, layTatCaUser, cauHinh, datCauHinh, ghiThanhVien, suaThanhVien, xoaThanhVien, xoaCaCollection, doiSTT, thayNguoi, layLichHoatDong, demChamCongOK, demChoDuyet, layChamCongTuan, layTuanChot, ghiTuanChot, layMauTin, ghiMauTin, xoaMauTinDoc, coChuNaoChua };

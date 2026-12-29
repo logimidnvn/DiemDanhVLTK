@@ -57,6 +57,7 @@ const V = {
   luuCanhBao: ['CAI', q => (q.stt != null ? (q.nhan ? 'Thêm' : 'Bỏ') + ' STT ' + q.stt + ' nhận cảnh báo chốt lương' : 'Đổi cảnh báo chốt lương')], guiThuCanhBao: ['CAI', () => 'Gửi thử cảnh báo chốt lương'], luuItDi: ['CAI', () => 'Đổi cảnh báo ít hoạt động'], luuForm: ['CAI', q => (typeof q.mo === 'boolean' ? (q.mo ? 'Mở' : 'Tắt') + ' nhận form người mới' : 'Sửa nội dung form người mới')],
   themBang: ['CAI', q => 'Tạo bang ' + q.ten], suaBang: ['CAI', q => (q.active === false ? 'Ẩn bang ' : 'Sửa bang ') + (q.ten || '')], xoaBang: ['CAI', q => 'Xoá bang ' + q.id], xoaLichVaCong: ['CAI', () => 'Xoá lịch, chấm công, thu chi thưởng của mọi bang'],
   taoUser: ['CAI', q => 'Tạo tài khoản ' + q.id], suaUser: ['CAI', q => (q.active === false ? 'Khoá' : 'Sửa') + ' tài khoản ' + q.id + (q.matKhauMoi ? ', đặt lại mật khẩu' : '')], doiTen: ['CAI', q => 'Đổi tên hiển thị thành ' + q.ten], doiMatKhau: ['CAI', () => 'Đổi mật khẩu đăng nhập của mình'], datLaiTatCaMK: ['CAI', () => 'Đặt lại mật khẩu mọi tài khoản'],
+  luuThuongMai: ['CAI', () => 'Đổi cài đặt bán hệ thống'], taoDonTT: ['CAI', () => 'Tạo mã gia hạn'],
   luuGemini: ['CAI', q => (q.khoa ? 'Bật' : 'Tắt') + ' đọc ảnh chấm công']
 };
 
@@ -70,7 +71,7 @@ async function ghi(u, q, kq) {
     const rieng = kq && kq._nk; if (kq) delete kq._nk;
     if (!kq || kq.ok === false || kq.xemTruoc || kq.daCo === true && q.action !== 'duyet' || q.xacNhan === false || q.xemTruoc) return;
     const m = V[q.action] || ['CAI', () => 'Thao tác ' + q.action];
-    const he = ['taoUser', 'suaUser', 'doiTen', 'doiMatKhau', 'datLaiTatCaMK', 'luuGemini', 'themBang', 'xoaLichVaCong'].indexOf(q.action) >= 0, ma = q.action === 'suaBang' || q.action === 'xoaBang' ? q.id : q.guild;
+    const he = ['taoUser', 'suaUser', 'doiTen', 'doiMatKhau', 'datLaiTatCaMK', 'luuGemini', 'luuThuongMai', 'taoKhoaSePay', 'duyetDK', 'tuChoiDK', 'giaHanTay', 'xuLyGD', 'themBang', 'xoaLichVaCong'].indexOf(q.action) >= 0, ma = q.action === 'suaBang' || q.action === 'xoaBang' ? q.id : q.guild;
     await them(m[0], rieng || m[1](q, kq), u.ten || u.id, he || !/^\w{1,40}$/.test(String(ma || '')) ? '' : ma);
   } catch (e) { console.error('[nhat_ky] khong ghi duoc', q.action, e && e.message); }
 }

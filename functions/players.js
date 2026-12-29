@@ -118,7 +118,7 @@ async function xemCaNhan(q, quanTri) {
  * tai khoan nen khong qua auth.xacThuc, giong xemMa (xem thucThi() trong api.js). */
 async function dsBangCongKhai() {
   const ds = await dbio.bangGan();
-  return { ok: true, list: ds.filter(b => b.active !== false).map(b => ({ id: b.id, ten: b.ten })) };
+  return { ok: true, list: ds.filter(b => b.active !== false && !b.Tm).map(b => ({ id: b.id, ten: b.ten })) }; // bang khach thue khong hien ra, nguoi choi cua ho vao bang link rieng
 }
 
 /** Tim nguoi theo STT, ten ingame hoac ten Zalo trong danh sach. So khop STT thi lay STT, con lai phai dung du ten. chiZalo: chi so ten Zalo */
