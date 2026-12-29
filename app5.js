@@ -22,18 +22,20 @@ function smTuan(x, tam) {
 function veSonMon(x, tk) {
   const R = s => new Raw(s), f = x.formula, chips = x.giaChips || [], hd = x.hoatDong || [], dau = so(x.tongKim);
   const iGia = (ma, ten) => h`<button type="button" class="ibtn" data-a="piTip" data-v="${ma}" aria-label="Cách tính ${ten}">i</button>`;
-  const dong = (ten, phu, kim, nut) => h`<li><div class="sm-ten"><b>${ten}${nut || ''}</b><span>${phu}</span></div><strong>${kim}</strong></li>`;
+  const dongV = (ten, phu, kim, nut) => h`<li><div class="sm-ten"><b>${ten}${nut || ''}</b><span>${phu}</span></div><strong>${kim}</strong></li>`;
   const theoLoai = f && f.kieu === 'THEO_LOAI', tong = f && f.kieu === 'TONG', hs = f ? f.heSo : x.heSo;
-  const rows = theoLoai ? f.dong.map(d => {
+  const dong = theoLoai ? f.dong.map(d => {
     const g = chips.find(c => c.ten === d.ten), ma = g ? g.ma : '';
-    return dong(d.ten, h`${d.bonusCong ? '(' + so(d.cong) + ' + ' + so(d.bonusCong) + ')' : so(d.cong)} công × ${so(giaLe(d.gia))} × hệ số ${so(f.heSo)}`, so(d.kim), g && iGia('gia|' + ma, d.ten));
-  }) : tong ? [dong('Công của bạn', h`${so(f.tong)} công × ${so(giaLe(f.donGia))} kim <br>Gốc ${so(f.congGoc)} · Thưởng ${so(f.thuong)}`, so(f.luong), iGia('giadc', 'kim 1 công'))] : [];
-  if (f) dongThuong(x).forEach(r => rows.push(dong(r.ten, r.phu, so(r.kim))));
+    return { ten: d.ten, phu: h`${d.bonusCong ? '(' + so(d.cong) + ' + ' + so(d.bonusCong) + ')' : so(d.cong)} công × ${so(giaLe(d.gia))} × hệ số ${so(f.heSo)}`, kim: +d.kim || 0, ma: g && 'gia|' + ma, tenGia: d.ten };
+  }) : tong ? [{ ten: 'Công của bạn', phu: h`${so(f.tong)} công × ${so(giaLe(f.donGia))} kim <br>Gốc ${so(f.congGoc)} · Thưởng ${so(f.thuong)}`, kim: +f.luong || 0, ma: 'giadc', tenGia: 'kim 1 công' }] : [];
+  if (f) dong.push(...dongThuong(x));
+  const rows = dong.map(d => dongV(d.ten, d.phu, so(d.kim), d.ma && iGia(d.ma, d.tenGia)));
   const ngay = [2, 3, 4, 5, 6, 7, 8].map(t => { const ds = hd.filter(d => d.thu === t), n = ds.filter(d => d.co).length; return h`<div class="${tk.homNay === t ? 'nay' : ''}"><span>${t === 8 ? 'CN' : 'T' + t}</span><b class="${n ? 'co' : ''}" title="${n}/${ds.length} buổi">${ds.length ? n : '–'}</b></div>`; });
   const kho = (ma, ten, v, cls) => h`<button type="button" data-a="piTip" data-v="${ma}"><span>${ten}<i class="ibtn" aria-hidden="true">i</i></span><b class="${cls}">${so(v)}</b></button>`;
   const vach = R(SM_VACH), t = x.tongBang || {};
   // Chưa chốt tuần (hoặc bang chưa nhập thu/chi/thưởng nào) thì chỉ hiện công tạm tính, chưa hiện lương và ngân khố.
   const tam = x.daChot === false || (x.daChot === undefined && !+t.thu && !+t.chi && !+t.thuong), cong = so(x.congGoc != null ? x.congGoc : tk.td);
+  if (gdTet()) return tetPhieu(x, tk, { dong, tam, hs, dau, cong, t });
   const cho = ten => h`<div><h2>${ten}</h2><span>Chờ chốt lương</span></div>`;
   return h`<div class="smon"><h1 class="sm-an-chu">Sổ Lương Bang</h1>${R(SM_MAI)}
   <div class="sm-giay">
@@ -48,6 +50,6 @@ ${smTuan(x, tam)}
   ${tk.streak >= 2 ? h`<p class="sm-chu"><b>${tk.streak} ngày liền</b> đi đủ hoạt động</p>` : ''}
   <div class="sm-hd">${tk.nd.length ? h`${tk.nd.map(n => h`<button type="button" data-a="hdInfo" data-v="${n.loai}">${n.ten} <b>${n.items.filter(d => d.co).length}/${n.items.length}</b>${ic('phai', 13, 2.4)}</button>`)}` : h`<p class="sm-chu sm-chu0">Tuần này bang chưa có hoạt động.</p>`}</div>${tk.nd.length ? h`<p class="sm-chu">Bấm vào ${ic('phai', 13, 3)} để xem chi tiết công</p>` : ''}
   ${tam ? h`${vach}<div class="sm-cho">${cho('Lương chi tiết')}${cho('Ngân khố bang')}</div><p class="sm-chu">Hai mục này hiện đầy đủ sau khi bang nhập thu chi và chốt lương.</p>` : x.tongBang ? h`${vach}<div class="sm-h"><h2>Ngân khố bang</h2></div><div class="sm-kho">${kho('thu', 'Thu', t.thu, 'ok')}${kho('chi', 'Chi', t.chi, 'bad')}${kho('thuong', 'Thưởng', t.thuong, 'ok')}${kho('conlai', 'Còn lại', t.conLai, '')}</div>${t.phat > 0 ? h`<button type="button" class="sm-tong sm-phat" data-a="piTip" data-v="phat"><span>Phát lương<i class="ibtn" aria-hidden="true">i</i></span><b>${so(t.phat)} <small>kim</small></b></button>` : ''}` : ''}
-  <div class="sm-nut"><button type="button" data-a="doiVaiTro">Đổi mã khác</button></div>
+  <div class="sm-nut">${gdNut()}<button type="button" data-a="doiVaiTro">Đổi mã khác</button></div>
   </div><div class="sm-mep"></div></div>`;
 }
