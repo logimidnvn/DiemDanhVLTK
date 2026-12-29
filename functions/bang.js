@@ -113,7 +113,7 @@ async function dsBang(nguoiGoi) {
   if (nguoiGoi.chu) return ds.map(b => Object.assign({}, b, { quyen: ['XEM', 'CHAM_CONG', 'TINH_LUONG', 'ADMIN_BANG', 'CHU'] }));
   const quyen = nguoiGoi.quyen || {};
   return ds.filter(b => quyen[b.id] && auth.chuanHoaQuyen(quyen[b.id]).length)
-    .map(b => Object.assign({}, b, { quyen: auth.chuanHoaQuyen(quyen[b.id]).concat(cuaKhach.has(b.id) ? ['CHU'] : []) })); // khach thue duoc toan quyen o dung bang cua ho
+    .map(b => Object.assign({}, b, { quyen: auth.quyenThat(nguoiGoi, b.id).concat(cuaKhach.has(b.id) ? ['CHU'] : []) })); // khach thue duoc toan quyen o dung bang cua ho
 }
 
 /** Ma ngan cua bang dung trong link (#moi=s1). Dat 1 lan roi giu nguyen, doi ten bang link cu van chay.

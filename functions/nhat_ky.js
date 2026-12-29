@@ -71,7 +71,7 @@ async function ghi(u, q, kq) {
     const rieng = kq && kq._nk; if (kq) delete kq._nk;
     if (!kq || kq.ok === false || kq.xemTruoc || kq.daCo === true && q.action !== 'duyet' || q.xacNhan === false || q.xemTruoc) return;
     const m = V[q.action] || ['CAI', () => 'Thao tác ' + q.action];
-    const he = ['taoUser', 'suaUser', 'doiTen', 'doiMatKhau', 'datLaiTatCaMK', 'luuGemini', 'luuThuongMai', 'taoKhoaSePay', 'duyetDK', 'tuChoiDK', 'giaHanTay', 'xuLyGD', 'themBang', 'xoaLichVaCong'].indexOf(q.action) >= 0, ma = q.action === 'suaBang' || q.action === 'xoaBang' ? q.id : q.guild;
+    const he = ['taoUser', 'suaUser', 'doiTen', 'doiMatKhau', 'datLaiTatCaMK', 'luuGemini', 'luuThuongMai', 'taoKhoaSePay', 'duyetDK', 'tuChoiDK', 'giaHanTay', 'xuLyGD', 'capMKTam', 'themBang', 'xoaLichVaCong'].indexOf(q.action) >= 0, ma = q.action === 'suaBang' || q.action === 'xoaBang' ? q.id : q.guild;
     await them(m[0], rieng || m[1](q, kq), u.ten || u.id, he || !/^\w{1,40}$/.test(String(ma || '')) ? '' : ma);
   } catch (e) { console.error('[nhat_ky] khong ghi duoc', q.action, e && e.message); }
 }

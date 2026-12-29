@@ -150,7 +150,7 @@ async function xemThuongMai(u) {
   const gd = d => { const x = d.data(); return { id: d.id, luc: x.Luc, tien: x.Tien, can: x.Can, ma: DAU + x.Ma, bang: x.Ten, thang: x.Thang, kq: x.KQ, den: x.Den || '' }; }, moi = (a, b) => (a.luc < b.luc ? 1 : -1);
   return { ok: true, cai: { bat: c.Bat, gia: c.Gia, ngay: c.Ngay_Thu, nhac: c.Nhac, bank: c.Bank, zalo: c.Zalo, coKhoa: !!c.Khoa }, nganHang: NGAN_HANG,
     cho: dk.docs.map(d => { const x = d.data(); return { id: d.id, bang: x.Bang, server: x.Server, so: x.So_Nguoi, zalo: x.Zalo, luc: x.Luc }; }).sort((a, b) => (a.luc < b.luc ? -1 : 1)),
-    bang: ds.filter(b => b.active !== false).map(b => (b.Tm ? { id: b.id, ten: b.ten, loai: b.Tm.Loai, het: b.Tm.Het, con: conNgay(b.Tm.Het), zalo: b.Tm.Zalo || '', chu: b.Tm.Chu || '' } : { id: b.id, ten: b.ten, loai: 'FREE' })),
+    bang: ds.filter(b => b.active !== false).map(b => (b.Tm ? { id: b.id, ten: b.ten, loai: b.Tm.Loai, het: b.Tm.Het, con: conNgay(b.Tm.Het), zalo: b.Tm.Zalo || '', chu: b.Tm.Chu || '', thuKy: (b.Tm.TK || []).length } : { id: b.id, ten: b.ten, loai: 'FREE' })),
     thu: thang.docs.filter(d => d.data().KQ !== 'BO').reduce((a, d) => a + d.data().Tien, 0), vao: thang.docs.filter(d => !d.data().Can_Xem).map(gd).sort(moi).slice(0, 30), xem: xem.docs.map(gd).sort(moi) };
 }
 /** Sua tung phan. q: { bat?, gia?, ngay?, nhac?, zalo?, bank?: { bin, so, chu } } */

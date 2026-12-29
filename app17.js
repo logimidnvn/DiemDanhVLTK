@@ -4,6 +4,39 @@ const tmTien = n => so(n) + 'đ', tmNgay = d => d.slice(8) + '/' + d.slice(5, 7)
 const tmHan = () => (chu() ? null : (S.bang.find(b => b.id === S.g) || {}).han), tmKhoa = () => !!(tmHan() || {}).khoa, tmLink = () => location.href.split(/[?#]/)[0] + '#dangky', laDangKy = () => location.hash === '#dangky';
 const tmLogo = (k, c) => h`<span class="tm-logo ${c || ''}">${ic(k, 34, 2.4)}</span>`;
 
+/* ----- ô mật khẩu có nút mắt, ô nhập lại ----- */
+const oMK = (n, l, a = '', p) => h`<div class="f"><label class="mkl" for="mk_${n}">${l}</label><span class="mkw"><input id="mk_${n}" name="${n}" type="password" autocapitalize="none" spellcheck="false" ${new Raw(a)}><button type="button" class="mke" data-a="mkMat" aria-label="Hiện mật khẩu" aria-pressed="false">${ic('mat', 24, 2)}</button></span>${p && h`<span class="sub">${p}</span>`}</div>`;
+/** Hai ô: mật khẩu mới và nhập lại. Khớp hay chưa báo ngay dưới ô thứ hai; chưa khớp thì trình duyệt không cho gửi */
+const oMK2 = (n, l, a, p) => h`${oMK(n, l, a + ' autocomplete="new-password"', p)}${oMK(n + '2', 'Nhập lại ' + l.charAt(0).toLowerCase() + l.slice(1), 'required maxlength="40" autocomplete="new-password" data-lai="' + n + '"', h`<span id="mks_${n}" role="status"></span>`)}`;
+document.addEventListener('input', e => { const f = e.target.form, l = f && f.querySelector('#dkl'); if (l) l.textContent = ''; const b = f && f.querySelector('[data-lai]'); if (!b || (e.target !== b && e.target.name !== b.dataset.lai)) return; const s = $('#mks_' + b.dataset.lai), k = b.value.trim() === f[b.dataset.lai].value.trim(); b.setCustomValidity(k ? '' : 'Hai mật khẩu chưa khớp nhau'); s.textContent = !b.value ? '' : k ? 'Hai mật khẩu khớp nhau' : 'Hai mật khẩu chưa khớp'; s.className = k ? 'ok' : 'bad'; });
+document.addEventListener('mousedown', e => { if (e.target.closest && e.target.closest('.mke')) e.preventDefault(); }); // bấm mắt mà bàn phím không tụt
+
+/* ----- vào bằng mật khẩu tạm ----- */
+/** d: { lan, toiDa }. Lần cuối bắt buộc đổi. S.key đang giữ mật khẩu tạm vừa gõ, không ghi xuống máy */
+function veMKTam(d, lau) {
+  const het = d.lan >= d.toiDa, tam0 = S.key, con = d.toiDa - d.lan; document.title = 'Đổi mật khẩu - Điểm Danh Jx1'; scrollTo(0, 0);
+  app.innerHTML = out(h`<div class="tm-dk"><form id="fmt">${tmLogo('khoa', het ? 'r' : 'c')}<div><h1>${het ? 'Cần đổi mật khẩu' : 'Nên đổi mật khẩu'}</h1><p class="sub fs15">${het ? 'Đây là lần cuối dùng mật khẩu tạm. Đổi xong mới vào được.' : 'Bạn đang dùng mật khẩu tạm, lần ' + d.lan + ' trên ' + d.toiDa + '. Còn vào được ' + con + ' lần nữa.'}</p></div>
+  <div class="mkv ${het ? 'r' : ''}" role="img" aria-label="Đã dùng ${d.lan} trên ${d.toiDa} lần">${Array.from({ length: d.toiDa }, (_, i) => h`<i class="${i < d.lan ? 'on' : ''}"></i>`)}</div>
+  <input type="text" name="u" value="${S.user}" autocomplete="username" hidden><div class="box tm-o">${oMK2('moi', 'Mật khẩu mới', 'required minlength="8" maxlength="40"', 'Từ 8 ký tự')}</div><p class="bad" id="dkl" role="alert"></p>
+  <button class="btn main big">Đổi mật khẩu và vào</button>${!het && h`<button type="button" class="btn" id="mktSau">Để sau, vào luôn</button>`}<button type="button" class="btn chu" data-a="tmVe">Đăng nhập tài khoản khác</button></form></div>`);
+  const f = $('#fmt'), nut = [...f.querySelectorAll('.btn')], lam1 = async viec => { nut.forEach(b => { b.disabled = true; }); $('#dkl').textContent = ''; try { S.key = await viec(); await vao(lau === undefined ? true : lau); } catch (x) { S.key = tam0; if (x.don) return veMKTam(x.don, lau); if (!$('#dkl')) return veLogin(x.message); nut.forEach(b => { b.disabled = false; }); $('#dkl').textContent = x.message; } };
+  f.onsubmit = e => { e.preventDefault(); const moi = f.moi.value.trim(); lam1(async () => { soat(await gui({ action: 'doiMKTam', moi })); return moi; }); };
+  if (!het) $('#mktSau').onclick = () => lam1(async () => soat(await gui({ action: 'vaoTam' })).phien);
+}
+/** Bảng hiện mật khẩu tạm vừa cấp, chỉ hiện 1 lần. k: { id, ten, mk, toiDa } */
+function mkTamXong(k, ai, xong) {
+  const tin = 'Mật khẩu tạm vào Điểm Danh Jx1\nLink: ' + location.href.split(/[?#]/)[0] + '\nTên đăng nhập: ' + k.id + '\nMật khẩu tạm: ' + k.mk + '\nDùng được tối đa ' + k.toiDa + ' lần, trong 7 ngày. Vào rồi đổi mật khẩu ngay nhé.';
+  tam('Đã cấp mật khẩu tạm', h`Cho tài khoản <b>${k.id}</b>`, h`<div class="mkt"><span>Mật khẩu tạm</span><b>${k.mk.slice(0, 3)} ${k.mk.slice(3)}</b></div><p class="sub fs15">Dùng được tối đa ${k.toiDa} lần đăng nhập. App nhắc đổi mật khẩu mỗi lần vào, lần thứ ${k.toiDa} bắt buộc đổi.</p><button type="button" class="btn main big" data-a="chep" data-v="${tin}">${ic('chep', 20, 2)}Chép tin gửi ${ai}</button><p class="sub">Đóng bảng này là không xem lại được, chỉ cấp mới.</p>`, xong);
+}
+
+/* ----- thư ký: bang trưởng thuê tự tạo, tối đa 2 người ----- */
+const TK_VIEC = { CHAM_CONG: 'Chấm công, thành viên', TINH_LUONG: 'Lương, thu chi, đấu giá' };
+async function veThuKy() {
+  if (chu()) return ['', h`<p class="none">Trang này dành cho bang trưởng thuê phần mềm. Bang của bạn thêm người ở Người dùng và quyền.</p>`]; const r = await goi('xemThuKy', {}), n = r.list.length;
+  return ['Mỗi bang tối đa ' + r.toiDa + ' thư ký', h`${r.list.map(t => h`<section class="box dcg10"><div class="tm-ct"><span><strong>${t.ten}</strong><span class="sub fs15">Tên đăng nhập ${t.id}</span><span class="sub fs15">${t.viec.map(v => TK_VIEC[v]).join('. ')}</span></span><em class="tm-n ${t.tam ? 'c' : 'x'}">${t.tam ? 'Mật khẩu tạm' : 'Đang dùng'}</em></div><div class="g2 tk-n"><button type="button" class="btn" data-a="tkXoa" data-v="${t.id}" data-t="${t.ten}">Xoá</button><button type="button" class="btn nhat" data-a="tkCap" data-v="${t.id}" data-t="${t.ten}">Cấp lại mật khẩu</button></div></section>`)}
+  ${n < r.toiDa ? h`<button type="button" class="btn main big" data-a="tkThem">+ Thêm thư ký (${n}/${r.toiDa})</button>` : h`<div class="box"><p class="sub fs15">Đã đủ ${r.toiDa} thư ký. Xoá bớt một người để thêm người mới.</p></div>`}<p class="sub fs15">Thư ký không gia hạn, không thêm thư ký khác và không đổi được cài đặt của bang.</p>`];
+}
+
 /* ----- tạo tài khoản, chờ duyệt ----- */
 /** Dòng "Chưa có tài khoản" ở màn đăng nhập: chỉ hiện khi đang mở bán */
 async function tmMoiDK() { try { const r = await gui({ action: 'moDangKy' }), e = $('#tmdk'); if (r.mo && e) e.innerHTML = out(h`<button class="btn wide nhat" type="button" data-a="tmDK">Tạo tài khoản, dùng thử ${r.ngay} ngày</button>`); } catch { /* không có mạng thì thôi */ } }
@@ -13,13 +46,13 @@ async function veDangKy() {
   if (!r.mo) { app.innerHTML = out(h`<div class="login"><div class="sheet"><h1>Chưa mở đăng ký</h1><p class="sub fs15">Hiện chưa nhận thêm bang mới. Bạn quay lại sau nhé.</p><button class="btn main big" data-a="tmVe">Đăng nhập</button></div></div>`); return; }
   app.innerHTML = out(h`<div class="tm-dk"><form id="fdk" novalidate>${tmLogo('xong')}<div><h1>Dùng thử miễn phí ${r.ngay} ngày</h1><p class="sub fs15">Tạo tài khoản cho bang của bạn. Chưa cần trả tiền.</p></div>
   <div class="box tm-o">${o('bang', 'Tên bang', '', 'required maxlength="40" autocomplete="off"')}<div class="g2">${o('server', 'Server', '', 'maxlength="20" autocomplete="off" placeholder="S5"')}${o('soNguoi', 'Số người', '', 'required inputmode="numeric" autocomplete="off" placeholder="80"')}</div>${o('zalo', 'Số Zalo của bạn', '', 'required type="tel" inputmode="tel" autocomplete="tel" placeholder="0900000000"')}<p class="sub">Để admin liên hệ khi cần.</p></div>
-  <div class="box tm-o">${o('id', 'Tên đăng nhập', '', 'required maxlength="20" autocomplete="username" autocapitalize="none" spellcheck="false"')}<p class="sub">Chữ thường và số, 3 đến 20 ký tự.</p>${o('matKhau', 'Mật khẩu', '', 'required type="password" maxlength="40" autocomplete="new-password"')}<p class="sub">Từ 8 ký tự. Đừng dùng mật khẩu tài khoản game.</p></div>
+  <div class="box tm-o">${o('id', 'Tên đăng nhập', '', 'required maxlength="20" autocomplete="username" autocapitalize="none" spellcheck="false"')}<p class="sub">Chữ thường và số, 3 đến 20 ký tự.</p>${oMK2('matKhau', 'Mật khẩu', 'required maxlength="40"', 'Từ 8 ký tự. Đừng dùng mật khẩu tài khoản game.')}</div>
   <p class="bad" id="dkl" role="alert"></p><button class="btn main big">Tạo tài khoản</button><p class="sub tac">Không cần cài app, không hỏi tài khoản game.</p><button type="button" class="btn chu" data-a="tmVe">Đã có tài khoản? Đăng nhập</button></form></div>`);
   $('#fdk').onsubmit = async e => {
     e.preventDefault(); const f = e.target, q = Object.fromEntries(new FormData(f)), nut = f.querySelector('.main'), loi = (n, t) => { $('#dkl').textContent = t; if (n) f[n].focus(); };
     q.id = q.id.trim().toLowerCase(); q.matKhau = q.matKhau.trim();
     if (!q.bang.trim()) return loi('bang', 'Nhập tên bang'); if (!(+q.soNguoi > 0)) return loi('soNguoi', 'Nhập số người trong bang'); if (!/^0\d{9}$/.test(q.zalo.replace(/[\s.]/g, ''))) return loi('zalo', 'Số Zalo gồm 10 số, bắt đầu bằng 0');
-    if (!/^[a-z0-9]{3,20}$/.test(q.id)) return loi('id', 'Tên đăng nhập 3 đến 20 ký tự, chỉ chữ thường và số, không dấu'); if (q.matKhau.length < 8) return loi('matKhau', 'Mật khẩu cần từ 8 ký tự');
+    if (!/^[a-z0-9]{3,20}$/.test(q.id)) return loi('id', 'Tên đăng nhập 3 đến 20 ký tự, chỉ chữ thường và số, không dấu'); if (q.matKhau.length < 8) return loi('matKhau', 'Mật khẩu cần từ 8 ký tự'); if (q.matKhau2.trim() !== q.matKhau) return loi('matKhau2', 'Hai mật khẩu chưa khớp nhau'); delete q.matKhau2;
     nut.disabled = true; loi('', ''); try { soat(await gui({ action: 'dangKy', ...q })); } catch (x) { nut.disabled = false; return loi(/đăng nhập/.test(x.message) ? 'id' : '', x.message); }
     S.user = q.id; S.key = q.matKhau; nho.ghi('vl_user', S.user, true); nho.ghi('vl_key', S.key, true); history.replaceState(null, '', location.pathname + location.search); await vao(true);
   };
@@ -104,9 +137,12 @@ async function veThuongMai() {
   <div class="ds">${L[TML].map(b => { const n = tmNhanHan(b), t = h`<span><strong>${b.ten}</strong><span class="sub">${b.loai === 'FREE' ? 'Không có hạn dùng' : (b.loai === 'THU' ? 'Thử tới ' : 'Dùng tới ') + tmNgay(b.het)}</span></span><em class="tm-n ${n[0]}">${n[1]}</em>`; return b.loai === 'FREE' ? h`<div class="row">${t}</div>` : h`<button type="button" class="row cdr" data-a="tmBang" data-v="${b.id}">${t}${ic('phai', 20, 2.2)}</button>`; })}</div></section>`
     : h`<section class="box dcg10"><h2>Khi đang tắt</h2><p class="sub fs15">Trang đăng ký không mở. Không đếm hạn, không thu tiền, không khoá bang nào.</p><p class="sub fs15">${r.bang.filter(b => b.loai === 'FREE').map(b => b.ten).join(' và ')} luôn miễn phí, bật hay tắt đều không đổi.</p></section>`}`];
 }
-async function tmBangMo(id) {
-  const b = TM.bang.find(x => x.id === id), r = await hoi(b.ten, h`<div class="ke"><div><span>${b.loai === 'THU' ? 'Dùng thử tới' : 'Dùng tới'}</span><b>${tmNgay(b.het)}</b></div><div><span>Tên đăng nhập</span><b>${b.chu}</b></div><div><span>Zalo</span><b>${b.zalo}</b></div></div><label class="f">Cộng thêm số ngày<input name="ngay" inputmode="numeric" autocomplete="off" data-nf placeholder="30"></label><p class="sub">Dùng khi khách trả tiền mặt, hoặc bạn muốn tặng ngày.</p>`, 'Cộng ngày'); if (!r) return;
-  const k = await goi('giaHanTay', { id, ngay: +r.ngay }); bao('Đã gia hạn tới ' + tmNgay(k.den)); await ve();
+function tmBangMo(id) {
+  const b = TM.bang.find(x => x.id === id), d = (t, v) => h`<div><span>${t}</span><b>${v}</b></div>`;
+  tam(b.ten, tmNhanHan(b)[1], h`<div class="ke tm-ke">${d(b.loai === 'THU' ? 'Dùng thử tới' : 'Dùng tới', tmNgay(b.het))}${d('Tên đăng nhập', b.chu)}${d('Zalo', h`<a href="https://zalo.me/${b.zalo}" target="_blank" rel="noopener">${b.zalo}</a>`)}${d('Thư ký', b.thuKy + '/2')}</div>
+  <h3 class="tm-h">Khách quên mật khẩu</h3><p class="sub">Tạo mật khẩu tạm gửi cho khách. Mật khẩu cũ hết dùng ngay.</p><button type="button" class="btn nhat wide" data-a="tmCap" data-v="${b.chu}">${ic('khoa', 20, 2.2)}Cấp mật khẩu tạm</button>
+  <h3 class="tm-h">Cộng thêm ngày</h3><p class="sub">Khi khách trả tiền mặt, hoặc bạn muốn tặng ngày.</p><form id="tmcn" class="tm-cn"><input name="ngay" inputmode="numeric" autocomplete="off" placeholder="30" aria-label="Số ngày cộng thêm" required><button class="btn main">Cộng ngày</button></form>`);
+  $('#tmcn').onsubmit = async e => { e.preventDefault(); const nut = e.target.querySelector('.btn'); nut.disabled = true; try { const k = await goi('giaHanTay', { id, ngay: +e.target.ngay.value }); dlg.close(); bao('Đã gia hạn tới ' + tmNgay(k.den)); await ve(); } catch (x) { nut.disabled = false; bao(x.message); } };
 }
 
 /* ----- tài khoản chủ: giá, tài khoản nhận tiền, tiền đã vào ----- */
@@ -132,6 +168,11 @@ async function tmSePayDo() {
 }
 
 Object.assign(CB_A, {
+  mkMat: (v, d, b) => { const i = b.parentNode.querySelector('input'), hien = i.type === 'password'; i.type = hien ? 'text' : 'password'; b.setAttribute('aria-pressed', hien); b.setAttribute('aria-label', hien ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'); b.innerHTML = out(ic(hien ? 'matDong' : 'mat', 24, 2)); },
+  tmCap: async (v, d, b) => { b.disabled = true; try { mkTamXong(await goi('capMKTam', { id: v }), 'khách'); } catch (e) { b.disabled = false; throw e; } },
+  tkThem: async () => { const r = await hoi('Thêm thư ký', h`${o('ten', 'Tên', '', 'required maxlength="40" autocomplete="off"')}${o('id', 'Tên đăng nhập (chữ thường và số)', '', 'required pattern="[a-zA-Z0-9]{3,20}" maxlength="20" autocapitalize="none" spellcheck="false" autocomplete="off" title="3 đến 20 chữ không dấu hoặc số"')}<fieldset class="tk-v"><legend>Được làm</legend>${Object.entries(TK_VIEC).map(([k, t]) => h`<label class="ck"><input type="checkbox" name="${k}" checked>${t}</label>`)}</fieldset>`, 'Tạo'); if (!r) return; const k = await goi('themThuKy', { ten: r.ten, id: r.id, viec: Object.keys(TK_VIEC).filter(x => r[x]) }); await ve(); mkTamXong(k, 'thư ký'); },
+  tkCap: async (v, d) => { if (!await hoi('Cấp lại mật khẩu cho ' + d.t + '?', h`<p>Tạo mật khẩu tạm để gửi cho thư ký. Mật khẩu cũ hết dùng ngay.</p>`, 'Cấp')) return; const k = await goi('capMKTam', { id: v }); await ve(); mkTamXong(k, 'thư ký'); },
+  tkXoa: async (v, d) => { if (!await hoi('Xoá thư ký ' + d.t + '?', h`<p>Người này không đăng nhập được nữa. Công, lương họ đã ghi vẫn giữ nguyên.</p>`, 'Xoá', 'red')) return; await goi('xoaThuKy', { id: v }); bao('Đã xoá thư ký ' + d.t); await ve(); },
   tmDK: () => veDangKy(), tmVe: () => { ['vl_key'].forEach(nho.xoa); S.key = ''; if (location.hash) history.replaceState(null, '', location.pathname + location.search); veLogin(); }, tmHoi: async () => { await vao(true); if (!S.me) bao('Admin chưa duyệt, bạn xem lại sau nhé'); },
   ghChon: async v => { GH.n = +v; GH.don = null; GH.anh = ''; GH.loi = ''; await ve(); }, ghLai: () => { GH.loi = ''; ghVe(); return ghTao(); }, ghHoi: async () => { if (!await ghXet()) bao('Chưa thấy tiền vào. Vừa chuyển thì đợi thêm chút'); }, ghVao: () => { GH = null; den('cham'); },
   tmLoc: v => { TML = v; return ve(); }, tmBang: v => tmBangMo(v), tmSua: v => tmSuaDo(v), tmBank: () => tmBankDo(), tmSePay: () => tmSePayDo(),
