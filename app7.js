@@ -42,7 +42,7 @@ const HD_BUOC = {
     ['.sm-doi', 'Lương và công tuần này', 'Mở trang là thấy phiếu lương gần nhất. Bấm nút này để xem công tuần đang chạy, bấm lần nữa để quay về.'],
     ['.kh-the', 'Nhận tin qua Zalo', 'Bấm Kích hoạt Bot rồi nhắn tên bang hoặc mã của bạn cho Bot, chỉ làm 1 lần.'],
     ['.sm-lon', 'Số kim bạn nhận', 'Tuần chưa chốt thì hiện Công tạm tính. Có dấu Đã Chốt là số kim chính thức.'],
-    ['.sm-ds li,.sm-cho', 'Lương tính từ đâu', 'Bấm chữ i để xem cách tính từng dòng. Tuần chưa chốt thì mục này chưa có số.'],
+    ['.sm-ds li,.sm-cho', 'Lương tính từ đâu', 'Bấm vào dòng hoặc chữ i để xem cách tính từng dòng. Tuần chưa chốt thì mục này chưa có số.'],
     ['.sm-ngay', 'Điểm danh trong tuần', 'Số trong ô là số buổi bạn đã đi. Chạm tên hoạt động bên dưới để xem có đi hay vắng.'],
     ['.sm-kho', 'Ngân khố bang', 'Thu, chi, thưởng và số còn lại để chia lương của cả bang.'],
     ['#trogiup', 'Cần giúp thì bấm dấu hỏi', 'Mở lại chỉ dẫn này và các câu hỏi hay gặp bất cứ lúc nào.']]
@@ -158,7 +158,7 @@ const hdXong = (t, het) => { const o = hdNhoXem(); o[t] = 1; if (het) o.het = 1;
 const hdBuocCo = t => (HD_BUOC[t] || []).map(b => { const e = [...document.querySelectorAll(b[0])].find(x => x.offsetWidth); return e && [b[3] && e.closest(b[3]) || e, b[1], b[2]]; }).filter(Boolean);
 const hdDon = () => document.querySelectorAll('.den,.chan,.chi').forEach(e => e.remove());
 /** Tự hiện một lần cho mỗi trang; bấm Bỏ qua thì không tự hiện ở trang nào nữa */
-function hdTuDong(t) { const o = hdNhoXem(); if (o.het || o[t] || dlg.open || $('.chi')) return; if (t === 'cham' && nho.doc('vl_hd')) return; if (hdBuocCo(t).length > 1) chiDan(0); }
+function hdTuDong(t) { const o = hdNhoXem(); if (o.het || o[t] || document.querySelector('dialog[open]') || $('.chi')) return; if (t === 'cham' && nho.doc('vl_hd')) return; if (hdBuocCo(t).length > 1) chiDan(0); }
 function chiDan(i = 0) {
   hdDon(); const t = hdTrang(), ds = hdBuocCo(t); if (i >= ds.length) { hdXong(t); return; }
   const [e, ten, noi] = ds[i]; e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(), k = 6, tren = r.top - 24 > innerHeight - r.bottom, cuoi = i + 1 === ds.length;
