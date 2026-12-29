@@ -326,12 +326,15 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('.chi'))
 dlg.addEventListener('click', e => { if (e.target === dlg && dlg.querySelector('.tam') && !dlg.querySelector('.luu')) dlg.close(); });
 addEventListener('hashchange', () => { hdDon(); if (linkBang() || fmMoi()) return location.reload(); if (linkXem() || S.xemLink) return moLinkXem(); if (S.me) { if (dlg.open) dlg.close(); if (soNB()) { bao('Đã bỏ ' + soNB() + ' thay đổi công chưa lưu'); S.nb = {}; } swOpen = null; scrollTo(0, 0); ve(); } }); addEventListener('resize', () => { if ($('.chi')) chiDan(+$('.chi .main').dataset.v - 1); }); setInterval(() => { if (!document.hidden) chuong(); }, 300000); document.addEventListener('visibilitychange', () => { if (!document.hidden && S.me) chuong(); });
 S.url = API_URL || nho.doc('vl_url'); S.user = nho.doc('vl_user'); S.key = nho.doc('vl_key');
-if (linkXem()) moLinkXem();
-else if (fmMoi()) veMoi();
-else if (linkBang()) { S.vaoSan = sdLink(); const ma = maCuaBang(linkBang()); ma ? vaoCaNhan(ma) : veTimMa(); }
-else if (S.url && S.user && S.key) vao();
-else if (nho.doc('vl_vt') === 'player') { const ma = nho.doc('vl_ma'); ma ? vaoCaNhan(ma) : veTimMa(); }
-else veBanLaAi();
+function khoiDong() {
+  if (linkXem()) moLinkXem();
+  else if (fmMoi()) veMoi();
+  else if (linkBang()) { S.vaoSan = sdLink(); const ma = maCuaBang(linkBang()); ma ? vaoCaNhan(ma) : veTimMa(); }
+  else if (S.url && S.user && S.key) vao();
+  else if (nho.doc('vl_vt') === 'player') { const ma = nho.doc('vl_ma'); ma ? vaoCaNhan(ma) : veTimMa(); }
+  else veBanLaAi();
+}
+linkNgan() ? giaiLink(khoiDong) : khoiDong();
 
 /* Phông chữ tải sau để không chặn màn hình đầu tiên */
 document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap' }));
