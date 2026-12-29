@@ -111,7 +111,7 @@ async function dsBangChu() {
 function phanBangChu(cfg, u, P) {
   const c = cfg.Bang_Chu; if (!c || !c.user || c.user !== u.id || !P.on) return null;
   const kim = (P.kim || []).filter(k => k.Active !== false && k.Bang_Chu), ten = ma => (P.dsLoai.find(l => l.ma === ma) || {}).ten || '', r = P.rows.find(x => Number(x.stt) === Number(c.stt));
-  const ung = kim.filter(k => k.Loai === 'CHI').map(k => { const g = String(k.Ghi_Chu || 'chi').trim(); return { ten: ('Hoàn ' + g.charAt(0).toLowerCase() + g.slice(1) + ' ' + ten(k.Quy)).trim(), kim: Number(k.So_Kim) }; });
+  const ung = kim.filter(k => k.Loai === 'CHI').map(k => { const g = String(k.Ghi_Chu || 'chi').trim(); return { ten: ('Hoàn ' + g.charAt(0).toLowerCase() + g.slice(1) + ' ' + (k.Muc ? (k.Muc === 'KHAC' ? '' : k.Muc_Ten) : ten(k.Quy))).trim(), kim: Number(k.So_Kim) }; });
   const taiTro = tron(kim.filter(k => k.Loai === 'RIENG').reduce((a, k) => a + Number(k.So_Kim), 0)), luong = r ? r.tongKim : 0;
   return { stt: Number(c.stt), ung, luong, taiTro, nhan: tron(ung.reduce((a, x) => a + x.kim, 0) + luong - taiTro) };
 }
