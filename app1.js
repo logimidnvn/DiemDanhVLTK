@@ -7,6 +7,7 @@ function ghiNho() { clearTimeout(hen); hen = setTimeout(() => { try { khoDem().s
 async function gui(q) {
   let r; try { r = await fetch(S.url, { method: 'POST', body: JSON.stringify({ ...q, user: S.user, key: S.key }) }); } catch { throw new Error('Không kết nối được. Kiểm tra mạng hoặc link hệ thống.'); }
   let j; try { j = JSON.parse(await r.text()); } catch { throw new Error('Link hệ thống trả về nội dung lạ. Kiểm tra Apps Script đã triển khai với quyền "Bất kỳ ai".'); }
+  if (j.code === 'CHO_DUYET' || j.code === 'TU_CHOI') throw Object.assign(new Error('Tài khoản đang chờ duyệt'), { don: j });
   if (j.code === 'SAI_DANG_NHAP') { xoaNho(); if (S.me) { S.me = null; ve(); } throw new Error('Sai tên đăng nhập hoặc khóa, hoặc tài khoản đã bị khóa.'); }
   return j;
 }
@@ -63,7 +64,7 @@ function khung(t, phu, than, full, hd) {
   thayNoi(out(h`<div class="app p-${t} ${full ? 'rong' : ''}"><nav class="side" aria-label="Menu"><b>Điểm Danh Jx1</b>${nav(22)}</nav>
   <header class="top"><span class="gsb"><select class="gs" id="gs" aria-label="Chọn bang">${S.bang.map(b => h`<option value="${b.id}" ${b.id === S.g ? 'selected' : ''}>${b.ten}</option>`)}</select>${ic('xuong', 18, 2.2)}</span>
   <span><button class="tron" type="button" data-a="troGiup" aria-label="Trợ giúp" id="nhd">?</button><a class="tron" href="#viec" aria-label="Việc cần làm, ${n} việc" id="nch">${ic('chuong', 22)}${n > 0 && h`<i>${n}</i>`}</a></span></header>
-  <main><div class="tt">${con && h`<a href="#${CHA[t] || (co('CHAM_CONG') ? 'cham' : 'luong')}" aria-label="Quay lại">${ic('trai', 26, 2.3)}</a>`}<div><h1>${MH[t][0]}</h1><p id="phu">${phu}</p></div></div>${than}</main>${hd && h`<div class="hd">${hd}</div>`}<nav class="nav" aria-label="Menu chính">${nav(24)}</nav></div>`));
+  <main><div class="tt">${con && h`<a href="#${CHA[t] || (co('CHAM_CONG') ? 'cham' : 'luong')}" aria-label="Quay lại">${ic('trai', 26, 2.3)}</a>`}<div><h1>${MH[t][0]}</h1><p id="phu">${phu}</p></div></div>${tmDai(t)}${than}</main>${hd && h`<div class="hd">${hd}</div>`}<nav class="nav" aria-label="Menu chính">${nav(24)}</nav></div>`));
   document.title = (n ? '(' + n + ') ' : '') + 'Điểm Danh Jx1';
 }
 function lamMoi() {
@@ -74,7 +75,7 @@ function lamMoi() {
 async function ve() {
   if (!S.me) return veLogin();
   const t = trang(), l = ++luot, cho = !app.querySelector('.app') || S.t !== t ? setTimeout(() => { if (l === luot) khung(t, 'Đang tải...', XUONG); }, app.querySelector('.app') ? 90 : 0) : 0; S.t = t; // có sẵn dữ liệu thì đổi trang ngay, không nháy
-  try { const v = await MH[t][2](); clearTimeout(cho); if (l !== luot || !S.me) return; khung(t, v[0], v[1], v[2], v[4]); if (v[3]) v[3](); hdTuDong(t); }
+  try { const v = await (t === 'cham' && tmKhoa() ? veHetHan : MH[t][2])(); clearTimeout(cho); if (l !== luot || !S.me) return; khung(t, v[0], v[1], v[2], v[4]); if (v[3]) v[3](); hdTuDong(t); }
   catch (e) { clearTimeout(cho); if (l === luot && S.me) khung(t, 'Chưa tải được', h`<div class="alert"><p>${e.message}</p><button class="btn" data-a="lai">Tải lại</button></div>`); }
 }
 async function chuong() {
@@ -88,7 +89,7 @@ function veLogin(loi) {
   app.innerHTML = out(h`<div class="login"><form id="fl"><h1>Điểm Danh Jx1</h1>${loi && h`<p class="bad" role="alert">${loi}</p>`}${!API_URL && o('url', 'Link hệ thống (chỉ nhập 1 lần)', S.url, 'type="url" required placeholder="https://script.google.com/macros/s/.../exec"')}
   ${o('user', 'Tên đăng nhập', S.user, 'required autocomplete="username" autocapitalize="none"')}${o('key', 'Mật khẩu', '', 'required type="password" autocomplete="current-password"')}
   <label style="display:flex;gap:10px;align-items:center"><input type="checkbox" name="nho" checked>Nhớ trên máy này</label><button class="btn main big">Đăng nhập</button><p class="sub">Quên mật khẩu thì nhờ tài khoản chủ đặt lại.</p>
-  <button class="btn chu" type="button" data-a="doiVaiTro">Không phải bạn? Chọn lại vai trò</button></form></div>`);
+  <button class="btn chu" type="button" data-a="doiVaiTro">Không phải bạn? Chọn lại vai trò</button><div id="tmdk"></div></form></div>`); tmMoiDK();
   $('#fl').onsubmit = async e => { e.preventDefault(); const f = Object.fromEntries(new FormData(e.target)); if (!API_URL) { S.url = f.url.trim(); if (!/^https:\/\/script\.google\.com\/|^http:\/\/(localhost|127\.0\.0\.1)[:/]/.test(S.url)) return veLogin('Link hệ thống phải bắt đầu bằng https://script.google.com/'); }
     S.user = f.user.trim().toLowerCase(); S.key = f.key.trim(); await vao(!!f.nho); };
 }
@@ -131,7 +132,7 @@ async function vao(lau) {
   try { const r = await goi('toi'); if (!r.bang.length) throw new Error('Tài khoản chưa được cấp quyền vào bang nào.'); S.me = r.user; S.bang = r.bang;
     if (lau !== undefined) { ['vl_url', 'vl_user', 'vl_key'].forEach(nho.xoa); nho.ghi('vl_url', S.url, true); nho.ghi('vl_user', S.user, true); nho.ghi('vl_key', S.key, lau); }
     const g = nho.doc('vl_g'); S.g = S.bang.some(b => b.id === g) ? g : S.bang[0].id; S.ngay = homNay(); ve(); chuong(); tienDoc();
-  } catch (e) { S.me = null; veLogin(e.message); }
+  } catch (e) { S.me = null; if (e.don) return veChoDuyet(e.don); veLogin(e.message); }
 }
 function hoatDong(x, d) {
   return x.events.filter(e => +e.Thu === thu(d)).map(e => { const i = x.cot.indexOf(e.Event_ID + '@' + d), n = i < 0 ? 0 : x.rows.filter(r => +r.cham[i] > 0).length, r = x.review.filter(v => v.Event_ID === e.Event_ID && v.Date === d).length, bat = batJs(e.Active); return { e, d, n, r, c: soCong(x, i), bat, st: n || r ? 'xong' : !bat ? 'tat' : gioSo(d, e.Gio) <= Date.now() ? 'cho' : 'sau' }; }).sort((a, b) => a.e.Gio < b.e.Gio ? -1 : 1); // hiện cả hoạt động đang tắt (xám, không bấm được), đồng nhất với trang Lịch hoạt động
