@@ -16,6 +16,7 @@ async function moPhieu(q, t = {}) {
   if (r.code === 'TAO_MK' || r.code === 'CAN_MK') return mkVao(r.code === 'TAO_MK' ? 'tao' : 'vao', q, { ...t, ai: r });
   if (r.code === 'DA_ROI') return mkKhung('Không vào được', '', h`<p class="kh-giua">Bạn không còn trong danh sách bang nên không xem được trang lương.</p><p class="kh-phu giua">Nếu có nhầm lẫn, liên hệ Thư ký bang.</p>`);
   if (r.code === 'MA_SAI' && q.ma) { const o1 = mayDoc(), k = Object.keys(o1).find(x => x.includes('|') && o1[x] === q.ma); if (k) { const [guild, stt] = k.split('|'); return moPhieu({ guild, stt: +stt }, t); } } // thư ký cấp mã định danh mới: máy đã nhớ vẫn nhận ra người
+  if (r.code === 'MA_SAI' && !S.xemLink && linkBang() && q.ma && q.ma === nho.doc('vl_ma')) { nho.xoa('vl_ma'); return veTimMa('Mã cũ trên máy này đã được cấp lại. Gõ STT hoặc tên để vào.'); } // mở link chung của bang bằng máy nhớ mã cũ: cho tìm lại, không báo mã sai
   if (!r.ok) return S.xemLink || q.guild ? mkKhung('Chưa mở được', '', h`<p class="kh-giua">Link hoặc mã này không còn dùng được, có thể mã đã được cấp lại.</p><p class="kh-phu giua">Liên hệ Thư ký bang để lấy link mới.</p>`) : veNhapMa('Mã không đúng. Liên hệ thư ký bang để được cấp lại mã.');
   if (q.guild && r.ma && !t.may && mayCua(q) && mayDoc()[q.guild + '|' + q.stt] !== r.ma) mayNho(r.ma, mayCua(q), q);
   S.ca = r; S.maRieng = r.ma || q.ma; S.mayTam = t.may || ''; S.caDoi = r.tuan ? r.tuan.doi : doi || 0;
