@@ -140,6 +140,9 @@ async function xemNhomPL(q) {
   return { ok: true, nhom: await dsNhomPL(q.guild) };
 }
 
+/** Hoat dong danh giai dang dung cung ten: hai muc trung ten thi nhap thu chi de chon nham */
+const trungGiai = (cfg, ten) => (cfg.Giai || []).some(x => !x.an && String(x.ten).toLowerCase() === ten.toLowerCase());
+
 /** Them 1 nhom phan loai moi - tu sinh ma rieng (khong trung 6 ma mac dinh/ma dang co), tu gan mau ke tiep
  * chua dung (khong can chon mau tay). Dung chung cho ca Thu lan Chi.
  * q: { guild, ten } */
@@ -150,7 +153,7 @@ async function themNhomPL(q) {
   const ds = cfg.Danh_Sach_Loai !== undefined ? cfg.Danh_Sach_Loai.slice() : MA_LOAI_MAC_DINH.slice();
   if (ds.length >= SO_NHOM_TOI_DA) throw new Error('Đã đạt tối đa ' + SO_NHOM_TOI_DA + ' nhóm');
   const tenHienTai = ds.map(ma => cfg['Ten_Loai_' + ma] || ma);
-  if (tenHienTai.some(t => t.toLowerCase() === ten.toLowerCase())) throw new Error('Tên nhóm này đã có');
+  if (tenHienTai.some(t => t.toLowerCase() === ten.toLowerCase()) || trungGiai(cfg, ten)) throw new Error('Tên nhóm này đã có');
   // Them lai dung ten loai da xoa: dung lai ma cu de noi lien voi cong va thu/chi truoc do
   const an = cfg.Loai_An || [], maCu = an.find(ma => (cfg['Ten_Loai_' + ma] || ma).toLowerCase() === ten.toLowerCase());
   if (maCu) {
@@ -182,7 +185,7 @@ async function suaNhomPL(q) {
   const ds = cfg.Danh_Sach_Loai !== undefined ? cfg.Danh_Sach_Loai : MA_LOAI_MAC_DINH;
   if (ds.indexOf(ma) < 0) throw new Error('Không có nhóm này');
   const trungTen = ds.filter(m => m !== ma).some(m => (cfg['Ten_Loai_' + m] || m).toLowerCase() === ten.toLowerCase());
-  if (trungTen) throw new Error('Tên nhóm này đã có');
+  if (trungTen || trungGiai(cfg, ten)) throw new Error('Tên nhóm này đã có');
   await dbio.datCauHinh(q.guild, 'Ten_Loai_' + ma, ten);
   return { ok: true, nhom: await dsNhomPL(q.guild) };
 }
