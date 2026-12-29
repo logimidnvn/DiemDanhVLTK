@@ -69,7 +69,7 @@ function dsInfoPopup(x, v) {
     let n = nhom.find(y => y.key === key); if (!n) nhom.push(n = { key, k, quy, tong: 0, goc: 0, ds: [] }); n.tong += Number(k.So_Kim) || 0; n.goc += Number(k.Tong_Goc || k.So_Kim) || 0; n.ds.push(k);
   });
   const tron2 = a => Math.round(a * 100) / 100, dong = n => {
-    const rieng = n.quy === 'CHUNG' && !n.k.Nguon, cl = rieng ? 'c-KHAC' : lop(n.quy), nhan = n.k.Nguon ? n.k.Nguon_Ten : rieng ? 'Riêng' : tenL(n.quy) || n.quy, giai = +n.k.Ty_Le > 0;
+    const rieng = n.quy === 'CHUNG' && !n.k.Nguon, cl = rieng ? 'c-KHAC' : lop(n.quy), nhan = n.k.Nguon ? n.k.Nguon_Ten : n.k.Muc ? n.k.Muc_Ten : rieng ? 'Riêng' : tenL(n.quy) || n.quy, giai = +n.k.Ty_Le > 0;
     const phu = v === 'RIENG' ? n.ds.length + ' người' + (n.k.Nguon === 'HOAN' ? '' : n.k.Nguon ? ' · kim đánh giải' : n.k.Ghi_Chu ? ' · ' + n.k.Ghi_Chu : '') : giai ? so(tron2(n.tong / n.goc * 100)) + '% của ' + so(n.goc) : n.k.Nguon === 'HOAN' ? 'cho người đi' : n.k.Nguon ? n.ds.length + ' khoản đấu giá' : n.k.Ghi_Chu || '';
     const d = h`<span class="ichip ${cl}">${nhan}</span><span class="isub">${phu}</span><b class="${lopSo}">${dau}${so(tron2(n.tong))} kim</b>`;
     return n.k.Nguon && v === 'THU' ? h`<details class="imo ${cl}" open><summary class="irow ${cl}">${d}${ic('phai', 14, 2.6)}</summary>${n.ds.map(k => h`<div class="imon"><span>${k.Vat_Pham}${+k.So_Luong > 1 ? ' ×' + so(k.So_Luong) : ''}${k.Ghi_Chu ? h`<small>${k.Ghi_Chu}</small>` : ''}</span><b>${so(k.Tong_Goc || k.So_Kim)}</b></div>`)}</details>` : h`<div class="irow ${cl}">${d}</div>`;
