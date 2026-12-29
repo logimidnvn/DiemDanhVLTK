@@ -6,7 +6,7 @@ const dbio = require('./db');
 const payroll = require('./payroll');
 const { xemLuongTuan } = require('./luong');
 const { hienTuan } = require('./lich_tuan');
-const { tienPhat } = require('./dau_gia');
+const { tienPhat, nguon } = require('./dau_gia');
 const { layKimTuan } = require('./luong');
 const { dsKiem } = require('./kiem_ten');
 const { phanBangChu, caiHoan } = require('./hoan_kim');
@@ -69,9 +69,9 @@ async function xem(guildId, date, u) {
 
   // Tuan da chot: luong dung so dong bang, con kim da nhan hay chua thi theo hien tai
   const tien = payrollInfo.on ? tienPhat(daChot ? await layKimTuan(guildId, week.sheet) : payrollInfo.kim || [], (payrollInfo.tong || {}).canPhat || 0, payrollInfo) : null;
-  const cfg = payrollInfo.on ? await dbio.cauHinh(guildId) : {}, bangChu = u && payrollInfo.on ? phanBangChu(cfg, u, payrollInfo) : null; // chi tai khoan Bang chu cua bang nay moi nhan duoc
+  const cfg = payrollInfo.on ? await dbio.cauHinh(guildId) : {}, bangChu = u && payrollInfo.on ? phanBangChu(cfg, u, payrollInfo) : null, ng = payrollInfo.on ? await nguon(guildId) : null; // chi tai khoan Bang chu cua bang nay moi nhan duoc
   return {
-    ok: true, tien, bangChu, hoan: payrollInfo.hoan || [], chiaTrong: (!daChot && payrollInfo.chiaTrong) || [], hoanCai: caiHoan(cfg, week.start), giuPhieu: !!(chot && chot.Phieu_Cho), daChot, week, events, cot, evLoai,
+    ok: true, tien, bangChu, giai: ng ? ng.giai.map(x => ({ ma: x.ma, ten: x.ten, mau: x.mau || 0 })) : [], quyGiai: ng ? ng.quy : '', hoan: payrollInfo.hoan || [], chiaTrong: (!daChot && payrollInfo.chiaTrong) || [], hoanCai: caiHoan(cfg, week.start), giuPhieu: !!(chot && chot.Phieu_Cho), daChot, week, events, cot, evLoai,
     dsLoai: payrollInfo.dsLoai || [], loai: payrollInfo.loai || [],
     cachChia: payrollInfo.theoLoai ? 'THEO_LOAI' : 'TONG',
     tinhLuong: !!payrollInfo.on, coSheet: true,
