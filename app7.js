@@ -111,6 +111,7 @@ const HD_NHANH = [
   ['Tôi muốn đổi mật khẩu đăng nhập?', 'Vào Cài đặt, bấm Đổi mật khẩu.', 'caidat', 'Mở Cài đặt', 'pass tài khoản admin quản lý']];
 const HD_NHANH2 = [
   ['Phát nhầm người, bỏ đánh dấu sao?', 'Mở Lương, vào mục Phát, chạm lại vào ô của người đó để bỏ dấu đã phát. Lưu ngay, không phải bấm thêm.', 'luong', 'Mở Lương', 'trả lương nhầm người tick nhầm bỏ tick đã phát'],
+  ['Lấy link gửi cho người chơi ở đâu?', 'Vào Cài đặt, Link của bang. Có đủ link đăng ký mới, xem lương, đấu giá và trang quản trị, bấm Chép link hoặc Chép kèm lời nhắn rồi dán vào nhóm Zalo.', 'linkbang', 'Mở Link của bang', 'link dang ky xem luong dau gia chep sao chep gui nhom'],
   ['Chấm bù sau khi đã nhập kim?', 'Cứ chấm bù khi tuần chưa chốt. App tự tính lại lương, thưởng chia đều và hoàn kim theo công mới, không phải nhập lại. Thưởng Riêng, BHTA, Lục Đại do bạn tự chọn người nên không tự đổi.', 'cham', 'Mở Chấm công', 'chia lại tính lại tự động công bù nhập rồi thu chi thưởng'],
   ['Hoàn kim cho người đi mà hoạt động không có thu?', 'Mở Lương, mục Thưởng, bấm + Thêm thưởng hoặc hoàn kim, chọn Hoàn kim. Chọn hoạt động, số kim mỗi người, và Có đi nhưng không có thu vào. Đặt một lần, các tuần sau app tự tính.', 'luong', 'Mở Lương', 'hoàn mb mạn bắc trả lại kim'],
   ['Bang chủ bỏ tiền túi thưởng thì nhập sao?', 'Ở mục Thưởng, khi chia thì đánh dấu Bang chủ tài trợ. Khoản này không trừ lương và không hoàn lại.', 'luong', 'Mở Lương', 'tài trợ tiền túi tặng kim bang chủ'],

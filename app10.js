@@ -5,7 +5,7 @@
 async function veCaiDat() {
   const tenQ = chu() ? 'tài khoản chủ' : (quyenCua().map(k => TENQ[k]).filter(Boolean).join(', ') || 'Không có quyền'), mot = S.bang.length === 1 && !chu();
   return [tenQ.charAt(0).toUpperCase() + tenQ.slice(1), h`<div class="ds"><div class="row"><span><span class="sub">Tên hiển thị của bạn</span><strong style="font-size:18px">${S.me.ten}</strong><span class="sub">Tên đăng nhập: ${S.me.id}</span></span><button class="btn sm nhat" data-a="doiTen">Đổi tên</button></div><button type="button" class="row cdr" data-a="doiMatKhau"><span><strong>Đổi mật khẩu</strong></span>${ic('phai', 22, 2.2)}</button></div>
-  ${quyenCua().some(k => k !== 'XEM') && h`<section class="dsev"><h2 class="cdh">Bang</h2><div class="ds">${di(mot ? 'bangct' : 'bang', 'Quản lý bang', mot ? tenBang() : 'Lịch, lương, chấm công, form người mới')}</div></section>`}
+  ${quyenCua().some(k => k !== 'XEM') && h`<section class="dsev"><h2 class="cdh">Bang</h2><div class="ds">${di(mot ? 'bangct' : 'bang', 'Quản lý bang', mot ? tenBang() : 'Lịch, lương, chấm công, form người mới')}${di('linkbang', 'Link của bang', 'Đăng ký, xem lương, đấu giá')}</div></section>`}
   <section class="dsev"><h2 class="cdh">Ứng dụng</h2><div class="ds"><div class="row cdm"><strong>Màu nền</strong>${seg([['auto', 'Theo máy'], ['sang', 'Sáng'], ['toi', 'Tối']], nho.doc('vl_mau') || 'auto', 'mau', 'Màu nền')}</div>${di('huongdan', 'Trung tâm trợ giúp', 'Gõ câu hỏi, app chỉ cách làm')}</div></section>
   ${chu() && h`<section class="dsev"><h2 class="cdh">Hệ thống</h2><div class="ds">${gmDong()}${di('user', 'Người dùng và quyền', 'Thêm, sửa, khoá')}${di('nhatky', 'Nhật ký thao tác', 'Ai làm gì, lúc nào')}${di('saoluu', 'Sao lưu mỗi đêm', h`<span id="slg">${slGan()}</span>`)}<button type="button" class="row cdr" data-a="xoaLichCong"><span><strong class="bad">Xoá lịch, chấm công, thu chi thưởng</strong><span class="sub">Áp dụng cho mọi bang</span></span></button></div></section>`}<button class="btn wide" data-a="ra">Đăng xuất</button>`];
 }
@@ -36,8 +36,10 @@ async function cdChonDo(k) {
   if (!r || !r.v || r.v === cu) return; await goi(c[3], { [c[4]]: r.v }); bao('Đã lưu'); await ve();
 }
 
+const doiBangDo = v => { if (S.g !== v) { S.g = v; nho.ghi('vl_g', v, true); S.x = null; S.tvN = null; S.nb = {}; S.wtv = ''; } };
+
 /* ----- Form người mới: trang của bang ----- */
-const fmLinkBang = () => location.href.split(/[?#]/)[0] + '#moi=' + S.g, fmCho = () => S.viec.filter(v => v.guild === S.g && v.loai === 'DON_MOI').reduce((a, v) => a + v.soLuong, 0);
+const fmLinkBang = () => linkCua('moi'), fmCho = () => S.viec.filter(v => v.guild === S.g && v.loai === 'DON_MOI').reduce((a, v) => a + v.soLuong, 0);
 const fmLoiMoi = () => 'FORM NGƯỜI MỚI\nBANG ' + tenBangMoi().toUpperCase() + '\n\nAnh em mới vào bang bấm link, điền thông tin, app tự cấp STT:\n' + fmLinkBang() + '\n\nMỗi người chỉ điền 1 lần. Ai đã có trong danh sách thì không cần điền.';
 const fmTheTV = () => { if (!co('CHAM_CONG')) return ''; const n = fmCho(); return h`<section class="box fmt"><div><h2>Form người mới</h2><p class="sub">Gửi link cho người mới tự điền</p></div><div class="g2"><button type="button" class="btn sm nhat" data-a="chep" data-v="${fmLinkBang()}">${ic('chep', 17, 2)}Chép link</button><a class="btn sm ${n ? 'main' : ''}" href="#duyetmoi">Duyệt${n ? ' (' + n + ')' : ' người mới'}</a></div></section><div class="ds">${di('itdi', 'Ít hoạt động', idSo() ? h`<b class="bad">${idSo()} người cần xem</b>` : 'Ai vắng nhiều tuần liền')}</div>`; };
 async function veFormMoi() {
@@ -45,6 +47,15 @@ async function veFormMoi() {
   return [tenBang(), h`<div class="ds"><div class="row"><span><strong>Nhận người mới</strong><span class="sub">${f.mo ? 'Đang nhận' : 'Đang tắt, người chơi không điền được'}, còn ${d.soTrong} số trống</span></span>${co('ADMIN_BANG') && sw('fmMo', f.mo, 'Nhận người mới')}</div></div>
   <section class="box dcg10"><h2 class="fs15" style="margin:0">Link gửi cho người chơi</h2><p class="fmu">${fmLinkBang()}</p><button type="button" class="btn main big" data-a="chep" data-v="${fmLinkBang()}">${ic('chep', 20, 2)}Chép link form</button><button type="button" class="btn wide nhat" data-a="fmChepMoi">Chép lời nhắn kèm link</button><p class="sub">Dán vào nhóm Zalo của bang hoặc gửi riêng cho người mới.</p></section>
   <div class="ds">${di('duyetmoi', 'Duyệt người mới', n ? h`<b class="bad">${n} người đang chờ</b>` : 'Chưa có ai chờ duyệt')}${co('ADMIN_BANG') && di('formsua', 'Nội dung form', f.cau.length + ' câu hỏi, ' + (bb === f.cau.length ? 'đều bắt buộc' : bb + ' câu bắt buộc'))}</div>`];
+}
+
+/* ----- Link của bang: mọi link gửi đi nằm một chỗ. Tin từng phiên đấu giá vẫn chép ở Sàn đấu ----- */
+const lkLoi = loai => { const b = 'BANG ' + tenBangMoi().replace(/^bang\s+/i, '').toUpperCase(), l = linkCua(loai); return loai === 'moi' ? fmLoiMoi() : loai === 'bang' ? 'XEM CÔNG VÀ LƯƠNG\n' + b + '\n\nAnh em bấm link, gõ STT hoặc tên để xem công và lương:\n' + l + '\n\nLần đầu vào bạn tạo mật khẩu, lần sau máy tự nhớ.' : 'SÀN ĐẤU GIÁ\n' + b + '\n\nAnh em bấm link để xem món đang đấu và trả giá:\n' + l; };
+async function veLinkBang() {
+  let tat = false; if (co('CHAM_CONG')) try { tat = !(await goi('xemForm', {})).mo; } catch { /* không đọc được thì chỉ thiếu dòng nhắc */ }
+  const the = (loai, ten, phu, luuY) => { const l = loai ? linkCua(loai) : location.href.split(/[?#]/)[0]; return h`<section class="box lkb"><div class="lkb-d"><span><h2>${ten}</h2><p class="sub">${phu}</p></span><a class="btn sm nhat" href="${l}" target="_blank" rel="noopener" aria-label="Mở thử link ${ten}">Mở thử</a></div>${luuY && h`<p class="sub bad">${luuY}</p>`}<p class="fmu">${l.replace(/^https?:\/\//, '')}</p><div class="${loai ? 'g2' : ''}"><button type="button" class="btn main ${loai ? '' : 'wide'}" data-a="chep" data-v="${l}">Chép link</button>${loai && h`<button type="button" class="btn" data-a="lkMoi" data-v="${loai}">Chép kèm lời nhắn</button>`}</div></section>`; };
+  return ['Mỗi bang có link riêng, gửi đúng bang', h`${S.bang.length > 1 && S.bang.length < 4 && seg(S.bang.map(b => [b.id, b.ten]), S.g, 'lkBang', 'Chọn bang')}
+  ${the('moi', 'Đăng ký mới', 'Người mới tự điền form, thư ký duyệt', tat && 'Đang tắt nhận người mới, bật lại ở Form người mới.')}${the('bang', 'Xem lương', 'Gõ STT hoặc tên để xem công và lương')}${the('dau', 'Đấu giá', 'Mở thẳng sàn đấu của bang')}${the('', 'Trang quản trị', 'Cho thư ký, cần tài khoản. Dùng chung mọi bang')}`];
 }
 
 /* ----- duyệt ----- */
@@ -232,7 +243,7 @@ Object.assign(CB_A, {
   idRoi: async v => { const x = idCua(v); await dgDong(); if (!await hoi('Cho ' + x.ingame + ' rời bang?', h`<p>${x.n} tuần liền đi ${x.dem[0]}/${x.dem[1]} buổi.</p><p class="sub">Công và lương cũ vẫn giữ. STT ${x.stt} mở lại sau khi chốt lương tuần này. Sau này cho vào lại được.</p>`, 'Cho rời bang', 'red')) return; await goi('suaTV', { stt: +v, roiBang: true }); bao('Đã cho ' + x.ingame + ' rời bang'); await ve(); chuong(); },
   idNhacNhom: async () => { const L = S.itd.list.filter(x => x.n < S.itd.cai.roi), n = L.filter(x => x.noi).length; if (!n) return hoi('Chưa nhắc được', h`<p>Cả ${L.length} người trong nhóm chưa nối Zalo. Bấm vào từng người để chép lời nhắc.</p>`, ''); if (await hoi('Nhắc ' + n + ' người qua Bot?', h`<p class="wspl">${L.find(x => x.noi).tin}</p>${L.length > n && h`<p class="sub">${L.length - n} người chưa nối Zalo sẽ không nhận được.</p>`}`, 'Gửi')) await idGui(L.map(x => x.stt)); },
   idBat: (v, d, b) => idLuu({ bat: b.getAttribute('aria-checked') !== 'true' }), idDat_nguong: v => idLuu({ nguong: +v }), idDat_nhac: v => idLuu({ nhac: +v }), idDat_roi: v => idLuu({ roi: +v }),
-  cdChon: cdChonDo, moBangCT: v => { if (S.g !== v) { S.g = v; nho.ghi('vl_g', v, true); S.x = null; S.tvN = null; S.nb = {}; S.wtv = ''; } den('bangct'); },
+  cdChon: cdChonDo, moBangCT: v => { doiBangDo(v); den('bangct'); }, lkBang: v => { doiBangDo(v); return ve(); }, lkMoi: v => chep(lkLoi(v)),
   fmMo: async (v, d, b) => { await goi('luuForm', { mo: b.getAttribute('aria-checked') !== 'true' }); bao('Đã lưu'); await ve(); }, fmChepMoi: () => chep(fmLoiMoi()),
   dmLoc: v => { S.dmXong = v ? S.g : ''; return ve(); }, dmDuyet: async (v, d, b) => { b.disabled = true; try { await dmDuyetDo(v, '', d.cu); } finally { b.disabled = false; } }, dmTuChoi: dmTuChoiDo,
   fmSua: fmSuaMo, fmKieu: v => { fmDocSua(); FME.kieu = v; if (fmChonDuoc() && !FME.lc.length) FME.lc = ['', '']; fmSuaVe(); $(`#fme [data-v=${v}]`).focus(); }, fmLuuCau: fmLuuCauDo,

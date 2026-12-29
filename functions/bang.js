@@ -109,11 +109,32 @@ async function xoaBangHoi(nguoiGoi, q) {
  * Moi bang tra ve kem truong 'quyen' - 1 MANG cac quyen doc lap, vd ['CHAM_CONG','TINH_LUONG'] - de FE
  * tinh menu hien ra. Du lieu cu (1 chuoi) duoc tu dong chuyen thanh mang tuong duong (xem auth.chuanHoaQuyen). */
 async function dsBang(nguoiGoi) {
-  const ds = await dbio.moiBang();
+  const ds = await ganLink(await dbio.moiBang());
   if (nguoiGoi.chu) return ds.map(b => Object.assign({}, b, { quyen: ['XEM', 'CHAM_CONG', 'TINH_LUONG', 'ADMIN_BANG', 'CHU'] }));
   const quyen = nguoiGoi.quyen || {};
   return ds.filter(b => quyen[b.id] && auth.chuanHoaQuyen(quyen[b.id]).length)
     .map(b => Object.assign({}, b, { quyen: auth.chuanHoaQuyen(quyen[b.id]) }));
 }
 
-module.exports = { taoBangHoi, suaBangHoi, xoaBangHoi, dsBang, idHopLe, tenHopLe };
+/** Ma ngan cua bang dung trong link (#moi=s1). Dat 1 lan roi giu nguyen, doi ten bang link cu van chay.
+ * Lay phan sau dau gach cuoi cua ten (Khong Thich - S1 -> s1), khong co thi lay ca ten. Tinh theo thu tu id nen 2 may cung mo mot luc van ra cung ma. */
+async function ganLink(ds) {
+  if (!ds.some(b => !b.link && b.ten)) return ds;
+  const gon = t => logic.boDau(t).toLowerCase().replace(/[^a-z0-9]+/g, '').slice(0, 10);
+  const dung = new Set(ds.map(b => String(b.id).toLowerCase()).concat(ds.map(b => b.link).filter(Boolean)));
+  for (const b of ds.slice().sort((x, y) => (x.id < y.id ? -1 : 1))) {
+    if (b.link || !b.ten) continue;
+    const duoi = gon(String(b.ten).split('-').pop()), goc = duoi.length >= 2 ? duoi : gon(b.ten).length >= 2 ? gon(b.ten) : 'bang';
+    let m = goc, n = 2; while (dung.has(m)) m = goc + n++; dung.add(m);
+    try { await dbio.suaBang(b.id, { link: m }); b.link = m; } catch (e) { console.error('ganLink', b.id, e.message); } // chua luu duoc thi trang dung link dai
+  }
+  return ds;
+}
+/** Link ngan -> bang. Khong can tai khoan, chi tra dung bang duoc hoi, khong lo ten bang khac */
+async function timLink(q) {
+  const m = String(q.ma || '').trim(); if (!/^\w{1,40}$/.test(m)) return { ok: false, code: 'KHONG_CO' };
+  const ds = (await dbio.bangGan()).filter(b => b.active !== false), b = ds.find(x => x.id === m) || ds.find(x => x.link && x.link === m.toLowerCase());
+  return b ? { ok: true, id: b.id } : { ok: false, code: 'KHONG_CO' };
+}
+
+module.exports = { timLink, taoBangHoi, suaBangHoi, xoaBangHoi, dsBang, idHopLe, tenHopLe };

@@ -102,6 +102,20 @@ const CB_A = {
 
 /* ----- Link chung của bang #bang=<id>: gõ STT, tên ingame hoặc tên Zalo là ra phiếu, rồi kích hoạt Zalo Bot ----- */
 const LINK_BOT = 'https://zalo.me/1321160572238337296', TEN_BOT = 'Bot Chấm Công Jx1';
+/** Link gửi người chơi: dùng mã ngắn của bang (#moi=s1), chưa có thì dùng mã dài. Link dài cũ vẫn chạy */
+const linkCua = loai => location.href.split(/[?#]/)[0] + '#' + loai + '=' + ((S.bang.find(b => b.id === S.g) || {}).link || S.g);
+const linkNgan = () => location.hash.match(/^#(moi|bang|dau)=([a-z0-9]{1,14})(\.\w{1,12})?$/);
+/** Đổi mã ngắn trong địa chỉ thành mã bang rồi mới mở trang. Máy đã mở 1 lần thì nhớ, lần sau không phải hỏi lại */
+async function giaiLink(mo) {
+  const m = linkNgan(), k = 'vl_ln_' + m[2]; let id = nho.doc(k);
+  if (!id) {
+    app.innerHTML = out(h`<div class="login"><p class="sub">Đang tải...</p></div>`);
+    try { const r = await gui({ action: 'timLink', ma: m[2] }); id = r.ok ? r.id : ''; if (r.code === 'LOI') throw new Error(r.message); if (id) nho.ghi(k, id, true); }
+    catch { app.innerHTML = out(h`<div class="login"><h1>Chưa mở được link</h1><p class="sub">Kiểm tra mạng rồi thử lại.</p><button type="button" class="btn main big" id="lnLai">Tải lại</button></div>`); $('#lnLai').onclick = () => location.reload(); return; }
+  }
+  if (id) history.replaceState(null, '', location.pathname + location.search + '#' + m[1] + '=' + id + (m[3] || ''));
+  mo();
+}
 function linkBang() { const m = location.hash.match(/^#(?:bang|dau)=(\w{1,40})(?:\.\w{1,12})?$/); return m ? m[1] : ''; }
 async function veTimMa(loi, gt = {}) {
   document.title = 'Xem công và lương - Điểm Danh Jx1';

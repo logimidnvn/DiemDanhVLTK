@@ -273,13 +273,13 @@ async function dangNhap(q, ip) {
 /** Chay 1 lenh don: xac thuc -> kiem tra quyen (neu co khai bao) -> goi ham tuong ung. Tra ve object JSON, khong bao gio throw. */
 async function thucThi(q, ip, chung) { return taiNguyen.theo(q && q.user === '_giu_nong_' ? '_nen' : Object.prototype.hasOwnProperty.call(HANH_DONG, q && q.action) || NGUOI_CHOI.has(q && q.action) ? q.action : '_khac', () => lamLenh(q, ip, chung)); }
 // Man hinh khong can dang nhap: chan 1 dia chi mang goi qua nhieu trong 10 phut, de khong ai pha cho ton luot doc. Nguoi dung that cach muc nay rat xa, ke ca ca bang chung 1 mang.
-const MUC_GOI = { xemMa: 600, timNguoi: 200, moForm: 200, kiemTenMoi: 200, xemDon: 400, guiForm: 40, doiMK: 60, dsBangCongKhai: 400 }, SAI_MA = 120;
+const MUC_GOI = { xemMa: 600, timNguoi: 200, moForm: 200, kiemTenMoi: 200, xemDon: 400, guiForm: 40, doiMK: 60, dsBangCongKhai: 400, timLink: 400 }, SAI_MA = 120;
 async function goiCongKhai(q, ip, fn) {
   const m = MUC_GOI[q.action], k = 'sai|' + ip, x = demIP.get(k); if (m) nhieuQua(q.action + '|' + ip, m);
   if (x && x.n > SAI_MA && Date.now() - x.luc < SAI_CHO) throw new Error('Thử quá nhiều lần, đợi 10 phút rồi thử lại');
   const r = await fn(); if (r && r.ok === false && ['MA_SAI', 'KHONG_KHOP', 'KHONG_CO_BANG', 'KHONG_CO_DON'].indexOf(r.code) >= 0) nhieuQua(k, 1e9); return r; // do ma, do ten
 }
-const NGUOI_CHOI = new Set(['xemMa', 'taoMK', 'doiMK', 'vaoMK', 'sanNC', 'traGia', 'ghiXem', 'dsBangCongKhai', 'timNguoi', 'moForm', 'xemDon', 'kiemTenMoi', 'guiForm']);
+const NGUOI_CHOI = new Set(['xemMa', 'taoMK', 'doiMK', 'vaoMK', 'sanNC', 'traGia', 'ghiXem', 'timLink', 'dsBangCongKhai', 'timNguoi', 'moForm', 'xemDon', 'kiemTenMoi', 'guiForm']);
 async function lamLenh(q, ip, chung) {
   if (!NGUOI_CHOI.has(q && q.action)) return lamLenh1(q, ip, chung);
   try { return await goiCongKhai(q, ip, () => lamLenh1(q, ip, chung)); } catch (e) { return { ok: false, code: 'LOI', message: e.message }; }
@@ -298,6 +298,7 @@ async function lamLenh1(q, ip, chung) {
     if (q.action === 'ghiXem') { nhieuQua('lx|' + ip, 300); return await luotXem.ghiXem(q); } // trang luong bao da mo, da bam gi
     // 'dsBangCongKhai': man hinh nguoi choi, khong co tai khoan, chi tra ve id/ten bang.
     if (q.action === 'dsBangCongKhai') return await players.dsBangCongKhai();
+    if (q.action === 'timLink') return await bang.timLink(q);
     if (q.action === 'timNguoi') return await nho.trong(() => players.timNguoi(q));
 
     // Form nguoi moi (#moi=<bang>): nguoi dien khong co tai khoan. guiForm tu bao bo nho dem khi ghi.
