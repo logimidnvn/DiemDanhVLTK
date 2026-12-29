@@ -21,7 +21,7 @@ async function moPhieu(q, t = {}) {
   if (q.guild && r.ma && !t.may && mayCua(q) && mayDoc()[q.guild + '|' + q.stt] !== r.ma) mayNho(r.ma, mayCua(q), q);
   S.ca = r; S.maRieng = r.ma || q.ma; S.mayTam = t.may || ''; S.caDoi = r.tuan ? r.tuan.doi : doi || 0;
   if (t.luu) { nho.ghi('vl_vt', 'player', true); nho.ghi('vl_ma', S.maRieng, true); }
-  if (S.vaoSan) return sdVao(); scrollTo(0, 0); vePersonal(); lxMo();
+  if (S.vaoSan) return sdVao(); scrollTo(0, 0); vePersonal(); lxMo(); gdMoi();
 }
 function mkKhung(tieu, phu, than, lai) {
   document.title = 'Xem công và lương - Điểm Danh Jx1'; hdDon();
