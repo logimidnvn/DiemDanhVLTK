@@ -3,11 +3,12 @@
 
 /* ----- Cài đặt ----- */
 async function veCaiDat() {
-  const tenQ = chu() ? 'tài khoản chủ' : (quyenCua().map(k => TENQ[k]).filter(Boolean).join(', ') || 'Không có quyền'), mot = S.bang.length === 1 && !chu();
-  return [tenQ.charAt(0).toUpperCase() + tenQ.slice(1), h`<div class="ds"><div class="row"><span><span class="sub">Tên hiển thị của bạn</span><strong style="font-size:18px">${S.me.ten}</strong><span class="sub">Tên đăng nhập: ${S.me.id}</span></span><button class="btn sm nhat" data-a="doiTen">Đổi tên</button></div><button type="button" class="row cdr" data-a="doiMatKhau"><span><strong>Đổi mật khẩu</strong></span>${ic('phai', 22, 2.2)}</button></div>
+  const tenQ = chu() ? 'tài khoản chủ' : S.me.thuKy ? 'thư ký của bang' : (quyenCua().map(k => TENQ[k]).filter(Boolean).join(', ') || 'Không có quyền'), mot = S.bang.length === 1 && !chu();
+  return [tenQ.charAt(0).toUpperCase() + tenQ.slice(1), h`<div class="ds"><div class="row"><span><span class="sub">Tên hiển thị của bạn</span><strong style="font-size:18px">${S.me.ten}</strong><span class="sub">Tên đăng nhập: ${S.me.id}</span></span><button class="btn sm nhat" data-a="doiTen">Đổi tên</button></div><button type="button" class="row cdr" data-a="doiMatKhau"><span><strong>Đổi mật khẩu</strong>${S.me.tam && h`<span class="sub bad">Đang dùng mật khẩu tạm, đổi ngay để khỏi bị khoá</span>`}</span>${ic('phai', 22, 2.2)}</button></div>
   ${quyenCua().some(k => k !== 'XEM') && h`<section class="dsev"><h2 class="cdh">Bang</h2><div class="ds">${di(mot ? 'bangct' : 'bang', 'Quản lý bang', mot ? tenBang() : 'Lịch, lương, chấm công, form người mới')}${di('linkbang', 'Link của bang', 'Đăng ký, xem lương, đấu giá')}</div></section>`}
   <section class="dsev"><h2 class="cdh">Ứng dụng</h2><div class="ds"><div class="row cdm"><strong>Màu nền</strong>${seg([['auto', 'Theo máy'], ['sang', 'Sáng'], ['toi', 'Tối']], nho.doc('vl_mau') || 'auto', 'mau', 'Màu nền')}</div>${di('huongdan', 'Trung tâm trợ giúp', 'Gõ câu hỏi, app chỉ cách làm')}</div></section>
-  ${tmHan() && h`<section class="dsev"><h2 class="cdh">Gói đang dùng</h2><div class="ds">${di('giahan', tmHan().loai === 'THU' ? 'Dùng thử' : 'Gói trả phí', (tmKhoa() ? 'Đã hết hạn ' : 'Tới ') + tmNgay(tmHan().het) + '. Bấm để gia hạn')}</div></section>`}
+  ${co('CHU') && !chu() && h`<section class="dsev"><h2 class="cdh">Người giúp việc</h2><div class="ds">${di('thuky', 'Thư ký', 'Thêm tối đa 2 người, cấp lại mật khẩu')}</div></section>`}
+  ${tmHan() && !S.me.thuKy && h`<section class="dsev"><h2 class="cdh">Gói đang dùng</h2><div class="ds">${di('giahan', tmHan().loai === 'THU' ? 'Dùng thử' : 'Gói trả phí', (tmKhoa() ? 'Đã hết hạn ' : 'Tới ') + tmNgay(tmHan().het) + '. Bấm để gia hạn')}</div></section>`}
   ${chu() && h`<section class="dsev"><h2 class="cdh">Hệ thống</h2><div class="ds">${di('thuongmai', 'Thương mại', 'Mở bán, duyệt bang, nhận tiền')}${gmDong()}${di('user', 'Người dùng và quyền', 'Thêm, sửa, khoá')}${di('nhatky', 'Nhật ký thao tác', 'Ai làm gì, lúc nào')}${di('saoluu', 'Sao lưu mỗi đêm', h`<span id="slg">${slGan()}</span>`)}<button type="button" class="row cdr" data-a="xoaLichCong"><span><strong class="bad">Xoá lịch, chấm công, thu chi thưởng</strong><span class="sub">Áp dụng cho mọi bang</span></span></button></div></section>`}<button class="btn wide" data-a="ra">Đăng xuất</button>`];
 }
 
@@ -22,7 +23,7 @@ const CD_CHON = {
   nguoiXem: ['Công thức cho người xem', 'Người chơi thấy gì trên trang Lương của tôi.', [['TAT', 'Tắt', 'Chỉ số tiền'], ['TONG', 'Tổng', 'Gộp 1 công thức'], ['CHI_TIET', 'Chi tiết', 'Theo từng loại']], 'doiCheDoCTNguoiChoi', 'che_do']
 };
 async function veBangCT() {
-  const x = S.bct = await goi('xemBangCT', {}), ql = co('TINH_LUONG'), ad = co('ADMIN_BANG'); MH.bangct[0] = tenBang(); S.dsb = S.bang;
+  const x = S.bct = await goi('xemBangCT', {}), ql = co('TINH_LUONG') && !S.me.thuKy, ad = co('ADMIN_BANG'); MH.bangct[0] = tenBang(); S.dsb = S.bang;
   const chon = k => { const c = CD_CHON[k], v = c[2].find(o2 => o2[0] === x[k]) || c[2][0]; return h`<button type="button" class="row cdr" data-a="cdChon" data-v="${k}"><span><strong>${c[0]}</strong><span class="sub">${k === 'nguoiXem' ? 'Hiện trên trang Lương của tôi' : v[2]}</span></span><em class="cdv">${v[1]}</em>${ic('phai', 22, 2.2)}</button>`; };
   const muc = (t, ...m) => m.some(Boolean) && h`<section class="dsev"><h2 class="cdh">${t}</h2><div class="ds">${m}</div></section>`;
   const dan = (t, a, b, v, xau) => h`<a class="row" href="#${t}"><span><strong>${a}</strong><span class="sub">${b}</span></span>${v && h`<em class="cdv ${xau ? 'bad' : ''}">${v}</em>`}${ic('phai', 22, 2.2)}</a>`;
