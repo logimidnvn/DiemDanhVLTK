@@ -309,7 +309,7 @@ async function veViec() {
   return [(S.bang.length > 1 ? 'Bang ' + tenBang() + ': ' : '') + (n ? n + ' việc cần làm ngay.' : L.length ? 'không có việc gấp.' : 'đã xong hết.'), h`${nhom('Cần làm ngay', 'bad', L.filter(v => v.gap))}${nhom('Khi rảnh', '', L.filter(v => !v.gap))}${!L.length && h`<p class="none">Không còn việc nào.</p>`}<button class="btn wide" data-a="chuong">Kiểm tra lại</button>`];
 }
 async function viecMo(v) {
-  const w = S.viec[+v]; if (!w) return ve(); if (w.loai === 'TAI_NGUYEN') return MK_A.tnMo();
+  const w = S.viec[+v]; if (!w) return ve(); if (w.loai === 'TAI_NGUYEN') return MK_A.tnMo(); if (w.toi === 'ThuongMai') return den(w.loai === 'TIEN_XEM' ? 'giatien' : 'thuongmai'); if (w.toi === 'GiaHan') return den('giahan');
   if (w.loai === 'TIN_LOI') { if (!await hoi('Gửi lại ' + w.soLuong + ' tin lỗi?', h`<p>${w.bang}, ${w.phu.toLowerCase()}.</p>`, 'Gửi lại')) return; const r = await goi('guiLaiLoi', { guild: w.guild, week: w.week }); bao(r.gui ? 'Đã gửi lại ' + r.gui + ' tin' + (r.loi ? ', còn ' + r.loi + ' tin lỗi' : '') : 'Chưa gửi được, thử lại sau'); await chuong(); return; }
   if (S.g !== w.guild) { S.g = w.guild; nho.ghi('vl_g', S.g, true); S.tvN = null; S.files = []; } S.wtv = ''; S.tg = ''; S.nb = {};
   if (w.week) { const s = w.week; S.ngay = w.ngay || '20' + s.slice(4, 6) + '-' + s.slice(2, 4) + '-' + s.slice(0, 2); if (S.ngay > homNay()) S.ngay = homNay(); S.x = null; } if (w.ev) S.ev = w.ev;
