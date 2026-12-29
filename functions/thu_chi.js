@@ -5,14 +5,23 @@ const logic = require('./logic_thuan');
 const dbio = require('./db');
 const { ghiTuan } = require('./khoa_tuan');
 
-/** q: { guild, week, loai: 'THU'|'CHI', soKim, quy, ghiChu } */
+/** Khoan thu chi cua hoat dong danh giai (BHTA, Luc Dai...) hoac Muc khac: quy tinh luong van la quy cua danh giai (nhom PLD), chi ghi them Muc de tach so va hien ten.
+ * muc: ma giai | 'KHAC'. cu: khoan dang sua (hoat dong da xoa van giu duoc). Tra ve { Quy, Muc, Muc_Ten } */
+async function docMuc(g, muc, ghiChu, cu) {
+  const ng = await require('./dau_gia').nguon(g), ma = String(muc);
+  if (ma === 'KHAC') { if (!String(ghiChu || '').trim()) throw new Error('Mục khác cần ghi lý do'); return { Quy: ng.quy, Muc: ma, Muc_Ten: 'Mục khác' }; }
+  const x = ng.tatCa.find(y => y.ma === ma); if (!x || (x.an && !(cu && cu.Muc === ma))) throw new Error('Không có hoạt động này, tải lại trang rồi chọn lại');
+  return { Quy: ng.quy, Muc: ma, Muc_Ten: x.ten };
+}
+
+/** q: { guild, week, loai: 'THU'|'CHI', soKim, quy, muc?, ghiChu } */
 async function themKim(q, by) {
   const loai = q.loai === 'CHI' ? 'CHI' : 'THU';
   const soKim = logic.soNhap(q.soKim);
   if (!(soKim > 0)) throw new Error('Số kim phải lớn hơn 0');
-  const ref = dbio.db().collection('guilds').doc(q.guild).collection('kim').doc();
+  const ref = dbio.db().collection('guilds').doc(q.guild).collection('kim').doc(), vao = q.muc ? await docMuc(q.guild, q.muc, q.ghiChu) : { Quy: String(q.quy || 'CHUNG') };
   await ghiTuan(q.guild, q.week, 'Tuần đã chốt lương, không thể sửa thu chi', async t => t.set(ref, {
-    Week_Sheet: q.week, Loai: loai, Quy: String(q.quy || 'CHUNG'), So_Kim: soKim,
+    Week_Sheet: q.week, Loai: loai, ...vao, So_Kim: soKim,
     Ghi_Chu: String(q.ghiChu || '').slice(0, 200), Active: true, By: by || '', Created_At: new Date().toISOString(), ...(loai === 'CHI' && q.bangChu ? { Bang_Chu: true } : {})
   }));
   return { ok: true };
@@ -39,7 +48,9 @@ async function suaKim(q) {
   if (d.Loai !== 'THU' && d.Loai !== 'CHI') throw new Error('Chỉ sửa được khoản Thu/Chi');
   const soKim = logic.soNhap(q.soKim);
   if (!(soKim > 0)) throw new Error('Số kim phải lớn hơn 0');
-  await ghiTuan(q.guild, d.Week_Sheet, 'Tuần đã chốt lương, không thể sửa thu chi', async t => t.set(ref, { Quy: String(q.quy || 'CHUNG'), So_Kim: soKim, Ghi_Chu: String(q.ghiChu || '').slice(0, 200), ...(d.Loai === 'CHI' && q.bangChu !== undefined ? { Bang_Chu: !!q.bangChu } : {}) }, { merge: true }));
+  // Trang ban cu khong gui muc: quy khong doi thi giu nguyen muc dang co
+  const quy = String(q.quy || 'CHUNG'), vao = q.muc ? await docMuc(q.guild, q.muc, q.ghiChu, d) : d.Muc && !(q.muc === undefined && quy === d.Quy) ? { Quy: quy, Muc: '', Muc_Ten: '' } : { Quy: quy };
+  await ghiTuan(q.guild, d.Week_Sheet, 'Tuần đã chốt lương, không thể sửa thu chi', async t => t.set(ref, { ...vao, So_Kim: soKim, Ghi_Chu: String(q.ghiChu || '').slice(0, 200), ...(d.Loai === 'CHI' && q.bangChu !== undefined ? { Bang_Chu: !!q.bangChu } : {}) }, { merge: true }));
   return { ok: true };
 }
 

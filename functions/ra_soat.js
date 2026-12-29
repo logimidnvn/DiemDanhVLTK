@@ -57,7 +57,7 @@ async function raSoat(q) {
   const bac = { chan: 0, do: 1, vang: 2, xanh: 3 }, xong = o => { ds.sort((a, b) => bac[a.muc] - bac[b.muc]); return Object.assign(chung, { ds, boQua }, o); };
   if (!L.on) return xong({ on: false });
 
-  const T = L.tong, ten = ma => (L.dsLoai.find(l => l.ma === ma) || {}).ten || (ma === 'CHUNG' ? 'Thưởng riêng' : ma), kim = L.kim.filter(k => logic.bat(k.Active));
+  const T = L.tong, ten = ma => (L.dsLoai.find(l => l.ma === ma) || {}).ten || (ma === 'CHUNG' ? 'Thưởng riêng' : ma), tenK = k => k.Muc_Ten || ten(k.Quy), kim = L.kim.filter(k => logic.bat(k.Active));
   const thu = kim.filter(k => k.Loai === 'THU'), chi = kim.filter(k => k.Loai === 'CHI'), dg = thu.filter(k => k.Nguon === 'DAU_GIA');
   const nenPhat = logic.tron(T.conLai + T.tongThuong, 2), lech = logic.tron(T.canPhat - nenPhat, 2), nguoi = L.rows.filter(r => r.tongKim > 0).length;
 
@@ -88,7 +88,7 @@ async function raSoat(q) {
   // Hoan kim tu dong: nhac neu con khoan nhap tay cho cung hoat dong, coi chung tinh 2 lan
   const tongHoan = ma => kim.filter(k => k.Nguon === 'HOAN' && k.Loai === 'CHI' && k.Quy === ma).reduce((a, k) => a + Number(k.So_Kim), 0);
   (L.hoan || []).filter(h => !h.bo && !h.coThu).forEach(h => {
-    const t = kim.find(k => !k.Nguon && k.Quy === h.ma && ((k.Loai === 'CHI' && Number(k.So_Kim) === h.tong) || (k.Loai === 'RIENG' && Math.abs(Number(k.So_Kim) - h.kim) < .3)));
+    const t = kim.find(k => !k.Nguon && !k.Muc && k.Quy === h.ma && ((k.Loai === 'CHI' && Number(k.So_Kim) === h.tong) || (k.Loai === 'RIENG' && Math.abs(Number(k.So_Kim) - h.kim) < .3)));
     if (t) them('hoan_' + h.ma, 'do', 'Hoàn ' + h.ten + ' có thể tính 2 lần', 'App đã tự hoàn ' + so(h.tong) + ' kim, nhưng còn khoản nhập tay giống vậy ở nhóm ' + h.ten + '.', 'Xoá khoản nhập tay nếu trùng.', t.Loai === 'CHI' ? 'thuchi' : 'thuong', 'Xem', DUNG);
   });
 
@@ -107,13 +107,13 @@ async function raSoat(q) {
 
   // 3) Nghi nhap nham
   const tay = thu.concat(chi).filter(k => !k.Nguon), khoanNho = tay.filter(k => Number(k.So_Kim) > 0 && Number(k.So_Kim) < 10);
-  if (khoanNho.length) them('nho', 'vang', 'Khoản quá nhỏ: ' + ke(khoanNho.map(k => (k.Loai === 'CHI' ? 'Chi ' : 'Thu ') + ten(k.Quy) + ' ' + so(k.So_Kim)), 4), 'Có thể trước đây gõ 1.000 mà app ghi thành 1.', 'Sửa lại số kim nếu nhầm.', 'thuchi', 'Sửa', DUNG);
+  if (khoanNho.length) them('nho', 'vang', 'Khoản quá nhỏ: ' + ke(khoanNho.map(k => (k.Loai === 'CHI' ? 'Chi ' : 'Thu ') + tenK(k) + ' ' + so(k.So_Kim)), 4), 'Có thể trước đây gõ 1.000 mà app ghi thành 1.', 'Sửa lại số kim nếu nhầm.', 'thuchi', 'Sửa', DUNG);
   const tongDG = {}; dg.forEach(k => { const m = 'x' + k.Nguon_Ma; (tongDG[m] = tongDG[m] || { ten: k.Nguon_Ten, bang: 0, goc: 0 }).bang += Number(k.So_Kim); tongDG[m].goc += Number(k.Tong_Goc); });
   const trung = []; tay.forEach((k, i) => {
     const d = k.Loai === 'THU' && Object.values(tongDG).find(t => [t.bang, t.goc].some(v => Math.abs(v - Number(k.So_Kim)) < .01)), m = k.Loai === 'THU' && dg.find(y => y.Quy === k.Quy && Number(y.Tong_Goc) === Number(k.So_Kim) && Number(k.So_Kim) >= 100);
-    if (d) trung.push('Thu ' + ten(k.Quy) + ' ' + so(k.So_Kim) + ' bằng tổng đấu giá ' + d.ten);
-    else if (m) trung.push('Thu ' + ten(k.Quy) + ' ' + so(k.So_Kim) + ' giống món ' + m.Vat_Pham);
-    else if (tay.findIndex(y => y.Loai === k.Loai && y.Quy === k.Quy && Number(y.So_Kim) === Number(k.So_Kim) && (y.Ghi_Chu || '') === (k.Ghi_Chu || '')) < i) trung.push((k.Loai === 'CHI' ? 'Chi ' : 'Thu ') + ten(k.Quy) + ' ' + so(k.So_Kim) + ' nhập 2 lần');
+    if (d) trung.push('Thu ' + tenK(k) + ' ' + so(k.So_Kim) + ' bằng tổng đấu giá ' + d.ten);
+    else if (m) trung.push('Thu ' + tenK(k) + ' ' + so(k.So_Kim) + ' giống món ' + m.Vat_Pham);
+    else if (tay.findIndex(y => y.Loai === k.Loai && y.Quy === k.Quy && (y.Muc || '') === (k.Muc || '') && Number(y.So_Kim) === Number(k.So_Kim) && (y.Ghi_Chu || '') === (k.Ghi_Chu || '')) < i) trung.push((k.Loai === 'CHI' ? 'Chi ' : 'Thu ') + tenK(k) + ' ' + so(k.So_Kim) + ' nhập 2 lần');
   });
   if (trung.length) them('trung', 'vang', 'Có thể tính hai lần: ' + trung.length + ' khoản', ke(trung, 3) + '.', 'Nếu trùng thì xoá khoản nhập tay ở Thu Chi.', 'thuchi', 'Xem Thu Chi', DUNG);
   const roi = {}; roster.forEach(r => { if (r.Status === 'LEFT') roi[r.STT] = r.Ingame_Canonical; });
