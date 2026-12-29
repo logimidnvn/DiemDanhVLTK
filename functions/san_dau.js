@@ -77,6 +77,7 @@ async function traGia(q) {
   const gia = Number(q.gia), nd = await maNguoi(x), may = /^[a-z0-9]{6,20}$/.test(q.d || '') ? q.d : '', moi = x.r.MK.L && luc - Date.parse(x.r.MK.L) < 2 * 60 * PHUT;
   let bao = '';
   try {
+    if (await require('./thuong_mai').daKhoa(x.g)) loi('Bang tạm ngừng dùng hệ thống, chưa trả giá được');
     await sua(x.g, d => {
       const m = d.M[String(q.id)]; if (!m || m.X === 'XOA') loi('Món này không còn trên sàn');
       if (m.X || m.het <= luc) loi('Đã hết giờ, không nhận thêm');
