@@ -320,4 +320,4 @@ async function goNoi(q) {
   return { ok: true, stt };
 }
 
-module.exports = { soVeLai, soMoi, goNoi, sinhMa, dsThanhVien, themTV, napDanhSach, xoaDanhSach, suaTV, dsVaiTro, themVaiTro, suaVaiTro, xoaVaiTro, capMa };
+module.exports = { layHeSoCong, soVeLai, soMoi, goNoi, sinhMa, dsThanhVien, themTV, napDanhSach, xoaDanhSach, suaTV, dsVaiTro, themVaiTro, suaVaiTro, xoaVaiTro, capMa };
