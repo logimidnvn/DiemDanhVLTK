@@ -77,8 +77,7 @@ async function chonTen(q, by) {
     const c = tim(q.cu); if (!c || c.Status !== 'LEFT') throw new Error('Người này không còn trong danh sách đã rời bang');
     const k = idx.find(o => o.stt === Number(c.STT)), p = { guild: g, stt: Number(c.STT), roiBang: false };
     if (Number.isInteger(x.so) && x.so >= 1 && x.so <= 1000 && !tim(x.so)) stt = x.so;
-    else if (Number(c.STT) <= 1000) stt = Number(c.STT);
-    else stt = (await require('./form_moi').sttTrong(g))[0] || roster.reduce((a, o) => Math.max(a, Number(o.STT) > 1000 ? 0 : Number(o.STT)), 0) + 1;
+    else stt = await members.soVeLai(g, c, roster);
     if (x.ten && !nd.dungTen(x.ten, k)) p.ingame = x.ten; else if (roster.some(o => o !== c && o.Status !== 'LEFT' && logic.khoaDau(o.Ingame_Canonical) === logic.khoaDau(c.Ingame_Canonical))) throw new Error('Tên ' + c.Ingame_Canonical + ' đang có người khác trong bang dùng');
     if (x.zalo && !nd.hopZalo(x.zalo, k)) p.zalo = x.zalo;
     if (stt !== p.stt) p.sttMoi = stt; await members.suaTV(p); await dbio.suaThanhVien(g, stt, { STT_Cu: '' }); await members.sinhMa(g, stt);

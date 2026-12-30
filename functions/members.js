@@ -67,14 +67,14 @@ async function themTV(q) {
   const roster = await dbio.layRoster(q.guild);
   const so = {}, ten = {};
   const roi = {}; roster.forEach(r => { if (r.Status === 'LEFT') roi[r.STT] = r; else so[r.STT] = 1; if (r.Status !== 'LEFT') ten[logic.khoaDau(r.Ingame_Canonical)] = r.STT; });
-  let ke = roster.reduce((a, r) => Math.max(a, (Number(r.STT) > 1000 && r.Status === 'LEFT' ? 0 : Number(r.STT))), 0);
+  let ke = soMoi(roster) - 1; const sau = () => { ke++; while (so[ke] || roi[ke] || (ke > 100 && ke <= 120)) ke++; return ke; };
   const loi = [], moi = [];
   const vao = q.list || String(q.text || '').split(/\r?\n/).filter(l => l.trim()).map(l => { const d = logic.tachDong(l); return { stt: d.stt, ingame: d.ingame, zalo: d.zalo, phai: d.phai, cut: d.cut }; });
   vao.forEach((v, i) => {
     const nhan = 'Dòng ' + (i + 1) + ' (' + (v.ingame || 'trống') + '): ', name = String(v.ingame || '').trim(), kt = logic.khoaDau(name);
     if (!name) return loi.push(nhan + 'thiếu tên ingame');
     if (v.cut) return loi.push(nhan + 'tên bị cắt "..."');
-    const stt = v.stt ? Number(v.stt) : ++ke; ke = Math.max(ke, stt);
+    const stt = v.stt ? Number(v.stt) : sau();
     if (!Number.isInteger(stt) || stt < 1 || stt > 9999) return loi.push(nhan + 'STT không hợp lệ');
     if (so[stt]) return loi.push(nhan + 'STT ' + stt + ' đã có');
     if (ten[kt]) return loi.push(nhan + 'tên đã có ở STT ' + ten[kt]);
@@ -170,10 +170,16 @@ async function xoaDanhSach(q) {
 /** Nho ten cu va luc doi, de ra soat nhac khi 1 STT da co cong ma sang ten nguoi khac */
 const dauTen = r => ({ Ten_Cu: r.Ingame_Canonical || '', Doi_Ten_Luc: new Date().toISOString() });
 
-/** So cho nguoi dang o so luu tru vao lai bang */
+/** So cho nguoi da roi bang vao lai: so cu neu chua ai giu, het thi so du bi 101-120, het nua thi so trong 1-100 */
 async function soVeLai(g, r, roster) {
-  const trong = await require('./form_moi').sttTrong(g), cu = Number(r.STT_Cu); if (trong.indexOf(cu) >= 0) return cu;
-  return trong[0] || roster.reduce((a, x) => Math.max(a, Number(x.STT) > 1000 ? 0 : Number(x.STT)), 0) + 1;
+  const fm = require('./form_moi'), [trong, duBi] = await Promise.all([fm.sttTrong(g), fm.sttDuBi(g)]), cu = Number(r.STT_Cu) || Number(r.STT);
+  if (trong.concat(duBi).indexOf(cu) >= 0 || (cu === Number(r.STT) && cu > 120)) return cu;
+  return duBi[0] || trong[0] || soMoi(roster);
+}
+/** So tu cap cho nguoi moi: tiep sau so lon nhat, khong lan vao so du bi 101-120 */
+function soMoi(roster) {
+  const o = roster.filter(r => !(Number(r.STT) > 1000 && r.Status === 'LEFT')), co = new Set(o.map(r => Number(r.STT))), ke = o.reduce((a, r) => Math.max(a, Number(r.STT)), 0) + 1; if (ke <= 100) return ke;
+  for (let s = 1; s <= 100; s++) if (!co.has(s)) return s; return Math.max(ke, 121);
 }
 
 /** Sua thong tin 1 thanh vien / cho roi bang / vao lai / doi STT */
@@ -183,7 +189,7 @@ async function suaTV(q) {
   if (!r) throw new Error('Không có STT ' + q.stt);
   const p = {};
   let m = q.sttMoi == null || String(q.sttMoi).trim() === '' ? Number(q.stt) : Number(q.sttMoi);
-  if (q.roiBang === false && r.Status === 'LEFT' && m > 1000 && m === Number(r.STT)) m = await soVeLai(q.guild, r, roster); // dang o so luu tru: ve so cu neu con, khong thi so trong
+  if (q.roiBang === false && r.Status === 'LEFT' && m === Number(r.STT)) m = await soVeLai(q.guild, r, roster);
   if (!Number.isInteger(m) || m < 1 || m > 9999) throw new Error('STT phải là số từ 1 đến 9999');
   const chuCho = m !== Number(q.stt) && roster.find(x => Number(x.STT) === m);
   const choRoi = !!chuCho && chuCho.Status === 'LEFT'; // so cua nguoi da roi bang coi nhu so trong
@@ -313,4 +319,4 @@ async function goNoi(q) {
   return { ok: true, stt };
 }
 
-module.exports = { goNoi, sinhMa, dsThanhVien, themTV, napDanhSach, xoaDanhSach, suaTV, dsVaiTro, themVaiTro, suaVaiTro, xoaVaiTro, capMa };
+module.exports = { soVeLai, soMoi, goNoi, sinhMa, dsThanhVien, themTV, napDanhSach, xoaDanhSach, suaTV, dsVaiTro, themVaiTro, suaVaiTro, xoaVaiTro, capMa };

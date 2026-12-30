@@ -12,7 +12,7 @@ const auth = require('./auth');
 const zalo = require('./zalo');
 const nd = require('./nhan_dien');
 
-const STT_TOI_DA = 100, KET = 6e4; // don ket o DANG qua 60 giay thi duyet lai duoc
+const STT_TOI_DA = 100, DU_BI = 20, /* so du bi 101-120, danh cho nguoi roi bang vao lai */ KET = 6e4; // don ket o DANG qua 60 giay thi duyet lai duoc
 const CO_DINH = ['zalo', 'ingame'], KIEU = ['CHU', 'SO', 'MOT', 'NHIEU'];
 const c = (id, ten, ghiChu, kieu, lc, khac) => ({ id, ten, ghiChu, kieu, lc: lc || [], khac: !!khac, bat: true });
 const CAU_MAU = [
@@ -81,14 +81,16 @@ const choDuyet = async g => (await dsDon(g)).filter(d => d.TT !== 'TU_CHOI');
 const conGiu = (d, don) => !!d && d.Don !== don;
 
 /** Cac STT 1-100 con trong. Nguoi roi bang tra so ngay: ai nhan so thi cong, luong cua nguoi cu (ca tuan chua chot) chuyen sang so luu tru (db.thayNguoi). don: so ma chinh don nay dang giu van tinh la con */
-async function sttTrong(g, don) {
+async function sttTrong(g, don, tu = 1, den = STT_TOI_DA) {
   const [roster, giu] = await Promise.all([dbio.layRoster(g), nho.doc(g, 'don', 'giu_stt', () => goc(g).collection('giu_stt').get(), { col: 'giu_stt', loc: () => true })]);
   const ban = {}; giu.docs.forEach(d => { if (conGiu(d.data(), don)) ban[d.id] = 1; });
   roster.forEach(r => { if (r.Status !== 'LEFT') ban[r.STT] = 1; });
   const ra = [];
-  for (let s = 1; s <= STT_TOI_DA; s++) if (!ban[s]) ra.push(s);
+  for (let s = tu; s <= den; s++) if (!ban[s]) ra.push(s);
   return ra;
 }
+
+const sttDuBi = g => sttTrong(g, null, STT_TOI_DA + 1, STT_TOI_DA + DU_BI);
 
 /* ----- phan nguoi choi, khong can tai khoan ----- */
 async function bangMo(q) {
@@ -276,4 +278,4 @@ async function xemBangCT(q) {
   return { ok: true, itDi: it.bat, soNguoi: r.filter(x => x.Status !== 'LEFT').length, hoatDong: Array.from(new Set(lich.filter(e => e.An !== true && logic.bat(e.Active)).map(e => e.Ten_Hoat_Dong).filter(Boolean))), coLuong: logic.bat(cfg.Tinh_Luong), cach: cfg.Cach_Chia || 'TONG', nguoiXem: cfg.Hien_Thi_CT_Nguoi_Choi || 'TONG', thuTu: cfg.Thu_Tu_Ten_Anh || 'INGAME_ZALO', formMo: f.mo, cho: don.length };
 }
 
-module.exports = { sttTrong, moForm, xemDon, kiemTenMoi, guiForm, xemForm, luuForm, xemDonMoi, duyetDon, tuChoiDon, choDuyet, timDonTheoMa, timDonCho, tamNoi, dsBangTT, xemBangCT, CAU_MAU };
+module.exports = { sttTrong, sttDuBi, moForm, xemDon, kiemTenMoi, guiForm, xemForm, luuForm, xemDonMoi, duyetDon, tuChoiDon, choDuyet, timDonTheoMa, timDonCho, tamNoi, dsBangTT, xemBangCT, CAU_MAU };
