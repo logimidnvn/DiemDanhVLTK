@@ -241,7 +241,7 @@ function nhomGhi(q) {
     const ngay = Array.from(new Set(q.action === 'suaCong' ? (Array.isArray(q.doi) ? q.doi : []).map(d => String((d || {}).date)) : [String(q.date)]));
     return ngay.length && ngay.length <= 14 && ngay.every(d => /^\d{4}-\d\d-\d\d$/.test(d)) ? ['cham'].concat(ngay.map(d => 'cham_' + d)) : ['cham', 'chamall'];
   }
-  if (q.action === 'suaTV' && !(q.roiBang === false && Number(q.stt) > 1000) && (q.sttMoi == null || String(q.sttMoi).trim() === '' || Number(q.sttMoi) === Number(q.stt))) return ['khac']; // khong doi STT thi cong va kim giu nguyen
+  if (q.action === 'suaTV' && q.roiBang !== false && (q.sttMoi == null || String(q.sttMoi).trim() === '' || Number(q.sttMoi) === Number(q.stt))) return ['khac']; // khong doi STT thi cong va kim giu nguyen
   return NHOM_GHI[q.action];
 }
 
