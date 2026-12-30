@@ -102,3 +102,15 @@ Object.assign(CB_A, {
   bsXem: () => bsGui(bsTach($('#bsDan').value)), bsLai: () => { BS = null; return ve(); },
   bsGhi: async () => { const n = BS.r.list.length; if (!await hoi('Bổ sung hồ sơ ' + n + ' người?', h`<p>Bang ${tenBang()}. Chỉ điền cấp, môn phái, lực tay và câu trả lời form. STT, tên ingame, tên Zalo giữ nguyên.</p>`, 'Bổ sung')) return; const r = await goi('boSungHoSo', { bang: BS.bang, xacNhan: true }); BS = null; bao('Đã bổ sung hồ sơ ' + r.list.length + ' người'); den('tv'); }
 });
+
+/* ----- tab để mở lâu: hỏi xem có bản mới không (nhiều nhất 10 phút một lần). Đang không nhập gì thì tự tải lại khi quay lại tab, đang nhập dở thì chỉ hiện nút ----- */
+let PB_LUC = Date.now(), PB_GO = false; const pbCua = s => (String(s).match(/app1\.js\?v=([\w.]+)/) || [])[1] || '';
+async function pbXem(quayLai) {
+  if (Date.now() - PB_LUC < 6e5 || !S.me) return; PB_LUC = Date.now(); const cu = pbCua(document.querySelector('script[src*="app1.js"]').src); let moi = ''; try { const r = await fetch(location.pathname, { cache: 'no-store' }); if (r.ok) moi = pbCua(await r.text()); } catch { return; }
+  if (!moi || moi === cu) return; let thu = ''; try { thu = sessionStorage.vl_pb || ''; } catch { }
+  if (quayLai && thu !== moi && !PB_GO && !dlg.open && !soNB()) return pbTai(moi);
+  if ($('#pbm')) return; const d = document.createElement('div'); d.id = 'pbm'; d.setAttribute('role', 'status'); d.innerHTML = out(h`<span>App có bản mới</span><button type="button">Tải lại</button>`); d.lastElementChild.onclick = () => pbTai(moi); document.body.append(d);
+}
+const pbTai = v => { try { sessionStorage.vl_pb = v; } catch { } location.reload(); };
+document.addEventListener('input', () => { PB_GO = true; }); addEventListener('hashchange', () => { PB_GO = false; });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) pbXem(true); }); addEventListener('focus', () => pbXem(true)); setInterval(() => { if (!document.hidden) pbXem(false); }, 6e5);
