@@ -26,6 +26,7 @@ const players = require('./players');
 const nho = require('./nho_dem');
 const hoanKim = require('./hoan_kim');
 const formMoi = require('./form_moi');
+const formCu = require('./form_cu');
 const itDi = require('./it_di');
 const docAnh = require('./doc_anh');
 const matKhau = require('./mat_khau');
@@ -289,13 +290,13 @@ async function dangNhap(q, ip) {
 /** Chay 1 lenh don: xac thuc -> kiem tra quyen (neu co khai bao) -> goi ham tuong ung. Tra ve object JSON, khong bao gio throw. */
 async function thucThi(q, ip, chung) { return taiNguyen.theo(q && q.user === '_giu_nong_' ? '_nen' : Object.prototype.hasOwnProperty.call(HANH_DONG, q && q.action) || NGUOI_CHOI.has(q && q.action) ? q.action : '_khac', () => lamLenh(q, ip, chung)); }
 // Man hinh khong can dang nhap: chan 1 dia chi mang goi qua nhieu trong 10 phut, de khong ai pha cho ton luot doc. Nguoi dung that cach muc nay rat xa, ke ca ca bang chung 1 mang.
-const MUC_GOI = { xemMa: 600, timNguoi: 200, moForm: 200, kiemTenMoi: 200, xemDon: 400, guiForm: 40, dangKy: 15, moDangKy: 300, vaoTam: 60, doiMKTam: 60, doiMK: 60, dsBangCongKhai: 400, timLink: 400 }, SAI_MA = 120;
+const MUC_GOI = { xemMa: 600, timNguoi: 200, moForm: 200, kiemTenMoi: 200, xemDon: 400, guiForm: 40, timCu: 200, guiCu: 40, dangKy: 15, moDangKy: 300, vaoTam: 60, doiMKTam: 60, doiMK: 60, dsBangCongKhai: 400, timLink: 400 }, SAI_MA = 120;
 async function goiCongKhai(q, ip, fn) {
   const m = MUC_GOI[q.action], k = 'sai|' + ip, x = demIP.get(k); if (m) nhieuQua(q.action + '|' + ip, m);
   if (x && x.n > SAI_MA && Date.now() - x.luc < SAI_CHO) throw new Error('Thử quá nhiều lần, đợi 10 phút rồi thử lại');
   const r = await fn(); if (r && r.ok === false && ['MA_SAI', 'KHONG_KHOP', 'KHONG_CO_BANG', 'KHONG_CO_DON'].indexOf(r.code) >= 0) nhieuQua(k, 1e9); return r; // do ma, do ten
 }
-const NGUOI_CHOI = new Set(['xemMa', 'taoMK', 'doiMK', 'vaoMK', 'sanNC', 'traGia', 'ghiXem', 'timLink', 'dsBangCongKhai', 'timNguoi', 'moForm', 'xemDon', 'kiemTenMoi', 'guiForm', 'moDangKy', 'dangKy', 'vaoTam', 'doiMKTam']);
+const NGUOI_CHOI = new Set(['xemMa', 'taoMK', 'doiMK', 'vaoMK', 'sanNC', 'traGia', 'ghiXem', 'timLink', 'dsBangCongKhai', 'timNguoi', 'moForm', 'xemDon', 'kiemTenMoi', 'guiForm', 'timCu', 'guiCu', 'moDangKy', 'dangKy', 'vaoTam', 'doiMKTam']);
 async function lamLenh(q, ip, chung) {
   if (!NGUOI_CHOI.has(q && q.action)) return lamLenh1(q, ip, chung);
   try { return await goiCongKhai(q, ip, () => lamLenh1(q, ip, chung)); } catch (e) { return { ok: false, code: 'LOI', message: e.message }; }
@@ -322,6 +323,8 @@ async function lamLenh1(q, ip, chung) {
     if (q.action === 'xemDon') return await formMoi.xemDon(q);
     if (q.action === 'kiemTenMoi') return await nho.trong(() => formMoi.kiemTenMoi(q));
     if (q.action === 'guiForm') return await formMoi.guiForm(q);
+    if (q.action === 'timCu') return await nho.trong(() => formCu.timCu(q));
+    if (q.action === 'guiCu') return await formCu.guiCu(q);
     if (q.action === 'moDangKy') return await tm.moDangKy();
     if (q.action === 'dangKy') return await tm.dangKy(q);
     if (q.action === 'vaoTam' || q.action === 'doiMKTam') { const k = khoaSai(q, ip); if (dangKhoa(k)) throw new Error('Nhập sai mật khẩu nhiều lần, đợi 10 phút rồi thử lại'); const r = await tkTam[q.action](q); if (r.code === 'SAI_DANG_NHAP') ghiSai(k); return r; }
