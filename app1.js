@@ -361,17 +361,10 @@ async function docAnhMotKS(f) {
     return tachCot((r.data.words || []).map(wd => ({ t: wd.text, x: wd.bbox.x0, y: -wd.bbox.y0 }))); } finally { URL.revokeObjectURL(im.u); }
 }
 async function docAnhKS(fs) { let list = []; for (const f of fs) list = list.concat(await docAnhMotKS(f)); return list; }
-async function veKhaoSatForm() {
-  const k = await goi('xemKhaoSat'); S.ks = k; const N = l => k.list.filter(x => l.includes(x.loai)), xem = N(['CAN_XEM', 'DOI_TEN']), moi = N(['MOI']), cn = N(['CAP_NHAT']), t = S.tabKs || 'xem', ds = { xem, moi, khop: k.list.filter(x => ['CAP_NHAT', 'KHOP'].includes(x.loai)) }[t];
-  return [k.list.length + ' câu trả lời từ Google Form.', h`<div class="g3 so3">${[['khop', 'Khớp', cn.length + N(['KHOP']).length], ['moi', 'Người mới', moi.length], ['xem', 'Cần xem', xem.length]].map(c => h`<button class="chip ${t === c[0] ? 'on' : ''}" aria-pressed="${t === c[0] ? 'true' : 'false'}" data-a="tabKs" data-v="${c[0]}"><b>${c[2]}</b><small>${c[1]}</small></button>`)}</div>
-  ${t === 'xem' ? xem.map(d => h`<article class="card"><div><strong>${d.ingame}</strong> <span class="sub" style="display:inline">· ${d.zalo || 'thiếu Zalo'} · ${d.phai}</span><span class="sub">${d.lyDo}</span></div><div class="g2">${d.stt ? h`<button class="btn sm" data-a="ks1" data-v="${d.dong}" data-s="${d.stt}">Là STT ${d.stt}</button>` : h`<button class="btn sm" data-a="ks1" data-v="${d.dong}" data-s="?">Chọn thành viên</button>`}<button class="btn sm" data-a="ks1" data-v="${d.dong}" data-s="">Người mới</button></div></article>`) : ds.length > 0 && h`<div class="ds">${ds.map(d => h`<div class="row"><span><strong>${d.stt ? d.stt + '. ' : ''}${d.ingame}</strong><span class="sub">${[d.zalo, d.phai, d.cap && 'cấp ' + d.cap].filter(Boolean).join(' · ')}</span>${(d.thayDoi || []).length > 0 && h`<span class="sub">${d.thayDoi.join('; ')}</span>`}</span></div>`)}</div>`}
-  ${!ds.length && h`<p class="none">Không có ai trong mục này.</p>`}${cn.length + moi.length > 0 && h`<button class="btn main big" data-a="ksHet">Cập nhật ${cn.length}, thêm ${moi.length} người mới</button>`}
-  ${k.chuaKhaoSat.length > 0 && h`<details class="xo"><summary>${k.chuaKhaoSat.length} người chưa làm khảo sát</summary>${k.chuaKhaoSat.map(c => h`<div>${c.stt}. ${c.ingame}</div>`)}</details>`}`];
-}
 async function veKhaoSat() {
   const t = S.ksSub || 'file';
-  if (t === 'form') { const [phu, than] = await veKhaoSatForm(); return [phu, h`${seg([['file', 'Từ file'], ['form', 'Từ Google Form']], t, 'ksSub', 'Nguồn danh sách')}${than}`]; }
-  return ['Đọc STT, Tên Zalo, Tên Ingame, Hệ số từ file để thêm hoặc cập nhật thành viên', h`${seg([['file', 'Từ file'], ['form', 'Từ Google Form']], t, 'ksSub', 'Nguồn danh sách')}
+  if (t === 'form') return veBoSung();
+  return ['Đọc STT, Tên Zalo, Tên Ingame, Hệ số từ file để thêm hoặc cập nhật thành viên', h`${bsSeg(t)}
   <div class="box"><p>Chọn file Excel (.xlsx) hoặc PDF danh sách thành viên/chấm công của bang. App đọc xong cho xem trước để sửa lại chỗ chưa đúng, chưa ghi gì cho tới khi bạn xác nhận.</p>
   <label class="btn main big" style="margin-top:10px">${ic('anh', 22, 2.2)}Chọn file<input class="an" type="file" id="fks" accept=".xlsx,.xls,.pdf"></label></div>
   <div id="ksxem"></div>

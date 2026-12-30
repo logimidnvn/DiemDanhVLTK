@@ -62,20 +62,23 @@ async function veLinkBang() {
 
 /* ----- duyệt ----- */
 const fmLuc = s => { const d = new Date(s), n = new Date(); return d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', hour12: false }) + (d.toDateString() === n.toDateString() ? '' : ' ngày ' + d.getDate() + '/' + (d.getMonth() + 1)); };
+const dmGop = () => S.dm.filter(d => d.gop && !d.canhBao.length);
+async function dmHetDo() { const L = dmGop(), con = S.dm.length - L.length; if (!await hoi('Duyệt ' + L.length + ' form cập nhật?', h`<p>Các form này không trùng ai, không đổi môn phái, cấp và lực tay hợp lý.</p>${con > 0 && h`<p class="sub">${con} form còn lại bạn xem và duyệt từng người.</p>`}`, 'Duyệt hết')) return; const r = await goi('duyetNhieu', { ids: L.map(d => d.id) }); bao('Đã duyệt ' + r.xong + ' form' + (r.lai ? ', còn ' + r.lai + ' form cần xem riêng' : '')); await ve(); chuong(); }
 async function veDuyetMoi() {
   const xong = S.dmXong === S.g, r = await goi('xemDonMoi', xong ? { xong: true } : {}); S.dm = r.list; const cu = r.list.filter(d => d.loai).length, hai = cu > 0 && cu < r.list.length, L = hai && S.dmAi ? r.list.filter(d => !!d.loai === (S.dmAi === 'cu')) : r.list;
   const dong = d => h`<dl class="fmk">${d.dong.map(x => h`<div><dt>${x.ten}</dt><dd>${x.v}</dd></div>`)}</dl>`;
   return [xong ? r.list.length + ' người đã duyệt' : r.list.length ? r.list.length + ' người đang chờ' : 'Không có ai đang chờ', h`${seg([['', 'Chờ duyệt'], ['1', 'Đã duyệt']], xong ? '1' : '', 'dmLoc', 'Lọc đơn')}${hai && h`<div class="tm-loc">${[['', 'Tất cả', r.list.length], ['moi', 'Người mới', r.list.length - cu], ['cu', 'Người cũ', cu]].map(x => h`<button type="button" aria-pressed="${(S.dmAi || '') === x[0] ? 'true' : 'false'}" data-a="dmAi" data-v="${x[0]}">${x[1]} ${x[2]}</button>`)}</div>`}
-  ${L.map(d => xong ? h`<details class="card fmd"><summary><span><strong>${d.stt}. ${d.ingame}</strong><span class="sub">${d.zalo}, duyệt ${fmLuc(d.luc)}${d.by && ' bởi ' + d.by}</span></span>${d.loai && fcNhan(d.loai)}${ic('xuong', 20, 2.2)}</summary>${dong(d)}</details>`
+  ${!xong && dmGop().length > 1 && h`<button type="button" class="btn main big" data-a="dmHet">Duyệt ${dmGop().length} form không có cảnh báo</button>`}${L.map(d => xong ? h`<details class="card fmd"><summary><span><strong>${d.stt}. ${d.ingame}</strong><span class="sub">${d.zalo}, duyệt ${fmLuc(d.luc)}${d.by && ' bởi ' + d.by}</span></span>${d.loai && fcNhan(d.loai)}${ic('xuong', 20, 2.2)}</summary>${dong(d)}</details>`
     : d.loai ? fcDuyet(d) : h`<section class="card"><div><h2 class="fs17">${d.stt}. ${d.ingame}</h2><p class="sub">${d.zalo}, gửi ${fmLuc(d.luc)}</p><p class="sub ${d.daNoi ? 'ok' : ''}">${d.daNoi ? 'Đã kích hoạt Bot, duyệt xong Bot nhắn ngay' : 'Chưa kích hoạt Bot'}</p></div>${d.canhBao.map(c => h`<p class="fmc">${c}</p>`)}${dong(d)}<div class="g2"><button type="button" class="btn" data-a="dmTuChoi" data-v="${d.id}">Từ chối</button><button type="button" class="btn ${d.cu ? '' : 'main'}" data-a="dmDuyet" data-v="${d.id}">${d.cu ? 'Là người mới' : 'Duyệt'}</button></div>${d.cu > 0 && h`<button type="button" class="btn main wide" data-a="dmDuyet" data-v="${d.id}" data-cu="${d.cu}">Đúng, người cũ quay lại</button>`}</section>`)}
   ${!r.list.length && h`<p class="none">${xong ? 'Chưa duyệt ai qua form.' : 'Gửi link form vào nhóm, ai điền xong sẽ hiện ở đây.'}</p>${!xong && h`<button type="button" class="btn wide nhat" data-a="chep" data-v="${fmLinkBang()}">Chép link form</button>`}`}`];
 }
 const fmTin = r => r.tin === 'DA_NHAN' ? ', Bot đã nhắn kết quả' : r.tin === 'LOI' ? ', nhưng Bot chưa nhắn được' : ', người này chưa kích hoạt Bot';
-async function dmDuyetDo(id, stt, cu) {
-  const r = await goi('duyetDon', { id, ...(stt && { stt: +stt }), ...(cu && { cu: +cu }) });
+async function dmDuyetDo(id, stt, cu, chac) {
+  const r = await goi('duyetDon', { id, ...(stt && { stt: +stt }), ...(cu && { cu: +cu }), ...(chac && { chac: true }) });
+  if (r.code === 'CAN_XAC_NHAN') { const d = S.dm.find(x => x.id === id) || {}, k = await hoi('Duyệt ' + ((d.nguoi && d.nguoi.ten) || 'form này') + '?', h`<ul class="dm-cb">${r.canhBao.map(x => h`<li>${x}</li>`)}</ul><p class="sub">Chưa chắc thì hỏi lại người chơi trước khi duyệt.</p>`, 'Xác nhận duyệt'); return k ? dmDuyetDo(id, stt, cu, true) : null; }
   if (r.code === 'STT_HET') {
     if (!r.trong.length) return hoi('Hết số trống', h`<p>STT ${r.stt} đã có người và bang không còn số nào từ 1 đến 100.</p>`, '');
-    const k = await hoi('STT ' + r.stt + ' đã có người', h`<label class="f">Chọn số khác<select name="s">${r.trong.map(s => h`<option value="${s}">${s}</option>`)}</select></label>`, 'Duyệt'); return k ? dmDuyetDo(id, k.s, cu) : null;
+    const k = await hoi('STT ' + r.stt + ' đã có người', h`<label class="f">Chọn số khác<select name="s">${r.trong.map(s => h`<option value="${s}">${s}</option>`)}</select></label>`, 'Duyệt'); return k ? dmDuyetDo(id, k.s, cu, chac) : null;
   }
   bao('Đã duyệt ' + r.ingame + ', STT ' + r.stt + fmTin(r)); await ve(); chuong();
 }
@@ -249,7 +252,7 @@ Object.assign(CB_A, {
   idBat: (v, d, b) => idLuu({ bat: b.getAttribute('aria-checked') !== 'true' }), idDat_nguong: v => idLuu({ nguong: +v }), idDat_nhac: v => idLuu({ nhac: +v }), idDat_roi: v => idLuu({ roi: +v }),
   cdChon: cdChonDo, moBangCT: v => { doiBangDo(v); den('bangct'); }, lkBang: v => { doiBangDo(v); return ve(); }, lkMoi: v => chep(lkLoi(v)),
   fmMo: async (v, d, b) => { await goi('luuForm', { mo: b.getAttribute('aria-checked') !== 'true' }); bao('Đã lưu'); await ve(); }, fmChepMoi: () => chep(fmLoiMoi()),
-  dmAi: v => { S.dmAi = v; return ve(); }, dmLoc: v => { S.dmXong = v ? S.g : ''; return ve(); }, dmDuyet: async (v, d, b) => { b.disabled = true; try { await dmDuyetDo(v, '', d.cu); } finally { b.disabled = false; } }, dmTuChoi: dmTuChoiDo,
+  dmHet: dmHetDo, dmAi: v => { S.dmAi = v; return ve(); }, dmLoc: v => { S.dmXong = v ? S.g : ''; return ve(); }, dmDuyet: async (v, d, b) => { b.disabled = true; try { await dmDuyetDo(v, '', d.cu); } finally { b.disabled = false; } }, dmTuChoi: dmTuChoiDo,
   fmSua: fmSuaMo, fmKieu: v => { fmDocSua(); FME.kieu = v; if (fmChonDuoc() && !FME.lc.length) FME.lc = ['', '']; fmSuaVe(); $(`#fme [data-v=${v}]`).focus(); }, fmLuuCau: fmLuuCauDo,
   fmThemLC: () => { fmDocSua(); FME.lc.push(''); fmSuaVe(); [...document.querySelectorAll('#fme [name=lc]')].pop().focus(); }, fmBoLC: (v, d, b) => { b.closest('[data-i]').remove(); fmDocSua(); fmSuaVe(); },
   fmXoa: async () => { const i = FME.i; await dgDong(); if (!await hoi('Xoá câu hỏi này?', h`<p>${FMS[i].ten}</p><p class="sub">Câu trả lời của những đơn đã gửi vẫn giữ.</p>`, 'Xoá', 'red')) return; await fmLuu(FMS.filter((x, j) => j !== i), 'Đã xoá câu hỏi'); await ve(); },

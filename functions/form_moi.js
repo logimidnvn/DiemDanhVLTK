@@ -197,8 +197,9 @@ async function xemDonMoi(q) {
   if (q.xong) { const s = await goc(g).collection('don_moi').where('TT', '==', 'DUYET').limit(200).get(); return { ok: true, list: s.docs.map(d => Object.assign({ id: d.id }, d.data())).sort((a, b) => (a.Duyet_Luc < b.Duyet_Luc ? 1 : -1)).map(d => ({ id: d.id, loai: d.Loai || '', stt: d.STT, ingame: d.Ingame, zalo: d.Zalo, dong: d.Dong || [], luc: d.Duyet_Luc, by: d.Duyet_Boi })) }; }
   const [ds, roster, f] = await Promise.all([dsDon(g), dbio.layRoster(g), layForm(g)]), on = roster.filter(r => r.Status !== 'LEFT'), giong = (a, b) => !!logic.khoa(a) && logic.khoa(a) === logic.khoa(b);
   const trong = await sttTrong(g);
+  const coCu = ds.some(d => d.Loai && d.TT !== 'TU_CHOI'), hs = coCu ? await require('./form_cu').dsHeSo(g) : [], cauTen = Object.fromEntries(f.cau.map(c => [c.id, c.ten]));
   const list = ds.filter(d => d.TT !== 'TU_CHOI').sort((a, b) => (a.Gui_Luc < b.Gui_Luc ? -1 : 1)).map(d => {
-    if (d.Loai) return Object.assign({ id: d.id, stt: d.STT, ingame: d.Ingame, zalo: d.Zalo, dong: d.Dong || [], luc: d.Gui_Luc, daNoi: false }, require('./form_cu').theDuyet(roster, d));
+    if (d.Loai) return Object.assign({ id: d.id, stt: d.STT, ingame: d.Ingame, zalo: d.Zalo, dong: d.Dong || [], luc: d.Gui_Luc, daNoi: false }, require('./form_cu').theDuyet(roster, d, hs, cauTen), { gop: !!d.Doi });
     const cb = [], z = on.find(r => String(r.Zalo_Name || '').split('/').concat(r.Zalo_Name).some(x => giong(x, d.Zalo))), t = on.find(r => giong(r.Ingame_Canonical, d.Ingame)), cu = nguoiCu(roster, d, z);
     if (t) cb.push('Tên ingame gần giống STT ' + t.STT + ' - ' + t.Ingame_Canonical + '. Kiểm tra có phải cùng một người không.');
     if (z && z !== t) cb.push('Tên Zalo trùng với STT ' + z.STT + ' - ' + z.Ingame_Canonical + '. Có thể là acc thứ hai, kiểm tra trước khi duyệt.');
@@ -295,4 +296,4 @@ async function xemBangCT(q) {
   return { ok: true, itDi: it.bat, soNguoi: r.filter(x => x.Status !== 'LEFT').length, hoatDong: Array.from(new Set(lich.filter(e => e.An !== true && logic.bat(e.Active)).map(e => e.Ten_Hoat_Dong).filter(Boolean))), coLuong: logic.bat(cfg.Tinh_Luong), cach: cfg.Cach_Chia || 'TONG', nguoiXem: cfg.Hien_Thi_CT_Nguoi_Choi || 'TONG', thuTu: cfg.Thu_Tu_Ten_Anh || 'INGAME_ZALO', formMo: f.mo, cho: don.length };
 }
 
-module.exports = { bangMo, docDon, donRa, refDon, refGiu, linkForm, sttTrong, sttDuBi, moForm, xemDon, kiemTenMoi, guiForm, xemForm, xemLoc, hoSo, layForm, docTra, O_RIENG, luuForm, xemDonMoi, duyetDon, tuChoiDon, choDuyet, timDonTheoMa, timDonCho, tamNoi, dsBangTT, xemBangCT, CAU_MAU };
+module.exports = { bangMo, docDon, donRa, refDon, refGiu, linkForm, sttTrong, sttDuBi, moForm, xemDon, kiemTenMoi, guiForm, xemForm, xemLoc, hoSo, layForm, docTra, O_RIENG, layDonDeDuyet, luuForm, xemDonMoi, duyetDon, tuChoiDon, choDuyet, timDonTheoMa, timDonCho, tamNoi, dsBangTT, xemBangCT, CAU_MAU };
