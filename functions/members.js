@@ -39,13 +39,13 @@ async function sinhMa(guildId, stt, reset) {
  * Firestore ma chua tung qua themTV/napDanhSach nen chua co Activation_Code), hoac dang cam ma theo cu phap
  * cu (co doan "bang" o giua, truoc khi bo di cho gon) deu duoc cap lai mã moi tu dong - khong anh huong ai
  * dang dung dung ma theo cu phap moi. */
-async function dsThanhVien(guildId, week) {
+async function dsThanhVien(guildId, week, coTra) {
   let roster = await dbio.layRoster(guildId);
   if (roster.some(r => r.Status !== 'LEFT' && !(r.Activation_Code && logic.RE_MA.test(r.Activation_Code)))) {
     roster = await nho.ngoai(async () => { await nho.ghi([guildId], ['khac'], () => sinhMa(guildId)); return dbio.layRoster(guildId); }); // lenh xem nhung co ghi ma moi
   }
   const list = roster.sort((a, b) => a.STT - b.STT).map(r => ({
-    stt: Number(r.STT), ingame: r.Ingame_Canonical, zalo: r.Zalo_Name, phai: r.Phai, vaiTro: r.Vai_Tro, heSo: r.He_So, cap: r.Cap, lucTay: r.Luc_Tay || '',
+    stt: Number(r.STT), ingame: r.Ingame_Canonical, zalo: r.Zalo_Name, phai: r.Phai, vaiTro: r.Vai_Tro, heSo: r.He_So, cap: r.Cap, lucTay: r.Luc_Tay || '', ...(r.Form_Luc ? { formLuc: r.Form_Luc, ...(coTra && r.Tra_Form ? { tra: r.Tra_Form } : {}) } : {}),
     aliases: r.Aliases, roiBang: r.Status === 'LEFT', ...(r.Status === 'LEFT' ? { roiLuc: r.Roi_Luc || '', sttCu: Number(r.STT_Cu) || Number(r.STT) } : {}), daKetNoiZalo: !!r.Zalo_Chat_ID, vaoLuc: r.Vao_Luc || '', ma: r.Activation_Code || ''
   }));
   const on = list.filter(x => !x.roiBang);
@@ -204,6 +204,7 @@ async function suaTV(q) {
   if (q.phai != null) p.Phai = String(q.phai).trim();
   if (q.vaiTro != null) p.Vai_Tro = String(q.vaiTro).trim();
   if (q.cap != null) p.Cap = String(q.cap).trim();
+  if (q.lucTay != null) { const l = String(q.lucTay).trim(); if (l && !/^\d[\d.,\s]{0,14}$/.test(l)) throw new Error('Lực tay chỉ nhập số'); p.Luc_Tay = l; }
   if (q.heSo != null) p.He_So = q.heSo === '' ? '' : logic.heSoHopLe(q.heSo);
   if (typeof q.roiBang === 'boolean') { p.Status = q.roiBang ? 'LEFT' : 'ACTIVE'; if (!q.roiBang) { p.Roi_Luc = ''; p.STT_Cu = ''; if (r.Status === 'LEFT') p.Vao_Luc = new Date().toISOString(); } else if (r.Status !== 'LEFT') p.Roi_Luc = new Date().toISOString(); } // Roi_Luc: de biet khi nao STT nay dung lai duoc
   if (p.Ingame_Canonical || p.Zalo_Name != null) p.Discord_Raw = [r.STT, p.Ingame_Canonical || r.Ingame_Canonical].concat((p.Zalo_Name != null ? p.Zalo_Name : r.Zalo_Name) || []).join(' - ');
@@ -225,7 +226,7 @@ function nhatKySua(r, p, m) {
   const ai = 'STT ' + r.STT + ' ' + r.Ingame_Canonical, d = [], t = v => (v === '' || v == null ? 'trống' : String(v).replace('.', ','));
   if (p.Status && p.Status !== r.Status) return p.Status === 'LEFT' ? 'Cho ' + ai + ' rời bang' : 'Cho ' + ai + ' vào lại bang';
   if (m !== Number(r.STT)) d.push('đổi sang STT ' + m);
-  [['Ingame_Canonical', 'tên'], ['Zalo_Name', 'Zalo'], ['Phai', 'môn phái'], ['Cap', 'cấp'], ['Vai_Tro', 'vai trò'], ['He_So', 'hệ số']].forEach(([k, n]) => { if (p[k] !== undefined && String(p[k]) !== String(r[k] == null ? '' : r[k])) d.push(n + ' ' + t(r[k]) + ' thành ' + t(p[k])); });
+  [['Ingame_Canonical', 'tên'], ['Zalo_Name', 'Zalo'], ['Phai', 'môn phái'], ['Cap', 'cấp'], ['Luc_Tay', 'lực tay'], ['Vai_Tro', 'vai trò'], ['He_So', 'hệ số']].forEach(([k, n]) => { if (p[k] !== undefined && String(p[k]) !== String(r[k] == null ? '' : r[k])) d.push(n + ' ' + t(r[k]) + ' thành ' + t(p[k])); });
   return d.length ? 'Sửa ' + ai + ': ' + d.join(', ') : 'Lưu ' + ai + ', không đổi gì';
 }
 async function snapshotThanhVien(guildId, stt) {

@@ -58,6 +58,20 @@ function sachCau(ds) {
   if (ra.length > 32) throw new Error('Tối đa 30 câu hỏi');
   return ra;
 }
+/* ----- cau tra loi cua form nam tren thanh vien: Tra_Form, Form_Luc. Cap, mon phai, luc tay, ten, Zalo co o rieng nen khong chep vao day ----- */
+const O_RIENG = ['zalo', 'ingame', 'cap', 'phai', 'luctay'];
+const hoSo = tra => Object.fromEntries(Object.entries(tra || {}).filter(([k, v]) => O_RIENG.indexOf(k.replace(/_khac$/, '')) < 0 && (Array.isArray(v) ? v.length : v)));
+/** Bo loc cua trang Thanh vien: tra noi dung cau hoi. Lan dau o moi bang thi chep cau tra loi cua cac form da duyet truoc day sang thanh vien */
+async function xemLoc(q) {
+  const g = q.guild, s = await refForm(g).get(), d = s.exists ? s.data() : {}, cau = Array.isArray(d.Cau) && d.Cau.length ? d.Cau : CAU_MAU; if (d.Da_Nap) return { ok: true, cau, nap: 0 };
+  const [don, R] = await Promise.all([goc(g).collection('don_moi').where('TT', '==', 'DUYET').get(), dbio.layRoster(g)]), viec = new Map(), ten = x => [x.Ingame_Canonical].concat(String(x.Aliases || '').split('|')).filter(Boolean).map(logic.khoaDau);
+  don.docs.map(x => x.data()).filter(x => !x.Loai && x.Tra).sort((a, b) => (a.Duyet_Luc < b.Duyet_Luc ? -1 : 1)).forEach(x => {
+    const k = logic.khoaDau(x.Ingame), L = R.filter(r => ten(r).indexOf(k) >= 0), r = L.find(y => Number(y.STT) === Number(x.STT)) || (L.length === 1 ? L[0] : null); if (!r || r.Form_Luc) return;
+    viec.set(Number(r.STT), { Tra_Form: hoSo(x.Tra), Form_Luc: x.Gui_Luc || x.Duyet_Luc || nay(), ...(!r.Luc_Tay && /^\d/.test(x.Tra.luctay || '') ? { Luc_Tay: String(x.Tra.luctay) } : {}) });
+  });
+  if (viec.size) await nho.ghi([g], ['khac'], () => Promise.all(Array.from(viec, ([stt, p]) => dbio.suaThanhVien(g, stt, p))));
+  await refForm(g).set({ Da_Nap: true }, { merge: true }); return { ok: true, cau, nap: viec.size };
+}
 async function xemForm(q) { const f = await layForm(q.guild); return { ok: true, mo: f.mo, cau: f.cau, link: linkForm(q.guild) }; }
 /** q: { guild, mo?, cau?, tuBang?, macDinh? } */
 async function luuForm(u, q) {
@@ -225,7 +239,7 @@ async function duyetDon(q, by) {
       const cu = q.cu ? roster.find(r => Number(r.STT) === Number(q.cu)) : null; if (q.cu && (!cu || cu.Status !== 'LEFT')) throw new Error('Người cũ này không còn trong danh sách đã rời bang');
       if (!trong.includes(stt) && !(cu && Number(cu.STT) === stt)) { await tra(); return loi('STT_HET', { stt, trong }); }
       ma = stt === d.STT ? d.Ma : await maMoi(stt, d.Ingame, d.Zalo, g);
-      const T = d.Tra || {}, moi = { Discord_Raw: [stt, d.Ingame, d.Zalo].join(' - '), Ingame_Canonical: d.Ingame, Zalo_Name: d.Zalo, Phai: logic.chuanPhai(T.phai || ''), Cap: String(T.cap || ''), Vai_Tro: '', He_So: 1, Status: 'ACTIVE', Activation_Code: ma, Vao_Luc: nay(), ...(/^\d/.test(T.luctay || '') ? { Luc_Tay: String(T.luctay) } : {}) };
+      const T = d.Tra || {}, moi = { Discord_Raw: [stt, d.Ingame, d.Zalo].join(' - '), Ingame_Canonical: d.Ingame, Zalo_Name: d.Zalo, Phai: logic.chuanPhai(T.phai || ''), Cap: String(T.cap || ''), Vai_Tro: '', He_So: 1, Status: 'ACTIVE', Activation_Code: ma, Vao_Luc: nay(), Tra_Form: hoSo(T), Form_Luc: d.Gui_Luc || nay(), ...(/^\d/.test(T.luctay || '') ? { Luc_Tay: String(T.luctay) } : {}) };
       if (d.Zalo_User_ID) { await zalo.goNoiCu(d.Zalo_User_ID); Object.assign(moi, { Zalo_User_ID: d.Zalo_User_ID, Zalo_Chat_ID: d.Zalo_Chat_ID, Activated_At: nay() }); }
       if (cu) { // nguoi cu quay lai: giu cong, luong, mat khau, he so cu; ten cu thanh cach goi khac
         const X = Object.assign({}, cu); delete X.STT; const ten = logic.khoaDau(cu.Ingame_Canonical) === k ? cu.Aliases || '' : [cu.Aliases, cu.Ingame_Canonical].filter(Boolean).join('|');
@@ -281,4 +295,4 @@ async function xemBangCT(q) {
   return { ok: true, itDi: it.bat, soNguoi: r.filter(x => x.Status !== 'LEFT').length, hoatDong: Array.from(new Set(lich.filter(e => e.An !== true && logic.bat(e.Active)).map(e => e.Ten_Hoat_Dong).filter(Boolean))), coLuong: logic.bat(cfg.Tinh_Luong), cach: cfg.Cach_Chia || 'TONG', nguoiXem: cfg.Hien_Thi_CT_Nguoi_Choi || 'TONG', thuTu: cfg.Thu_Tu_Ten_Anh || 'INGAME_ZALO', formMo: f.mo, cho: don.length };
 }
 
-module.exports = { bangMo, docDon, donRa, refDon, refGiu, linkForm, sttTrong, sttDuBi, moForm, xemDon, kiemTenMoi, guiForm, xemForm, luuForm, xemDonMoi, duyetDon, tuChoiDon, choDuyet, timDonTheoMa, timDonCho, tamNoi, dsBangTT, xemBangCT, CAU_MAU };
+module.exports = { bangMo, docDon, donRa, refDon, refGiu, linkForm, sttTrong, sttDuBi, moForm, xemDon, kiemTenMoi, guiForm, xemForm, xemLoc, hoSo, luuForm, xemDonMoi, duyetDon, tuChoiDon, choDuyet, timDonTheoMa, timDonCho, tamNoi, dsBangTT, xemBangCT, CAU_MAU };

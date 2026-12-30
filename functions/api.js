@@ -60,7 +60,7 @@ const HANH_DONG = {
   xem: { quyen: 'xem', goi: (u, q) => trangchu.xem(q.guild, q.date, u) },
   xemThang: { quyen: 'xemThang', goi: (u, q) => trangchu.xemThang(q.guild, q.thang) },
 
-  dsThanhVien: { quyen: 'dsThanhVien', goi: (u, q) => members.dsThanhVien(q.guild, q.week) },
+  dsThanhVien: { quyen: 'dsThanhVien', goi: async (u, q) => members.dsThanhVien(q.guild, q.week, !q.week && (await auth.capCua(u, q.guild)).indexOf('CHAM_CONG') >= 0) },
   themTV: { quyen: 'themTV', goi: (u, q) => members.themTV(q) },
   napDanhSach: { quyen: 'napDanhSach', goi: (u, q) => members.napDanhSach(q) },
   xoaLichVaCong: { goi: (u, q) => xoaLichVaCong(u, q) },
@@ -171,6 +171,7 @@ const HANH_DONG = {
   capMa: { quyen: 'capMa', goi: (u, q) => members.capMa(q) },
   dsBangTT: { goi: (u) => formMoi.dsBangTT(u) }, // tu loc theo quyen tung bang
   xemBangCT: { quyen: 'xemBangCT', goi: (u, q) => formMoi.xemBangCT(q) },
+  xemLoc: { quyen: 'xemLoc', goi: (u, q) => formMoi.xemLoc(q) },
   xemForm: { quyen: 'xemForm', goi: (u, q) => formMoi.xemForm(q) },
   luuForm: { quyen: 'luuForm', goi: (u, q) => formMoi.luuForm(u, q) },
   xemDonMoi: { quyen: 'xemDonMoi', goi: (u, q) => formMoi.xemDonMoi(q) },
