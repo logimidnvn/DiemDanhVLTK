@@ -121,6 +121,7 @@ async function doiSTT(guildId, a, b, hoanDoi, thanhVien) {
   });
   const khoa = o => { const r = {}; Object.keys(o || {}).forEach(k => { const m = moi(k); r[m == null ? k : m] = o[k]; }); return r; };
   (await G.collection('tuan_chot').get()).docs.forEach(d => { // so da chot di theo nguoi, so kim giu nguyen
+    if (d.data().Status !== 'LOCKED' && d.data().Dang_Chot && Date.now() - Date.parse(d.data().Dang_Chot) < 9e4) throw new Error('Đang chốt lương, thử lại sau ít giây'); // so dang tinh do, doi STT luc nay la lech nguoi
     const x = d.data(), P = x.payroll, p = {}, co = o => o && (o[a] !== undefined || (hoanDoi && o[b] !== undefined));
     if (co(x.Da_Phat_STT)) p.Da_Phat_STT = khoa(x.Da_Phat_STT);
     if (co(x.Di)) p.Di = khoa(x.Di); // so buoi di (it_di.js)
