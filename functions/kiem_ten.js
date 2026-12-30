@@ -72,13 +72,13 @@ async function chonTen(q, by) {
     bao = v === 'CHUNG' ? 'Đã ghi chung acc: ' + zl : 'Đã đổi Zalo thành ' + z; nk = (v === 'CHUNG' ? 'Ghi chung acc ' + ten + ': ' : 'Đổi Zalo ' + ten + ' thành ') + zl;
   } else if (v === 'DOI_STT') {
     if (!Number.isInteger(x.so) || x.so < 1) throw new Error('Dòng này không có STT'); const chu = tim(x.so);
-    await members.suaTV({ guild: g, stt, sttMoi: x.so, doiCho: true }); doi = true; nk = 'Đổi ' + ten + ' sang STT ' + x.so + (chu ? ', đổi chỗ với ' + chu.Ingame_Canonical : ''); stt = x.so; bao = r.Ingame_Canonical + ' giờ là STT ' + stt;
+    await members.suaTV({ guild: g, stt, sttMoi: x.so, doiCho: true }); doi = true; nk = 'Đổi ' + ten + ' sang STT ' + x.so + (chu && chu.Status !== 'LEFT' ? ', đổi chỗ với ' + chu.Ingame_Canonical : ''); stt = x.so; bao = r.Ingame_Canonical + ' giờ là STT ' + stt;
   } else if (v === 'QUAY_LAI') {
     const c = tim(q.cu); if (!c || c.Status !== 'LEFT') throw new Error('Người này không còn trong danh sách đã rời bang');
     const k = idx.find(o => o.stt === Number(c.STT)), p = { guild: g, stt: Number(c.STT), roiBang: false };
     if (Number.isInteger(x.so) && x.so >= 1 && x.so <= 1000 && !tim(x.so)) stt = x.so;
     else if (Number(c.STT) <= 1000) stt = Number(c.STT);
-    else stt = (await require('./form_moi').sttTrong(g)).find(s => !tim(s)) || roster.reduce((a, o) => Math.max(a, Number(o.STT) > 1000 ? 0 : Number(o.STT)), 0) + 1;
+    else stt = (await require('./form_moi').sttTrong(g))[0] || roster.reduce((a, o) => Math.max(a, Number(o.STT) > 1000 ? 0 : Number(o.STT)), 0) + 1;
     if (x.ten && !nd.dungTen(x.ten, k)) p.ingame = x.ten; else if (roster.some(o => o !== c && o.Status !== 'LEFT' && logic.khoaDau(o.Ingame_Canonical) === logic.khoaDau(c.Ingame_Canonical))) throw new Error('Tên ' + c.Ingame_Canonical + ' đang có người khác trong bang dùng');
     if (x.zalo && !nd.hopZalo(x.zalo, k)) p.zalo = x.zalo;
     if (stt !== p.stt) p.sttMoi = stt; await members.suaTV(p); await dbio.suaThanhVien(g, stt, { STT_Cu: '' }); await members.sinhMa(g, stt);
