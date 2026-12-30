@@ -11,7 +11,6 @@ const nho = require('./nho_dem');
 const auth = require('./auth');
 const zalo = require('./zalo');
 const nd = require('./nhan_dien');
-const { dauTuanNay } = require('./lich_tuan');
 
 const STT_TOI_DA = 100, KET = 6e4; // don ket o DANG qua 60 giay thi duyet lai duoc
 const CO_DINH = ['zalo', 'ingame'], KIEU = ['CHU', 'SO', 'MOT', 'NHIEU'];
@@ -81,25 +80,13 @@ async function dsDon(g) {
 const choDuyet = async g => (await dsDon(g)).filter(d => d.TT !== 'TU_CHOI');
 const conGiu = (d, don) => !!d && d.Don !== don;
 
-/** STT cua nguoi da roi bang chi dung lai khi tuan ho roi da chot, va khong con cong hay kim cua so do trong tuan chua chot */
-async function sttRoiDungDuoc(g, r) {
-  const T = [0, -7].map(n => logic.tuanCua(logic.congNgay(dauTuanNay(), n), 'END').sheet), col = goc(g).collection.bind(goc(g));
-  const chot = async w => { const s = await nho.doc(g, 'chot', 'khoa ' + w, () => col('tuan_chot').doc(w).get(), { col: 'tuan_chot', id: w }); return s.exists && s.data().Status === 'LOCKED'; };
-  if (r.Roi_Luc) { const w = logic.tuanCua(new Date(Date.parse(r.Roi_Luc) + 252e5).toISOString().slice(0, 10), 'END').sheet; if (!await chot(w)) return false; }
-  for (const w of T) {
-    if (await chot(w)) continue;
-    if ((await dbio.layChamCongTuan(g, w)).some(x => x.STT === r.STT)) return false;
-    if ((await require('./luong').layKimTuan(g, w)).some(x => (x.STT === r.STT || x.Mua_STT === r.STT) && x.Active !== false)) return false;
-  }
-  return true;
-}
-/** Cac STT 1-100 con trong. don: so ma chinh don nay dang giu van tinh la con */
+/** Cac STT 1-100 con trong. Nguoi roi bang tra so ngay: ai nhan so thi cong, luong cua nguoi cu (ca tuan chua chot) chuyen sang so luu tru (db.thayNguoi). don: so ma chinh don nay dang giu van tinh la con */
 async function sttTrong(g, don) {
   const [roster, giu] = await Promise.all([dbio.layRoster(g), nho.doc(g, 'don', 'giu_stt', () => goc(g).collection('giu_stt').get(), { col: 'giu_stt', loc: () => true })]);
-  const ban = {}, roi = {}; giu.docs.forEach(d => { if (conGiu(d.data(), don)) ban[d.id] = 1; });
-  roster.forEach(r => { if (r.Status !== 'LEFT') ban[r.STT] = 1; else roi[r.STT] = r; });
+  const ban = {}; giu.docs.forEach(d => { if (conGiu(d.data(), don)) ban[d.id] = 1; });
+  roster.forEach(r => { if (r.Status !== 'LEFT') ban[r.STT] = 1; });
   const ra = [];
-  for (let s = 1; s <= STT_TOI_DA; s++) if (!ban[s] && (!roi[s] || await sttRoiDungDuoc(g, roi[s]))) ra.push(s);
+  for (let s = 1; s <= STT_TOI_DA; s++) if (!ban[s]) ra.push(s);
   return ra;
 }
 

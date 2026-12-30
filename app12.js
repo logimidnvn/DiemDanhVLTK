@@ -72,6 +72,9 @@ function mkVe() {
 /* ----- lọc Mới: đang chờ duyệt, và mới vào bang trong 7 ngày ----- */
 const TV_MOI = 7 * 864e5, tvMoi = t => !t.roiBang && !!t.vaoLuc && Date.now() - Date.parse(t.vaoLuc) < TV_MOI;
 const tvCon = t => Math.max(1, Math.ceil((Date.parse(t.vaoLuc) + TV_MOI - Date.now()) / 864e5));
+const ROI_GIU = 30 * 864e5, roiCon = t => (t.roiLuc ? Math.ceil((Date.parse(t.roiLuc) + ROI_GIU - Date.now()) / 864e5) : 30); // người rời bang còn hiện 30 ngày, sau đó chỉ ẩn khỏi danh sách, không xoá dữ liệu
+const roiLoi = s => 'Số ' + s + ' được trả lại ngay để cấp cho người mới. Người này còn ở mục Rời bang 30 ngày để cho vào lại, công và lương cũ vẫn giữ.';
+const roiPhu = t => 'Số cũ ' + t.sttCu + (t.roiLuc ? ', rời ' + ngan(new Date(Date.parse(t.roiLuc) + 252e5).toISOString().slice(0, 10)) + ', còn lưu ' + roiCon(t) + ' ngày' : '');
 const tvTag = (t, cho) => h`<em class="tvt ${cho ? 'cho' : ''}">${t}</em>`;
 const tvCho = d => h`<div class="row" data-k="${khoa(d.ingame) + ' ' + khoa(d.zalo)}"><div><strong>${d.ingame}${tvTag('Chờ', 1)}</strong><span class="sub">Zalo: ${d.zalo}</span><span class="sub">Gửi form ${fmLuc(d.luc)}</span>${d.canhBao.length > 0 && h`<span class="sub bad">Có tên gần trùng, xem kỹ trước khi duyệt</span>`}</div>${d.canhBao.length ? h`<a class="btn sm nhat" href="#duyetmoi">Xem</a>` : h`<button type="button" class="btn sm main" data-a="dmDuyet" data-v="${d.id}" aria-label="Duyệt ${d.ingame}">Duyệt</button>`}</div>`;
 
