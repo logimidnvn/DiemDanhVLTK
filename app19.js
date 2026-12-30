@@ -58,3 +58,47 @@ Object.assign(CB_A, {
   blBo: (v, d) => { const b = bl(); if (d.id === 'cap') b.capTu = b.capDen = ''; else if (d.id === 'lt') b.ltTu = b.ltDen = ''; else b.f[d.id] = blChon(d.id).filter(x => x !== v); return ve(); },
   blXoa: () => { const x = bl().xep; BL = blMoi(); BL.xep = x; if (!dlg.open) return ve(); dlg.querySelectorAll('[data-bl]').forEach(i => { i.value = ''; }); dlg.querySelectorAll('[data-a=blBam]').forEach(i => i.setAttribute('aria-pressed', 'false')); dlg.querySelectorAll('[data-dem]').forEach(i => { i.textContent = ''; }); blDemLai(); }
 });
+
+/* ----- bổ sung hồ sơ từ bảng khảo sát: dán từ Google Sheets, hoặc file Excel, PDF. Không đổi STT, ingame, Zalo ----- */
+let BS = null; const bsSeg = t => seg([['file', 'Danh sách bang'], ['form', 'Bảng khảo sát']], t, 'ksSub', 'Loại file');
+/** Chữ dán từ Google Sheets (cách nhau bằng tab, ô có xuống dòng thì nằm trong ngoặc kép) thành mảng hàng, ô */
+function bsTach(s) {
+  const R = [[]]; let o1 = '', nh = false; const het = () => { R[R.length - 1].push(o1); o1 = ''; };
+  for (let i = 0; i < s.length; i++) { const c = s[i]; if (nh) { if (c === '"') { if (s[i + 1] === '"') { o1 += '"'; i++; } else nh = false; } else o1 += c; } else if (c === '"' && !o1) nh = true; else if (c === '\t') het(); else if (c === '\n') { het(); R.push([]); } else if (c !== '\r') o1 += c; }
+  het(); return R.filter(r => r.some(x => x.trim()));
+}
+/** Bảng PDF xuất từ Google Sheets: mỗi ô là một đoạn chữ, xếp vào cột theo mép trái của dòng tiêu đề */
+async function bsPdf(f) {
+  if (!window.pdfjsLib) { await taiTV('https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js'); pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js'; }
+  const doc = await pdfjsLib.getDocument({ data: await f.arrayBuffer() }).promise, hang = []; let cot = null;
+  for (let p = 1; p <= doc.numPages; p++) {
+    const tc = await (await doc.getPage(p)).getTextContent({ disableCombineTextItems: true }), D = new Map(), o1 = tc.items.filter(i => i.str).map(i => ({ t: i.str, x: i.transform[4], y: i.transform[5], e: i.transform[4] + i.width }));
+    let tr = null; o1.forEach(i => { // chữ nối liền đoạn trước là cùng một ô, dù tràn sang cột bên; chạm đúng mép trái một cột thì là ô mới
+      const lien = tr && Math.abs(i.y - tr.y) < 1 && Math.abs(i.x - tr.e) < 1, mep = cot && cot.some(c => Math.abs(c - i.x) < .3); if (lien && !mep) { tr.o.t += i.t; tr.e = i.e; return; }
+      if (!i.t.trim()) return; const k = [...D.keys()].find(y => Math.abs(y - i.y) < 1.5), o2 = { t: i.t, x: i.x }; if (k == null) D.set(i.y, [o2]); else D.get(k).push(o2); tr = { o: o2, y: i.y, e: i.e };
+      if (!cot) { const L = D.get(k == null ? i.y : k); if (/^stt$/i.test(i.t.trim()) && L.some(z => /zalo/i.test(z.t))) cot = L.map(z => z.x); }
+    });
+    if (!cot) { const L = [...D.values()].find(v => v.some(i => /zalo/i.test(i.t)) && v.some(i => /nh[aâ]n v[aậ]t|ingame/i.test(i.t))); if (!L) continue; cot = L.map(i => i.x); } cot.sort((m, n) => m - n);
+    [...D.entries()].sort((m, n) => n[0] - m[0]).forEach(([, L]) => { const r = cot.map(() => ''); L.forEach(i => { let c = cot.findIndex(x => x > i.x + .5); c = c < 0 ? cot.length - 1 : Math.max(0, c - 1); r[c] += i.t; }); hang.push(r); });
+  }
+  const so1 = (hang[0] || []).map((t, i) => (/^\s*(cấp|lực tay)/i.test(t) ? i : -1)).filter(i => i >= 0); // số căn phải nằm sát chữ ở ô kế nên PDF trả về dính liền
+  hang.slice(1).forEach(r => so1.forEach(i => { const m = !String(r[i + 1]).trim() && r[i].trim().match(/^([\d.,]+)\s+(.+)$/); if (m) { r[i] = m[1]; r[i + 1] = m[2]; } }));
+  return hang;
+}
+function veBoSung() {
+  const r = BS && BS.g === S.g ? BS.r : null, dong = x => h`<div class="row"><span><strong>${x.stt}. ${x.ten}</strong>${x.tuTen && h`<span class="sub">Khảo sát ghi tên ${x.tuTen}, khớp theo Zalo</span>`}<span class="sub">${x.doi.map((d, i) => h`${i > 0 && '; '}${d[0]}: ${d[1] && h`${d[1]} → `}<b>${d[2]}</b>`)}</span></span></div>`;
+  const doiPhai = r ? r.list.filter(x => x.doi.some(d => d[0] === 'Môn phái' && d[1])) : [];
+  return ['Điền cấp, môn phái, lực tay, trang bị, vai trò', h`${bsSeg('form')}
+  ${!r ? h`<div class="box dcg10"><p>Dán bảng câu trả lời khảo sát (chép cả dòng tiêu đề từ Google Sheets), hoặc chọn file Excel, PDF. App cho xem trước, chưa ghi gì. STT, tên ingame và tên Zalo giữ nguyên.</p><label class="f">Dán bảng vào đây<textarea id="bsDan" style="min-height:150px" autocomplete="off" spellcheck="false"></textarea></label><button type="button" class="btn main big" data-a="bsXem">Xem trước</button><label class="btn wide">Chọn file Excel hoặc PDF<input class="an" type="file" id="bsFile" accept=".xlsx,.xls,.csv,.pdf"></label></div>`
+    : h`<div class="g3 so3 kt3"><div class="box"><b>${r.list.length}</b><span class="sub">Sẽ bổ sung</span></div><div class="box"><b>${r.bo.length}</b><span class="sub">Bỏ qua</span></div><div class="box"><b>${r.con.length}</b><span class="sub">Còn thiếu</span></div></div>
+  ${doiPhai.length > 0 && h`<p class="fmc">${doiPhai.length} người đổi môn phái: ${doiPhai.map(x => 'STT ' + x.stt).join(', ')}. Bang tính hệ số theo môn phái thì lương tuần chưa chốt sẽ đổi theo.</p>`}
+  ${r.loiLT.length > 0 && h`<p class="fmc">Lực tay có vẻ gõ nhầm nên để trống: ${r.loiLT.map(x => 'STT ' + x.stt + ' ghi ' + x.v).join(', ')}.</p>`}${r.la.length > 0 && h`<p class="fmc">Không có trong form nên bỏ: ${r.la.join(', ')}.</p>`}
+  ${r.list.length > 0 && h`<div class="ds">${r.list.map(dong)}</div>`}
+  ${r.bo.length > 0 && h`<details class="xo"><summary>${r.bo.length} dòng bỏ qua</summary>${r.bo.map(x => h`<div>${x.ten || x.zalo}: ${x.ly}</div>`)}</details>`}${r.con.length > 0 && h`<details class="xo"><summary>${r.con.length} người chưa có khảo sát</summary>${r.con.map(x => h`<div>${x.stt}. ${x.ten}</div>`)}</details>`}`}`, false, () => { const e = $('#bsFile'); if (e) e.onchange = () => { const f = e.files[0]; if (f) lam(async () => bsGui(/\.pdf$/i.test(f.name) ? await bsPdf(f) : await bsExcel(f))); }; }, r ? h`<div class="luu"><button type="button" class="btn" data-a="bsLai">Bảng khác</button>${r.list.length > 0 && h`<button type="button" class="btn main" data-a="bsGhi">Bổ sung ${r.list.length} người</button>`}</div>` : ''];
+}
+async function bsExcel(f) { if (!window.XLSX) await taiTV('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'); const wb = XLSX.read(await f.arrayBuffer(), { type: 'array' }); return XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '', raw: false, dateNF: 'dd/mm/yyyy hh:mm:ss' }); }
+async function bsGui(bang) { if (!bang.length) return bao('Bảng đang trống'); const r = await goi('boSungHoSo', { bang, xacNhan: false }); BS = { g: S.g, bang, r }; await ve(); scrollTo(0, 0); }
+Object.assign(CB_A, {
+  bsXem: () => bsGui(bsTach($('#bsDan').value)), bsLai: () => { BS = null; return ve(); },
+  bsGhi: async () => { const n = BS.r.list.length; if (!await hoi('Bổ sung hồ sơ ' + n + ' người?', h`<p>Bang ${tenBang()}. Chỉ điền cấp, môn phái, lực tay và câu trả lời form. STT, tên ingame, tên Zalo giữ nguyên.</p>`, 'Bổ sung')) return; const r = await goi('boSungHoSo', { bang: BS.bang, xacNhan: true }); BS = null; bao('Đã bổ sung hồ sơ ' + r.list.length + ' người'); den('tv'); }
+});
