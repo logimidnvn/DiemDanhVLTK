@@ -45,7 +45,7 @@ async function dsThanhVien(guildId, week) {
     roster = await nho.ngoai(async () => { await nho.ghi([guildId], ['khac'], () => sinhMa(guildId)); return dbio.layRoster(guildId); }); // lenh xem nhung co ghi ma moi
   }
   const list = roster.sort((a, b) => a.STT - b.STT).map(r => ({
-    stt: Number(r.STT), ingame: r.Ingame_Canonical, zalo: r.Zalo_Name, phai: r.Phai, vaiTro: r.Vai_Tro, heSo: r.He_So, cap: r.Cap,
+    stt: Number(r.STT), ingame: r.Ingame_Canonical, zalo: r.Zalo_Name, phai: r.Phai, vaiTro: r.Vai_Tro, heSo: r.He_So, cap: r.Cap, lucTay: r.Luc_Tay || '',
     aliases: r.Aliases, roiBang: r.Status === 'LEFT', ...(r.Status === 'LEFT' ? { roiLuc: r.Roi_Luc || '', sttCu: Number(r.STT_Cu) || Number(r.STT) } : {}), daKetNoiZalo: !!r.Zalo_Chat_ID, vaoLuc: r.Vao_Luc || '', ma: r.Activation_Code || ''
   }));
   const on = list.filter(x => !x.roiBang);
@@ -171,9 +171,9 @@ async function xoaDanhSach(q) {
 const dauTen = r => ({ Ten_Cu: r.Ingame_Canonical || '', Doi_Ten_Luc: new Date().toISOString() });
 
 /** So cho nguoi da roi bang vao lai: so cu neu chua ai giu, het thi so du bi 101-120, het nua thi so trong 1-100 */
-async function soVeLai(g, r, roster) {
-  const fm = require('./form_moi'), [trong, duBi] = await Promise.all([fm.sttTrong(g), fm.sttDuBi(g)]), cu = Number(r.STT_Cu) || Number(r.STT);
-  if (trong.concat(duBi).indexOf(cu) >= 0 || (cu === Number(r.STT) && cu > 120)) return cu;
+async function soVeLai(g, r, roster, don) {
+  const fm = require('./form_moi'), [trong, duBi] = await Promise.all([fm.sttTrong(g, don), fm.sttDuBi(g, don)]), cu = Number(r.STT_Cu) || Number(r.STT);
+  if (trong.concat(duBi).indexOf(cu) >= 0 || (cu === Number(r.STT) && cu > 120 && cu <= 1000)) return cu;
   return duBi[0] || trong[0] || soMoi(roster);
 }
 /** So tu cap cho nguoi moi: tiep sau so lon nhat, khong lan vao so du bi 101-120 */
