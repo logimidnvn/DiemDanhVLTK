@@ -1,6 +1,7 @@
 // Form nguoi cu (cung link #moi=<bang>): nguoi da tung hoac dang o bang tu gui yeu cau, thu ky duyet thi moi doi danh sach.
 //   Don nam chung don_moi voi nguoi moi, them: Loai QUAY_LAI | DOI_TEN | DOI_ACC | CAP_NHAT, Nguoi { s: STT, t: ten, z: Zalo luc gui }.
 //   QUAY_LAI giu truoc 1 so (so cu neu con trong, khong thi so du bi 101-120). Ba viec kia khong dung toi so.
+//   CAP_NHAT gui tu app moi (q.du): cap, mon phai, luc tay va cac cau chon cua form vao thang danh sach (Nhat ky ghi lai cu, moi); chi doi Zalo moi thanh don cho duyet.
 //   Khong tra ma xem luong cho nguoi gui: ai cung go duoc ten nguoi khac.
 'use strict';
 const crypto = require('crypto');
@@ -17,12 +18,15 @@ const cungTen = (a, b) => logic.khoaDau(a) === logic.khoaDau(b), chu = (v, n) =>
 const soRa = r => (roi(r) && Number(r.STT_Cu)) || Number(r.STT), zaloTach = z => String(z || '').split('/').map(s => s.trim()).filter(Boolean);
 const lucTay = v => { const s = chu(v, 15); return /^\d[\d.,\s]*$/.test(s) ? s : ''; };
 
+/** Cac cau chon cua form, tru nhung cau da co o rieng. Cau go chu khong hoi lai va khong tra ra ngoai vi ai cung tim duoc ten nguoi khac */
+const cauChon = f => f.cau.filter(c => (c.kieu === 'MOT' || c.kieu === 'NHIEU') && fm.O_RIENG.indexOf(c.id) < 0);
 /** Tim dung STT, dung ten (ingame, ten cu, Zalo), ca nguoi da roi bang. Khong goi y ten gan giong. q: { guild, tu } */
 async function timCu(q) {
   const b = await fm.bangMo(q); if (!b) return loi('KHONG_CO_BANG'); const tu = chu(q.tu, 60), k = logic.khoa(tu), so = /^\d{1,3}$/.test(tu) ? Number(tu) : 0; if (!tu) return loi('THIEU_THONG_TIN');
   const giong = s => { const t = String(s || '').trim(); return !!t && (k ? logic.khoa(t) === k : t.toLowerCase() === tu.toLowerCase()); }, R = (await dbio.layRoster(b.id)).filter(r => r.Ingame_Canonical);
   const theoSo = so ? R.filter(r => soRa(r) === so) : [], theoTen = R.filter(r => theoSo.indexOf(r) < 0 && [r.Ingame_Canonical, r.Zalo_Name].concat(zaloTach(r.Zalo_Name), String(r.Aliases || '').split('|')).some(giong));
-  const list = theoSo.concat(theoTen).sort((x, y) => roi(x) - roi(y)).slice(0, 8).map(r => { const z = zaloTach(r.Zalo_Name); return { k: Number(r.STT), so: soRa(r), ten: r.Ingame_Canonical, zalo: z[0] || '', zalo2: z.slice(1).join(' / '), phai: r.Phai || '', cap: r.Cap || '', lucTay: r.Luc_Tay || '', roi: roi(r) ? String(r.Roi_Luc || '').slice(0, 10) || 'x' : '' }; });
+  const C = theoSo.length + theoTen.length ? cauChon(await fm.layForm(b.id)) : [], daChon = r => Object.fromEntries(C.map(c => [c.id, (r.Tra_Form || {})[c.id]]).filter(x => x[1] && x[1].length));
+  const list = theoSo.concat(theoTen).sort((x, y) => roi(x) - roi(y)).slice(0, 8).map(r => { const z = zaloTach(r.Zalo_Name); return { k: Number(r.STT), so: soRa(r), ten: r.Ingame_Canonical, zalo: z[0] || '', zalo2: z.slice(1).join(' / '), phai: r.Phai || '', cap: r.Cap || '', lucTay: r.Luc_Tay || '', tra: roi(r) ? {} : daChon(r), roi: roi(r) ? String(r.Roi_Luc || '').slice(0, 10) || 'x' : '' }; });
   return { ok: true, list };
 }
 
@@ -34,10 +38,26 @@ function docTra(viec, t, r) {
   ['cap', 'luctay'].forEach(k => { if (co(k) && chu(t[k], 20) && !d[k] && thieu.indexOf(k) < 0) thieu.push(k); }); if (co('cap') && !chu(t.cap, 9) && viec === 'CAP_NHAT') d.cap = r.Cap || ''; if (co('luctay') && !chu(t.luctay, 9)) d.luctay = r.Luc_Tay || '';
   return { d, thieu };
 }
+const laCua = (x, r) => !!x.Loai && !!x.Nguoi && x.Nguoi.s === Number(r.STT) && cungTen(x.Nguoi.t, r.Ingame_Canonical);
 const ghepZalo = d => zaloTach(d.zalo).concat(zaloTach(d.zalo2)).join(' / ');
 /** Nhung muc se doi: [ten muc, dang co, moi] */
 function khac(r, d) {
   return [['Tên nhân vật', r.Ingame_Canonical, d.ingame], ['Zalo', zaloTach(r.Zalo_Name).join(' / '), ghepZalo(d)], ['Môn phái', r.Phai, d.phai], ['Cấp', r.Cap, d.cap], ['Lực tay', r.Luc_Tay, d.luctay]].map(x => x.map(v => String(v == null || v === '-' ? '' : v))).filter(x => x[2] && x[1] !== x[2]);
+}
+
+/** Nguoi choi tu cap nhat: vao thang danh sach. Tra ve cac muc da doi [ten, cu, moi], hoac ma loi */
+async function tuNhan(g, r, d, q) {
+  const C = cauChon(await fm.layForm(g)), cu = r.Tra_Form || {}, vao = Object.assign({}, q.tra); // "Muc khac" da go truoc day: nguoi choi khong thay lai, giu nguyen neu ho khong go cai moi
+  C.forEach(c => { const k = c.id + '_khac', co = [].concat(vao[c.id] || []).length > 0; if (c.khac && cu[k] && !chu(vao[k], 200) && !(c.kieu === 'MOT' && co)) vao[k] = cu[k]; });
+  const { tra, thieu } = fm.docTra(C, vao); if (thieu.length) return { thieu };
+  const giu = Object.assign({}, cu); C.forEach(c => { delete giu[c.id]; delete giu[c.id + '_khac']; }); const moi = Object.assign(giu, fm.hoSo(tra));
+  const noi = (o, c) => [].concat(o[c.id] || [], o[c.id + '_khac'] || []).join(', '), doi = khac(r, Object.assign({}, d, { ingame: '', zalo: '', zalo2: '' })).concat(C.map(c => [c.ten, noi(cu, c), noi(moi, c)]).filter(x => x[1] !== x[2]));
+  if (!doi.length && r.Form_Luc) return { doi };
+  const ref = dbio.db().collection('guilds').doc(g).collection('thanh_vien').doc(String(r.STT)), kq = await nho.ghi([g], ['khac'], () => dbio.db().runTransaction(async t => {
+    const s = await t.get(ref), x = s.exists ? s.data() : null; if (!x || x.Status === 'LEFT' || !cungTen(x.Ingame_Canonical, r.Ingame_Canonical)) return 'KHONG_THAY';
+    t.set(ref, Object.assign({}, x, { Phai: d.phai, Cap: d.cap, Luc_Tay: d.luctay, Tra_Form: moi, Form_Luc: nay() })); return '';
+  })); if (kq) return { code: kq };
+  await require('./nhat_ky').nguoiChoi({ ok: true, _ai: { stt: r.STT, ten: r.Ingame_Canonical, g } }, 'tự cập nhật' + (doi.length ? ': ' + doi.map(x => x[0] + ' ' + (x[1] || 'trống') + ' thành ' + (x[2] || 'trống')).join('; ').slice(0, 400) : ' thông tin')); return { doi, xong: true };
 }
 
 /** q: { guild, don?, viec, k: STT dang luu, ten: ten luc tim, tra } */
@@ -46,9 +66,16 @@ async function guiCu(q) {
   const x0 = await fm.docDon(g, q.don), cu = x0 && x0.Loai && (x0.TT === 'CHO' || x0.TT === 'TU_CHOI') ? x0 : null, don = cu ? cu.id : crypto.randomUUID(); if (x0 && x0.Loai && x0.TT === 'DANG') return loi('DA_DUYET');
   const R = await nho.trong(() => dbio.layRoster(g)), r = R.find(x => Number(x.STT) === Number(q.k) && cungTen(x.Ingame_Canonical, q.ten)); if (!r) return loi('KHONG_THAY'); if (roi(r) !== (viec === 'QUAY_LAI')) return loi('SAI_VIEC', { roi: roi(r) });
   const { d, thieu } = docTra(viec, q.tra, r); if (thieu.length) return loi('THIEU', { thieu });
+  let tn = null; const doiZalo = ghepZalo(d) !== zaloTach(r.Zalo_Name).join(' / ');
+  if (viec === 'CAP_NHAT' && q.du) {
+    if (doiZalo && (await nho.trong(() => fm.choDuyet(g))).some(x => x.id !== don && laCua(x, r))) return loi('DANG_CHO');
+    tn = await tuNhan(g, r, d, q); if (tn.thieu) return loi('THIEU', { thieu: tn.thieu }); if (tn.code) return loi(tn.code); if (!tn.xong && !doiZalo) return loi('KHONG_DOI');
+    if (!doiZalo) { if (cu && cu.Loai === 'CAP_NHAT') await nho.ghi([g], ['don'], () => fm.refDon(g, don).delete()); return { ok: true, xong: true, doi: tn.doi, don: null }; } // da sua Zalo ve nhu cu: bo yeu cau dang cho
+    Object.assign(d, { phai: '', cap: '', luctay: '' }); // da vao danh sach roi, don chi con doi Zalo
+  }
   if ((viec === 'DOI_TEN' || viec === 'DOI_ACC') && cungTen(d.ingame, r.Ingame_Canonical) && d.ingame === r.Ingame_Canonical) return loi('KHONG_DOI'); const doi = khac(r, d); if (viec === 'CAP_NHAT' && !doi.length) return loi('KHONG_DOI');
   const tr = R.find(x => x !== r && !roi(x) && cungTen(x.Ingame_Canonical, d.ingame)); if (tr) return loi('TRUNG', { trung: { stt: Number(tr.STT), ingame: tr.Ingame_Canonical } });
-  const cho = (await nho.trong(() => fm.choDuyet(g))).filter(x => x.id !== don); if (cho.some(x => x.Loai && x.Nguoi && x.Nguoi.s === Number(r.STT) && cungTen(x.Nguoi.t, r.Ingame_Canonical))) return loi('DANG_CHO');
+  const cho = (await nho.trong(() => fm.choDuyet(g))).filter(x => x.id !== don); if (cho.some(x => laCua(x, r))) return loi('DANG_CHO');
   if (!cungTen(d.ingame, r.Ingame_Canonical) && cho.some(x => cungTen(x.Ingame, d.ingame))) return loi('TRUNG', { trung: { cho: true, ingame: d.ingame } });
   const dong = [{ ten: 'Việc', v: VIEC[viec] }, { ten: 'Tên nhân vật', v: d.ingame }, { ten: 'Zalo', v: ghepZalo(d) }, { ten: 'Môn phái', v: d.phai }, { ten: 'Cấp', v: d.cap }, { ten: 'Lực tay', v: d.luctay }].filter(x => x.v && x.v !== '-');
   for (let lan = 0; lan < 8; lan++) {
@@ -61,7 +88,7 @@ async function guiCu(q) {
       const o = { TT: 'CHO', Loai: viec, Nguoi: { s: Number(r.STT), t: r.Ingame_Canonical, z: r.Zalo_Name || '', so: soRa(r) }, STT: stt, Ingame: d.ingame, Zalo: ghepZalo(d), Tra: d, Dong: dong, Ma: '', Ly_Do: '', Gui_Luc: nay(), Zalo_User_ID: '', Zalo_Chat_ID: '' };
       if (viec === 'QUAY_LAI') t.set(fm.refGiu(g, stt), { Don: don }); t.set(refD, o); return o;
     }));
-    if (kq === 'STT_HET') continue; return typeof kq === 'string' ? loi(kq) : { ok: true, don: fm.donRa(Object.assign({ id: don }, kq), b) };
+    if (kq === 'STT_HET') continue; return typeof kq === 'string' ? loi(kq) : Object.assign({ ok: true, don: fm.donRa(Object.assign({ id: don }, kq), b) }, tn ? { xong: !!tn.xong, doi: tn.doi } : {});
   }
   throw new Error('Đang có nhiều người gửi cùng lúc, thử lại sau ít giây');
 }
@@ -97,7 +124,7 @@ async function duyetCu(q, by, d, b, tra) {
       } else if (stt !== d.STT) throw new Error(r.Ingame_Canonical + ' đang ở trong bang, STT ' + r.STT);
     } else if (roi(r)) throw new Error(r.Ingame_Canonical + ' đã rời bang. Từ chối để họ chọn lại');
     const k = await members.suaTV(p); if (!k.ok) throw new Error('STT ' + stt + ' vừa có người dùng, duyệt lại'); stt = k.stt;
-    if (T.luctay) await dbio.suaThanhVien(g, stt, { Luc_Tay: T.luctay }); if (d.Loai === 'QUAY_LAI') await members.sinhMa(g, stt);
+    if (T.luctay) await dbio.suaThanhVien(g, stt, { Luc_Tay: T.luctay }); if (d.Loai === 'DOI_ACC' && r.Form_Luc) await dbio.suaThanhVien(g, stt, { Tra_Form_Cu: r.Tra_Form || null, Tra_Form: null, Form_Luc: '' }); /* trang bi, vai tro cua acc cu khong con dung */ if (d.Loai === 'QUAY_LAI') await members.sinhMa(g, stt);
   } catch (e) { await tra(); throw e; }
   await fm.refDon(g, d.id).set({ TT: 'DUYET', STT: stt, Duyet_Luc: nay(), Duyet_Boi: by }, { merge: true }); if (d.Loai === 'QUAY_LAI') await fm.refGiu(g, d.STT).delete();
   const doi = d.Loai !== 'DOI_TEN' && d.Loai !== 'DOI_ACC' ? '' : ' ' + d.Nguoi.t + ' thành ' + T.ingame;

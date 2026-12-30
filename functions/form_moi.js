@@ -295,4 +295,4 @@ async function xemBangCT(q) {
   return { ok: true, itDi: it.bat, soNguoi: r.filter(x => x.Status !== 'LEFT').length, hoatDong: Array.from(new Set(lich.filter(e => e.An !== true && logic.bat(e.Active)).map(e => e.Ten_Hoat_Dong).filter(Boolean))), coLuong: logic.bat(cfg.Tinh_Luong), cach: cfg.Cach_Chia || 'TONG', nguoiXem: cfg.Hien_Thi_CT_Nguoi_Choi || 'TONG', thuTu: cfg.Thu_Tu_Ten_Anh || 'INGAME_ZALO', formMo: f.mo, cho: don.length };
 }
 
-module.exports = { bangMo, docDon, donRa, refDon, refGiu, linkForm, sttTrong, sttDuBi, moForm, xemDon, kiemTenMoi, guiForm, xemForm, xemLoc, hoSo, luuForm, xemDonMoi, duyetDon, tuChoiDon, choDuyet, timDonTheoMa, timDonCho, tamNoi, dsBangTT, xemBangCT, CAU_MAU };
+module.exports = { bangMo, docDon, donRa, refDon, refGiu, linkForm, sttTrong, sttDuBi, moForm, xemDon, kiemTenMoi, guiForm, xemForm, xemLoc, hoSo, layForm, docTra, O_RIENG, luuForm, xemDonMoi, duyetDon, tuChoiDon, choDuyet, timDonTheoMa, timDonCho, tamNoi, dsBangTT, xemBangCT, CAU_MAU };

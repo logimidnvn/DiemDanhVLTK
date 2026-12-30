@@ -42,7 +42,7 @@ const doiBangDo = v => { if (S.g !== v) { S.g = v; nho.ghi('vl_g', v, true); S.x
 
 /* ----- Form người mới: trang của bang ----- */
 const fmLinkBang = () => linkCua('moi'), fmCho = () => S.viec.filter(v => v.guild === S.g && v.loai === 'DON_MOI').reduce((a, v) => a + v.soLuong, 0), fmChoMoi = () => S.viec.filter(v => v.guild === S.g && v.loai === 'DON_MOI').reduce((a, v) => a + (v.moi == null ? v.soLuong : v.moi), 0);
-const fmLoiMoi = () => 'FORM CỦA BANG\nBANG ' + tenBangMoi().toUpperCase() + '\n\nAnh em mới vào bang bấm link, điền thông tin, app tự cấp STT:\n' + fmLinkBang() + '\n\nNgười cũ đổi tên, đổi acc hoặc mới quay lại cũng bấm link này, chọn "Tôi là người cũ".';
+const fmLoiMoi = () => 'FORM CỦA BANG\nBANG ' + tenBangMoi().toUpperCase() + '\n\nAnh em mới vào bang bấm link, điền thông tin, app tự cấp STT:\n' + fmLinkBang() + '\n\nNgười cũ cập nhật cấp, trang bị, đổi tên, đổi acc hoặc mới quay lại cũng bấm link này, chọn "Tôi là người cũ".';
 const fmTheTV = () => { if (!co('CHAM_CONG')) return ''; const n = fmCho(); return h`<section class="box fmt"><div><h2>Form của bang</h2><p class="sub">Người mới đăng ký, người cũ cập nhật</p></div><div class="g2"><button type="button" class="btn sm nhat" data-a="chep" data-v="${fmLinkBang()}">${ic('chep', 17, 2)}Chép link</button><a class="btn sm ${n ? 'main' : ''}" href="#duyetmoi">Duyệt${n ? ' (' + n + ')' : ' form'}</a></div></section><div class="ds">${di('itdi', 'Ít hoạt động', idSo() ? h`<b class="bad">${idSo()} người cần xem</b>` : 'Ai vắng nhiều tuần liền')}</div>`; };
 async function veFormMoi() {
   const f = await goi('xemForm', {}), d = await goi('xemDonMoi', {}), n = d.list.length, bb = f.cau.filter(c => c.bat).length;
@@ -163,7 +163,7 @@ function kichHoatTip(bang, ma) {
 let FM = null; const fmMoi = () => { const m = location.hash.match(/^#moi=(\w{1,40})$/); return m ? m[1] : ''; };
 const fmKhung = (tieu, than) => { app.innerHTML = out(h`<div class="smon fm"><h1 class="sm-an-chu">Gia Nhập Bang</h1>${new Raw(SM_MAI.replace('Sổ Lương Bang', 'Gia Nhập Bang'))}<div class="sm-giay"><div class="kh-dau"><h2>${tieu}</h2>${FM.bang && h`<p>Bang <b>${FM.bang}</b></p>`}</div>${than}</div><div class="sm-mep"></div></div>`); };
 const fmGhiDon = id => { FM.don = id; nho.ghi('vl_don_' + FM.g, id, true); };
-const fmNhap = () => nho.ghi('vl_nhap_' + FM.g, JSON.stringify(FM.tra), true); // chuyển sang game xem thông tin rồi quay lại không mất
+const fmNhap = () => FC || nho.ghi('vl_nhap_' + FM.g, JSON.stringify(FM.tra), true); // chuyển sang game xem thông tin rồi quay lại không mất
 async function veMoi() {
   FM = { g: fmMoi(), bang: '', tra: {}, buoc: 0, loi: new Set() }; FM.don = nho.doc('vl_don_' + FM.g); document.title = 'Form của bang - Điểm Danh Jx1'; app.innerHTML = out(h`<div class="login"><p class="sub">Đang tải...</p></div>`);
   let r; try { r = await gui({ action: 'moForm', guild: FM.g, don: FM.don }); } catch (e) { return fmKhung('Chưa mở được form', h`<p class="kh-loi">${e.message}</p><button type="button" class="kh-nut" data-a="fmTai">Tải lại</button>`); }
