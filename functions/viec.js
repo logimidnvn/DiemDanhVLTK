@@ -43,7 +43,7 @@ async function viecCuaBang(b, cap) {
     if (trong.length) them(true, 'CHUA_CHAM', trong.length + ' buổi chưa chấm công', ke(trong.map(x => x.e.Ten_Hoat_Dong + ' ' + x.e.Gio + ' ' + ngay(x.d)), 2), 'Chấm', 'ChamCong', { week: w.sheet, soLuong: trong.length, ngay: trong[0].d, ev: trong[0].e.Event_ID });
   }
 
-  if (cham) { const don = await choDuyet(g); if (don.length) them(true, 'DON_MOI', don.length + ' người mới chờ duyệt', ke(don.map(d => d.STT + '. ' + d.Ingame), 2), 'Duyệt', 'DuyetMoi', { soLuong: don.length }); const it = await demItDi(g); if (it.n) them(false, 'IT_DI', it.n + ' người ít đi hoạt động', it.lau ? it.lau + ' người từ ' + it.roi + ' tuần liền' : 'Nên nhắc sớm', 'Xem', 'ItDi', { soLuong: it.n }); }
+  if (cham) { const don = await choDuyet(g); if (don.length) them(true, 'DON_MOI', don.length + (don.every(d => !d.Loai) ? ' người mới' : don.every(d => d.Loai) ? ' người cũ' : ' form') + ' chờ duyệt', ke(don.map(d => (d.Loai ? d.Nguoi.t + ' ' + require('./form_cu').VIEC[d.Loai].toLowerCase() : d.STT + '. ' + d.Ingame)), 2), 'Duyệt', 'DuyetMoi', { soLuong: don.length, moi: don.filter(d => !d.Loai).length }); const it = await demItDi(g); if (it.n) them(false, 'IT_DI', it.n + ' người ít đi hoạt động', it.lau ? it.lau + ' người từ ' + it.roi + ' tuần liền' : 'Nên nhắc sớm', 'Xem', 'ItDi', { soLuong: it.n }); }
 
   if (luong) {
     const on = logic.bat(cfg.Tinh_Luong), tuan = n => ({ week: W[n].sheet });
