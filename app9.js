@@ -100,7 +100,7 @@ const CB_A = {
   cbThu: async () => { const r = await goi('guiThuCanhBao', {}); bao('Đã gửi thử cho ' + r.gui + ' người'); }
 };
 
-/* ----- Link chung của bang #bang=<id>: gõ STT, tên ingame hoặc tên Zalo là ra phiếu, rồi kích hoạt Zalo Bot ----- */
+/* ----- Link chung của bang #bang=<id>: gõ STT, tên ingame hoặc tên Zalo là ra phiếu ----- */
 const LINK_BOT = 'https://zalo.me/1321160572238337296', TEN_BOT = 'Bot Chấm Công Jx1';
 /** Link gửi người chơi: dùng mã ngắn của bang (#moi=s1), chưa có thì dùng mã dài. Link dài cũ vẫn chạy */
 const linkCua = loai => location.href.split(/[?#]/)[0] + '#' + loai + '=' + ((S.bang.find(b => b.id === S.g) || {}).link || S.g);
@@ -147,20 +147,13 @@ function khHoi(tieu, phu, ds, chon, q) {
   <div class="sm-nut"><button type="button" data-kh="lai">Không phải, nhập lại</button></div></div><div class="sm-mep"></div></div>`);
   app.querySelectorAll('[data-kh]').forEach(n => { n.onclick = () => { if (n.dataset.kh === 'lai') return veTimMa('', q); app.querySelectorAll('[data-kh]').forEach(m => { m.disabled = true; }); chon(ds[+n.dataset.kh]); }; });
 }
-const theZalo = x => !BOT_DU_CHO && x.daNoi === false && !x.roiBang && S.maRieng ? h`<div class="kh-the"><div>${ic('botzalo', 24, 1.9)}<span><b>Nhận công và lương qua Zalo</b><small>Làm 1 lần, mất vài giây</small></span></div><button type="button" class="kh-nut" data-a="kichHoat">Kích hoạt Bot</button></div>` : '';
 const tenGon = t => String(t || '').replace(/\s*-\s*/g, ' ').trim();
-function kichHoatMo() { S.choNoi = true; kichHoatTip(S.ca.bang, S.maRieng); }
-document.addEventListener('visibilitychange', async () => { // từ Zalo quay lại: đã nối xong thì ẩn khung mời
-  if (document.hidden || !S.choNoi || !S.ca || !S.maRieng) return; const ma = S.maRieng, doi = S.caDoi;
-  let r; try { r = await gui({ action: 'xemMa', ma, doi, may: S.mayTam || mayCua({ ma }) }); } catch { return; }
-  if (!r.ok || !r.daNoi || S.maRieng !== ma || S.caDoi !== doi || !S.ca) return; S.choNoi = false; S.ca = r; try { $('#info').hidePopover(); } catch { /* máy cũ */ } vePersonal(); bao('Đã kích hoạt Zalo Bot');
-});
 const theMoi = (tong, noi) => tong > noi ? h`<section class="box dcg10"><h2 style="font-size:15px;margin:0">Mời cả bang kích hoạt</h2><div class="kh-tien" role="img" aria-label="${noi} trên ${tong} người đã nối"><i style="width:${Math.round(noi / tong * 100)}%"></i></div>
   <button class="btn main big" data-a="chepMoi">${ic('chep', 20, 2)}Chép lời mời</button><button class="btn wide nhat" data-a="chepChua">Chép tên người chưa nối (${tong - noi})</button><p class="sub">Dán vào nhóm Zalo của bang rồi ghim lại.</p></section>` : '';
 const tenBangMoi = () => (S.bang.find(b => b.id === S.g) || {}).ten || '';
 Object.assign(CB_A, {
-  kichHoat: kichHoatMo,
   chepMoi: () => chep('NHẬN CÔNG VÀ LƯƠNG QUA ZALO\nBANG ' + tenBangMoi().toUpperCase() + '\n\n1. KÍCH HOẠT BOT ZALO\nBấm link: ' + LINK_BOT + '\nNhắn cho Bot: ' + tenGon(tenBangMoi()) + '\n\n2. NHẬN LINK LƯƠNG CỦA TÔI\nBot gửi link riêng của bạn. Bấm vào để xem công và lương mỗi ngày.\n\nMỗi người chỉ làm 1 lần. Không mở được link thì tìm trong Zalo: ' + TEN_BOT),
   chepChua: async () => { const l = (await goi('dsThanhVien', {})).list.filter(t => !t.roiBang && !t.daKetNoiZalo); return chep('CÒN ' + l.length + ' NGƯỜI CHƯA KÍCH HOẠT BOT\n\n' + l.map(t => t.stt + '. ' + (t.ingame || t.zalo)).join('\n') + '\n\nMở Bot rồi nhắn: ' + tenGon(tenBangMoi()) + '\n' + LINK_BOT); },
-  goNoi: async v => { const t = (await goi('dsThanhVien', {})).list.find(x => x.stt === +v); if (!t || !await hoi('Gỡ nối Zalo của ' + t.ingame + '?', h`<p>Người này sẽ không nhận tin từ Bot cho tới khi kích hoạt lại. Công và lương giữ nguyên.</p>`, 'Gỡ nối', 'red')) return; await goi('goNoi', { stt: +v }); await ve(); bao('Đã gỡ nối'); }
+  goNoi: async v => { const t = (await goi('dsThanhVien', {})).list.find(x => x.stt === +v); if (!t || !await hoi('Gỡ nối Zalo của ' + t.ingame + '?', h`<p>Người này sẽ không nhận tin từ Bot cho tới khi kích hoạt lại. Công và lương giữ nguyên.</p>`, 'Gỡ nối', 'red')) return; await goi('goNoi', { stt: +v }); await ve(); bao('Đã gỡ nối'); },
+  goHetNoi: async v => { if (!await hoi('Gỡ nối Zalo cả bang?', h`<p>${tenBang()}: ${v} người đang nối sẽ không nhận tin từ Bot nữa, gồm cả cảnh báo chốt lương.</p><p class="sub">Không khôi phục được. Muốn nhận lại thì từng người phải tự nhắn Bot. Công, lương và mã giữ nguyên.</p>`, 'Gỡ hết', 'red')) return; const r = await goi('goHetNoi', {}); await ve(); bao('Đã gỡ nối ' + r.so + ' người'); }
 });
