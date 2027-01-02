@@ -142,7 +142,7 @@ const xongDuyet = async () => { ve(); chuong(); };
 const A = {
   xoaLichCong: () => xoaLichCongDo(),
   chonVaiTro: v => { if (v === 'player') { nho.ghi('vl_vt', 'player', true); veTimMa(); } else { nho.xoa('vl_vt'); nho.xoa('vl_ma'); veLogin(); } },
-  doiVaiTro: () => { if (S.xemLink) return veAppChinh(); nho.xoa('vl_vt'); nho.xoa('vl_ma'); S.ca = null; S.caDoi = 0; linkBang() ? veTimMa() : veBanLaAi(); },
+  doiVaiTro: () => { if (S.xemLink) return veAppChinh(); const o = !!S.ca; nho.xoa('vl_vt'); nho.xoa('vl_ma'); S.ca = null; S.caDoi = 0; linkBang() ? (o && nhaCo() ? veNhaBang() : veTimMa()) : veBanLaAi(); },
   veTimMa: () => veTimMa(), veNhapMa: () => veNhapMa(),
   tuanCaNhan: v => doiTuanCaNhan(+v),
   ctToggle: () => { const b = $('#ctBox'), c = $('#ctCar'); if (!b) return; b.hidden = !b.hidden; if (c) c.style.transform = b.hidden ? '' : 'rotate(180deg)'; },
@@ -329,7 +329,7 @@ function khoiDong() {
   if (laDangKy()) veDangKy();
   else if (linkXem()) moLinkXem();
   else if (fmMoi()) veMoi();
-  else if (linkBang()) { S.vaoSan = sdLink(); const ma = maCuaBang(linkBang()); ma ? vaoCaNhan(ma) : veTimMa(); }
+  else if (linkBang()) { S.vaoSan = sdLink(); const ma = maCuaBang(linkBang()); ma ? vaoCaNhan(ma) : nhaCo() ? veNhaBang() : veTimMa(); }
   else if (S.url && S.user && S.key) vao();
   else if (nho.doc('vl_vt') === 'player') { const ma = nho.doc('vl_ma'); ma ? vaoCaNhan(ma) : veTimMa(); }
   else veBanLaAi();

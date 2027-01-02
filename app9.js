@@ -117,17 +117,27 @@ async function giaiLink(mo) {
   mo();
 }
 function linkBang() { const m = location.hash.match(/^#(?:bang|dau)=(\w{1,40})(?:\.\w{1,12})?$/); return m ? m[1] : ''; }
+/* Trang chủ của bang (#bang=...): 2 lối vào. Chỉ hiện khi máy chưa nhớ người, đã nhớ thì app3.js mở thẳng phiếu lương */
+const nhaCo = () => /^#bang=/.test(location.hash), nhaNut = () => (nhaCo() ? h`<button type="button" data-a="nhaBang">Quay lại</button>` : '');
+async function veNhaBang() {
+  sdDung(); SP = null; S.vaoSan = false; document.title = 'Trang bang - Điểm Danh Jx1'; hdDon();
+  const ve1 = ten => { app.innerHTML = out(h`<div class="smon"><h1 class="sm-an-chu">Bang Hội</h1>${new Raw(SM_MAI.replace('Sổ Lương Bang', 'Bang Hội'))}<div class="sm-giay"><div class="kh-dau"><h2>${ten || ' '}</h2></div>${new Raw(SM_VACH)}
+  <nav class="nha" aria-label="Lối vào của bang">${[['phieu', GD_LX, 'Phiếu Lương', 'Xem công và lương'], ['san', GD_BUA, 'Sàn Đấu Giá', 'Xem hàng và trả giá']].map(x => h`<button type="button" data-a="nhaVao" data-v="${x[0]}"><i>${new Raw(x[1])}</i><span><b>${x[2]}</b><small>${x[3]}</small></span>${ic('phai', 22, 2.4)}</button>`)}</nav></div><div class="sm-mep"></div></div>`); };
+  const ten = () => ((S.dsBangCK || []).find(x => x.id === linkBang()) || {}).ten; ve1(ten()); scrollTo(0, 0);
+  if (!S.dsBangCK) try { S.dsBangCK = (await gui({ action: 'dsBangCongKhai' })).list || []; const e = app.querySelector('.nha') && app.querySelector('.kh-dau h2'); if (e) e.textContent = ten() || 'Bang'; } catch { /* mất mạng: 2 nút vẫn bấm được */ }
+}
+function nhaVaoDo(v) { S.vaoSan = v === 'san'; return veTimMa(); }
 async function veTimMa(loi, gt = {}) {
   document.title = 'Xem công và lương - Điểm Danh Jx1';
   if (!S.dsBangCK) { app.innerHTML = out(h`<div class="login"><p class="sub">Đang tải...</p></div>`); try { S.dsBangCK = (await gui({ action: 'dsBangCongKhai' })).list || []; } catch { S.dsBangCK = null; loi = 'Không tải được danh sách bang. Kiểm tra mạng rồi thử lại.'; } }
   const ds = S.dsBangCK || [], b = ds.find(x => x.id === linkBang()), chon = gt.guild || '';
   app.innerHTML = out(h`<div class="smon"><h1 class="sm-an-chu">Sổ Lương Bang</h1>${new Raw(SM_MAI)}<div class="sm-giay">
-  <div class="kh-dau"><h2>${sdLink() ? 'Vào sàn đấu giá' : 'Xem công và lương'}</h2>${b && h`<p>Bang <b>${b.ten}</b></p>`}</div>${new Raw(SM_VACH)}
+  <div class="kh-dau"><h2>${S.vaoSan ? 'Vào sàn đấu giá' : 'Xem công và lương'}</h2>${b && h`<p>Bang <b>${b.ten}</b></p>`}</div>${new Raw(SM_VACH)}
   <form id="ftm" class="kh-form">${!b && h`<label>Bang của bạn<select name="guild" required><option value="">Chọn bang</option>${ds.map(x => h`<option value="${x.id}" ${x.id === chon ? 'selected' : ''}>${x.ten}</option>`)}</select></label>`}
   <label>STT, tên ingame hoặc tên Zalo<input name="tu" required maxlength="80" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="go" value="${gt.tu || ''}"></label>
   ${loi ? h`<p class="kh-loi" role="alert">${loi}</p>` : h`<p class="kh-phu">Gõ một trong ba là được. Tên thì gõ đủ, không cần dấu.</p>`}
-  <button class="kh-nut">${sdLink() ? 'Vào sàn đấu' : 'Xem phiếu của tôi'}</button></form>
-  <div class="sm-nut"><button type="button" data-a="veNhapMa">Tôi có mã định danh</button>${!b && h`<button type="button" data-a="doiVaiTro">Chọn lại vai trò</button>`}</div>
+  <button class="kh-nut">${S.vaoSan ? 'Vào sàn đấu' : 'Xem phiếu của tôi'}</button></form>
+  <div class="sm-nut"><button type="button" data-a="veNhapMa">Tôi có mã định danh</button>${nhaNut()}${!b && h`<button type="button" data-a="doiVaiTro">Chọn lại vai trò</button>`}</div>
   </div><div class="sm-mep"></div></div>`);
   $('#ftm').onsubmit = async e => {
     e.preventDefault(); const f = Object.fromEntries(new FormData(e.target)), n = e.target.querySelector('.kh-nut'), q = { guild: b ? b.id : f.guild, tu: f.tu.trim() };
@@ -152,6 +162,7 @@ const theMoi = (tong, noi) => tong > noi ? h`<section class="box dcg10"><h2 styl
   <button class="btn main big" data-a="chepMoi">${ic('chep', 20, 2)}Chép lời mời</button><button class="btn wide nhat" data-a="chepChua">Chép tên người chưa nối (${tong - noi})</button><p class="sub">Dán vào nhóm Zalo của bang rồi ghim lại.</p></section>` : '';
 const tenBangMoi = () => (S.bang.find(b => b.id === S.g) || {}).ten || '';
 Object.assign(CB_A, {
+  nhaBang: veNhaBang, nhaVao: nhaVaoDo,
   chepMoi: () => chep('NHẬN CÔNG VÀ LƯƠNG QUA ZALO\nBANG ' + tenBangMoi().toUpperCase() + '\n\n1. KÍCH HOẠT BOT ZALO\nBấm link: ' + LINK_BOT + '\nNhắn cho Bot: ' + tenGon(tenBangMoi()) + '\n\n2. NHẬN LINK LƯƠNG CỦA TÔI\nBot gửi link riêng của bạn. Bấm vào để xem công và lương mỗi ngày.\n\nMỗi người chỉ làm 1 lần. Không mở được link thì tìm trong Zalo: ' + TEN_BOT),
   chepChua: async () => { const l = (await goi('dsThanhVien', {})).list.filter(t => !t.roiBang && !t.daKetNoiZalo); return chep('CÒN ' + l.length + ' NGƯỜI CHƯA KÍCH HOẠT BOT\n\n' + l.map(t => t.stt + '. ' + (t.ingame || t.zalo)).join('\n') + '\n\nMở Bot rồi nhắn: ' + tenGon(tenBangMoi()) + '\n' + LINK_BOT); },
   goNoi: async v => { const t = (await goi('dsThanhVien', {})).list.find(x => x.stt === +v); if (!t || !await hoi('Gỡ nối Zalo của ' + t.ingame + '?', h`<p>Người này sẽ không nhận tin từ Bot cho tới khi kích hoạt lại. Công và lương giữ nguyên.</p>`, 'Gỡ nối', 'red')) return; await goi('goNoi', { stt: +v }); await ve(); bao('Đã gỡ nối'); },
