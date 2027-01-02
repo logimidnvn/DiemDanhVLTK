@@ -9,7 +9,7 @@ const SM_VACH = '<svg aria-hidden="true" class="sm-vach" viewBox="0 0 286 14" fi
 function smTuan(x, tam) {
   const w = x.tuan, d = w ? w.doi : 0, mui = (v, ten, i, con) => h`<button type="button" data-a="tuanCaNhan" data-v="${v}" aria-label="${ten}" ${con ? '' : new Raw('disabled')}>${ic(i, 22, 2.6)}</button>`;
   const nhan = !w ? '' : !tam ? 'Phiếu lương' : d === 0 ? 'Công tuần này' : d === w.luong.doi ? 'Đang chờ chốt lương' : 'Chưa chốt lương', nut = (v, ten, t, cls) => h`<button type="button" class="sm-doi ${cls}" data-a="tuanCaNhan" data-v="${v}">${cls ? ic('trai', 20, 2.6) : h`<em>Mới</em>`}<span>${ten}<small>${ngan(t.start)} – ${ngan(t.end)}</small></span>${!cls && ic('phai', 20, 2.6)}</button>`;
-  return h`  <div class="sm-tuan">${mui(-1, 'Tuần trước', 'trai', !w || w.lui)}<strong>${nhan && h`<small>${nhan}</small>`}${ngan(x.week.start)} – ${ngan(x.week.end)}</strong>${mui(1, 'Tuần sau', 'phai', !w || w.toi)}</div>${w && w.luong.doi < 0 && (d < 0 ? nut(-d, 'Xem công tuần này', w.nay, '') : nut(w.luong.doi, 'Về phiếu lương', w.luong, 've'))}`;
+  return h`  <div class="sm-tuan">${mui(-1, 'Tuần trước', 'trai', !w || w.lui)}<strong>${nhan && h`<small>${nhan}</small>`}${ngan(x.week.start)} – ${ngan(x.week.end)}</strong>${mui(1, 'Tuần sau', 'phai', !w || w.toi)}</div>${w && w.luong.doi < 0 && (d < 0 ? nut(-d, 'Xem công tuần này', w.nay, '') : nut(w.luong.doi, 'Xem phiếu lương', w.luong, 've'))}`;
 }
 function veSonMon(x, tk) {
   const R = s => new Raw(s), f = x.formula, chips = x.giaChips || [], hd = x.hoatDong || [], dau = so(x.tongKim);

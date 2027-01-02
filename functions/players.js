@@ -13,7 +13,8 @@ function homNayVN() {
   return vn.toISOString().slice(0, 10);
 }
 
-/** Chon tuan cho phieu luong. Khong gui doi (vua mo trang): vao thang tuan luong gan nhat; tuan nay da chot thi la tuan nay, chua thi la tuan vua roi (chua chot cung vao, de xem cong va cho luong).
+/** Chon tuan cho phieu luong. Tuan luong gan nhat: tuan nay da chot thi la tuan nay, chua thi la tuan vua roi (chua chot cung tinh, de xem cong va cho luong).
+ * Khong gui doi (vua mo trang): thu 2, thu 3 vao tuan luong gan nhat; tu thu 4 toi chu nhat vao cong tuan nay, tuan nay chot roi thi van la phieu luong tuan nay.
  * Nguoi moi vao tuan nay, hoac tuan truoc bang chua cham cong thi vao tuan nay. Chi xem duoc cac tuan co ngay nam trong thang nay (va tuan luong gan nhat), khong xem tuan chua toi.
  * Tra { doi, luong: { doi, start, end }, nay: { start, end }, lui, toi } (lui/toi: con bam duoc tuan truoc/tuan sau khong) */
 async function chonTuan(g, r, xin, nay) {
@@ -21,7 +22,8 @@ async function chonTuan(g, r, xin, nay) {
   const vao = r.Vao_Luc ? new Date(Date.parse(r.Vao_Luc) + 252e5).toISOString().slice(0, 10) : ''; let L = 0;
   if (!(vao && vao > W1.end) && !await khoa(W0) && (await khoa(W1) || (await dbio.layChamCongTuan(g, W1.sheet)).length)) L = -1;
   const dau = nay.slice(0, 8) + '01'; let min = L; while (tuan(min - 1).end >= dau) min--;
-  const n = xin == null || xin === '' ? L : Math.trunc(Number(xin)) || 0, doi = Math.max(min, Math.min(0, n)), wL = tuan(L);
+  const t = new Date(nay + 'T00:00:00Z').getUTCDay(), dauTuan = t === 1 || t === 2; // 1, 2: thu 2, thu 3
+  const n = xin == null || xin === '' ? (dauTuan ? L : 0) : Math.trunc(Number(xin)) || 0, doi = Math.max(min, Math.min(0, n)), wL = tuan(L);
   return { doi, luong: { doi: L, start: wL.start, end: wL.end }, nay: { start: W0.start, end: W0.end }, lui: doi > min, toi: doi < 0 };
 }
 
