@@ -69,10 +69,10 @@ async function veDuyetMoi() {
   const dong = d => h`<dl class="fmk">${d.dong.map(x => h`<div><dt>${x.ten}</dt><dd>${x.v}</dd></div>`)}</dl>`;
   return [xong ? r.list.length + ' người đã duyệt' : r.list.length ? r.list.length + ' người đang chờ' : 'Không có ai đang chờ', h`${seg([['', 'Chờ duyệt'], ['1', 'Đã duyệt']], xong ? '1' : '', 'dmLoc', 'Lọc đơn')}${hai && h`<div class="tm-loc">${[['', 'Tất cả', r.list.length], ['moi', 'Người mới', r.list.length - cu], ['cu', 'Người cũ', cu]].map(x => h`<button type="button" aria-pressed="${(S.dmAi || '') === x[0] ? 'true' : 'false'}" data-a="dmAi" data-v="${x[0]}">${x[1]} ${x[2]}</button>`)}</div>`}
   ${!xong && dmGop().length > 1 && h`<button type="button" class="btn main big" data-a="dmHet">Duyệt ${dmGop().length} form không có cảnh báo</button>`}${L.map(d => xong ? h`<details class="card fmd"><summary><span><strong>${d.stt}. ${d.ingame}</strong><span class="sub">${d.zalo}, duyệt ${fmLuc(d.luc)}${d.by && ' bởi ' + d.by}</span></span>${d.loai && fcNhan(d.loai)}${ic('xuong', 20, 2.2)}</summary>${dong(d)}</details>`
-    : d.loai ? fcDuyet(d) : h`<section class="card"><div><h2 class="fs17">${d.stt}. ${d.ingame}</h2><p class="sub">${d.zalo}, gửi ${fmLuc(d.luc)}</p><p class="sub ${d.daNoi ? 'ok' : ''}">${d.daNoi ? 'Đã kích hoạt Bot, duyệt xong Bot nhắn ngay' : 'Chưa kích hoạt Bot'}</p></div>${d.canhBao.map(c => h`<p class="fmc">${c}</p>`)}${dong(d)}<div class="g2"><button type="button" class="btn" data-a="dmTuChoi" data-v="${d.id}">Từ chối</button><button type="button" class="btn ${d.cu ? '' : 'main'}" data-a="dmDuyet" data-v="${d.id}">${d.cu ? 'Là người mới' : 'Duyệt'}</button></div>${d.cu > 0 && h`<button type="button" class="btn main wide" data-a="dmDuyet" data-v="${d.id}" data-cu="${d.cu}">Đúng, người cũ quay lại</button>`}</section>`)}
+    : d.loai ? fcDuyet(d) : h`<section class="card"><div><h2 class="fs17">${d.stt}. ${d.ingame}</h2><p class="sub">${d.zalo}, gửi ${fmLuc(d.luc)}</p>${d.daNoi && h`<p class="sub ok">Đã nối Bot, duyệt xong Bot nhắn ngay</p>`}</div>${d.canhBao.map(c => h`<p class="fmc">${c}</p>`)}${dong(d)}<div class="g2"><button type="button" class="btn" data-a="dmTuChoi" data-v="${d.id}">Từ chối</button><button type="button" class="btn ${d.cu ? '' : 'main'}" data-a="dmDuyet" data-v="${d.id}">${d.cu ? 'Là người mới' : 'Duyệt'}</button></div>${d.cu > 0 && h`<button type="button" class="btn main wide" data-a="dmDuyet" data-v="${d.id}" data-cu="${d.cu}">Đúng, người cũ quay lại</button>`}</section>`)}
   ${!r.list.length && h`<p class="none">${xong ? 'Chưa duyệt ai qua form.' : 'Gửi link form vào nhóm, ai điền xong sẽ hiện ở đây.'}</p>${!xong && h`<button type="button" class="btn wide nhat" data-a="chep" data-v="${fmLinkBang()}">Chép link form</button>`}`}`];
 }
-const fmTin = r => r.tin === 'DA_NHAN' ? ', Bot đã nhắn kết quả' : r.tin === 'LOI' ? ', nhưng Bot chưa nhắn được' : ', người này chưa kích hoạt Bot';
+const fmTin = r => r.tin === 'DA_NHAN' ? ', Bot đã nhắn kết quả' : r.tin === 'LOI' ? ', nhưng Bot chưa nhắn được' : '';
 async function dmDuyetDo(id, stt, cu, chac) {
   const r = await goi('duyetDon', { id, ...(stt && { stt: +stt }), ...(cu && { cu: +cu }), ...(chac && { chac: true }) });
   if (r.code === 'CAN_XAC_NHAN') { const d = S.dm.find(x => x.id === id) || {}, k = await hoi('Duyệt ' + ((d.nguoi && d.nguoi.ten) || 'form này') + '?', h`<ul class="dm-cb">${r.canhBao.map(x => h`<li>${x}</li>`)}</ul><p class="sub">Chưa chắc thì hỏi lại người chơi trước khi duyệt.</p>`, 'Xác nhận duyệt'); return k ? dmDuyetDo(id, stt, cu, true) : null; }
@@ -83,7 +83,7 @@ async function dmDuyetDo(id, stt, cu, chac) {
   bao('Đã duyệt ' + r.ingame + ', STT ' + r.stt + fmTin(r)); await ve(); chuong();
 }
 async function dmTuChoiDo(id) {
-  const d = S.dm.find(x => x.id === id), k = await hoi('Từ chối ' + d.ingame + '?', h`${o('ly', 'Lý do (Bot gửi cho người chơi)', '', 'maxlength="200" placeholder="Ví dụ: Sai tên ingame"')}<p class="sub">${(!d.loai || d.loai === 'QUAY_LAI') && 'STT ' + d.stt + ' mở lại cho người khác. '}Người này sửa rồi gửi lại được.</p>`, 'Từ chối', 'red'); if (!k) return;
+  const d = S.dm.find(x => x.id === id), k = await hoi('Từ chối ' + d.ingame + '?', h`${o('ly', 'Lý do (người chơi sẽ thấy)', '', 'maxlength="200" placeholder="Ví dụ: Sai tên ingame"')}<p class="sub">${(!d.loai || d.loai === 'QUAY_LAI') && 'STT ' + d.stt + ' mở lại cho người khác. '}Người này sửa rồi gửi lại được.</p>`, 'Từ chối', 'red'); if (!k) return;
   const r = await goi('tuChoiDon', { id, lyDo: k.ly }); bao('Đã từ chối ' + r.ingame + fmTin(r)); await ve(); chuong();
 }
 
@@ -157,11 +157,6 @@ async function veItDiCD() {
 }
 const idLuu = async p => { await goi('luuItDi', p); bao('Đã lưu'); await ve(); chuong(); };
 
-/* ----- hướng dẫn kích hoạt Bot, dùng chung cho phiếu lương và form người mới ----- */
-function kichHoatTip(bang, ma) {
-  tip('Kích hoạt Bot Zalo để xem Chấm Công và Lương', h`<ol class="kh-buoc rong"><li>Mở <b>Zalo</b>, tìm <b>${TEN_BOT}</b></li><li>Nhập vào ô chat <b>“${tenGon(bang)}”</b> hoặc chép mã rồi dán vào ô chat<span class="kh-ma2"><b>${ma}</b><button type="button" data-a="chep" data-v="${ma}">${ic('chep', 16, 2)}Chép mã</button></span></li><li>Bấm <b>Gửi</b></li></ol><a class="kh-nut" href="${LINK_BOT}" target="_blank" rel="noopener">Mở Zalo</a>`);
-}
-
 /* ===== Người chơi điền form: #moi=<id bang> ===== */
 let FM = null; const fmMoi = () => { const m = location.hash.match(/^#moi=(\w{1,40})$/); return m ? m[1] : ''; };
 const fmKhung = (tieu, than) => { app.innerHTML = out(h`<div class="smon fm"><h1 class="sm-an-chu">Gia Nhập Bang</h1>${new Raw(SM_MAI.replace('Sổ Lương Bang', 'Gia Nhập Bang'))}<div class="sm-giay"><div class="kh-dau"><h2>${tieu}</h2>${FM.bang && h`<p>Bang <b>${FM.bang}</b></p>`}</div>${than}</div><div class="sm-mep"></div></div>`); };
@@ -233,12 +228,12 @@ function fmTrangThai() {
   const d = FM.tt, the = (n, t) => h`<div class="fm-the"><span>${n}</span><b class="so">${d.stt}</b><span>${t}</span></div>`;
   if (d.tt === 'DUYET') fmKhung('Đã vào bang', h`${the('STT của bạn', 'Thư ký đã duyệt')}<button type="button" class="kh-nut" data-a="fmXemPhieu">Xem công và lương</button><button type="button" class="kh-nut nhe" data-a="fcTimMo">Đổi tên, đổi acc, cập nhật</button>`);
   else if (d.tt === 'TU_CHOI') fmKhung('Chưa được duyệt', h`<div class="fm-the trai"><b>${d.lyDo ? 'Lý do: ' + d.lyDo : 'Thông tin cần sửa lại'}</b><span>Bạn sửa rồi gửi lại, Thư ký sẽ duyệt lần nữa.</span></div><button type="button" class="kh-nut" data-a="fmSuaDon">Sửa và gửi lại</button>`);
-  else fmKhung('Đã gửi thông tin', h`${the('STT của bạn', 'Đang chờ thư ký duyệt')}${d.daNoi ? h`<p class="fm-ok giua">Đã tạm kích hoạt Bot, được duyệt là Bot nhắn ngay</p>` : h`<div class="kh-the"><div>${ic('botzalo', 24, 1.9)}<span><b>Nhận kết quả duyệt qua Zalo</b><small>Kích hoạt Bot ngay, được duyệt là Bot nhắn</small></span></div><button type="button" class="kh-nut" data-a="fmKichHoat">Kích hoạt Bot</button></div>`}
+  else fmKhung('Đã gửi thông tin', h`${the('STT của bạn', 'Đang chờ thư ký duyệt')}<p class="kh-phu giua">Được duyệt rồi thì mở lại link này là xem được công và lương.</p>
   <dl class="fm-xem">${[['Ingame', d.tra.ingame], ['Zalo', d.tra.zalo], ...d.dong.map(x => [x.ten, x.v])].map(x => h`<div><dt>${x[0]}</dt><dd>${x[1]}</dd></div>`)}</dl><button type="button" class="kh-nut nhe" data-a="fmSuaDon">Sửa thông tin</button>`); scrollTo(0, 0);
 }
-document.addEventListener('visibilitychange', async () => { // từ Zalo quay lại: cập nhật đã kích hoạt, đã duyệt hay chưa
+document.addEventListener('visibilitychange', async () => { // quay lại trang: cập nhật đã được duyệt hay chưa
   if (document.hidden || !FM || !FM.tt || FM.sua || !document.querySelector('.fm') || FM.tt.tt === 'DUYET') return; const id = FM.tt.id;
-  try { const r = await gui({ action: 'xemDon', guild: FM.g, don: id }); if (r.ok && FM.tt && FM.tt.id === id && !FM.sua && (r.don.tt !== FM.tt.tt || r.don.daNoi !== FM.tt.daNoi)) { const noi = r.don.daNoi && !FM.tt.daNoi; FM.tt = r.don; try { $('#info').hidePopover(); } catch { /* máy cũ */ } fmTrangThai(); if (noi) bao('Đã kích hoạt Bot'); } } catch { /* mất mạng thì thôi */ }
+  try { const r = await gui({ action: 'xemDon', guild: FM.g, don: id }); if (r.ok && FM.tt && FM.tt.id === id && !FM.sua && r.don.tt !== FM.tt.tt) { FM.tt = r.don; fmTrangThai(); } } catch { /* mất mạng thì thôi */ }
 });
 document.addEventListener('input', e => { const q = e.target.dataset && e.target.dataset.fq; if (!q || !FM) return; FM.tra[q] = e.target.value; const id = q.replace(/_khac$/, ''), c = fmCau(id); if (q !== id && c.kieu === 'MOT' && e.target.value.trim()) { FM.tra[id] = ''; e.target.closest('[data-fmq]').querySelectorAll('.fm-c').forEach(n => n.setAttribute('aria-pressed', 'false')); } if (q === 'ingame') { const t = $('#fmtok'); if (t) t.textContent = ''; } fmHetLoi(id); fmNhap(); });
 document.addEventListener('change', async e => { if (!e.target.dataset || e.target.dataset.fq !== 'ingame' || !FM || !String(FM.tra.ingame).trim()) return; const ten = FM.tra.ingame; FM.tra.zalo = FM.tra.zalo || ''; try { const t = await fmKiemTen(), p = $('#fmtok'); if (p && FM.tra.ingame === ten) p.textContent = t ? '' : 'Tên này chưa có trong bang'; } catch { /* bấm Tiếp tục sẽ kiểm tra lại */ } });
@@ -261,6 +256,6 @@ Object.assign(CB_A, {
   fmChon: (v, d, b) => { const c = fmCau(d.q), t = c.lc[+v]; if (c.kieu === 'MOT') { FM.tra[c.id] = t; if (c.khac) FM.tra[c.id + '_khac'] = ''; } else { let L = [].concat(FM.tra[c.id] || []); const k = khoa(t) === 'khong'; L = L.includes(t) ? L.filter(x => x !== t) : k ? [t] : L.filter(x => khoa(x) !== 'khong').concat(t); FM.tra[c.id] = L; }
     const L = [].concat(FM.tra[c.id]), o2 = b.closest('[data-fmq]'); o2.querySelectorAll('.fm-c').forEach(n => n.setAttribute('aria-pressed', L.includes(c.lc[+n.dataset.v]) ? 'true' : 'false')); if (c.kieu === 'MOT' && c.khac) o2.querySelector('[data-fq]').value = ''; if (fmCo(c)) fmHetLoi(c.id); fmNhap(); },
   fmSuaDon: () => { FM.tra = JSON.parse(JSON.stringify(FM.tt.tra)); FM.sua = true; FM.buoc = 0; FM.loi.clear(); FM.kt = null; fmBuocVe(); },
-  fmKichHoat: () => kichHoatTip(FM.bang, FM.tt.ma), fmXemPhieu: () => vaoCaNhan(FM.tt.ma, true),
+  fmXemPhieu: () => vaoCaNhan(FM.tt.ma, true),
   fmXemLuong: async () => { const r = await gui({ action: 'timNguoi', mk: 1, guild: FM.g, tu: FM.trung.ingame, stt: FM.trung.stt }); if (!r.ok) return bao('Chưa mở được phiếu, nhắn Thư ký để lấy link'); await moPhieu({ guild: FM.g, stt: r.stt }, { luu: true }); }
 });

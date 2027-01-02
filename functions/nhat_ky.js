@@ -42,7 +42,7 @@ const V = {
   themTV: ['TV', (q, r) => ((r.list || []).length === 1 ? 'Thêm STT ' + r.list[0].stt + ' ' + r.list[0].ingame : 'Thêm ' + (r.list || []).length + ' thành viên')],
   napDanhSach: ['TV', (q, r) => 'Nhập danh sách từ file: thêm ' + r.them + ', cập nhật ' + r.capNhat + ', đổi STT ' + r.doiStt + (r.thay ? ', thay người ' + r.thay : '') + (r.quayLai ? ', người cũ quay lại ' + r.quayLai : '')],
   xoaDanhSach: ['TV', (q, r) => 'Xoá toàn bộ danh sách, ' + r.soLuong + ' người'],
-  suaTV: ['TV', q => 'Sửa STT ' + q.stt], capMa: ['TV', q => (q.stt ? (q.restore ? 'Dùng lại mã cũ' : 'Cấp mã định danh mới') + ' cho STT ' + q.stt : 'Cấp mã cho người còn thiếu')], goNoi: ['TV', q => 'Gỡ nối Zalo của STT ' + q.stt],
+  suaTV: ['TV', q => 'Sửa STT ' + q.stt], capMa: ['TV', q => (q.stt ? (q.restore ? 'Dùng lại mã cũ' : 'Cấp mã định danh mới') + ' cho STT ' + q.stt : 'Cấp mã cho người còn thiếu')], goNoi: ['TV', q => 'Gỡ nối Zalo của STT ' + q.stt], goHetNoi: ['TV', (q, r) => 'Gỡ nối Zalo cả bang, ' + r.so + ' người'],
   capMK: ['TV', q => 'Cấp mật khẩu tạm cho STT ' + q.stt],
   duyetDon: ['TV', (q, r) => 'Duyệt người mới ' + r.ingame + ', STT ' + r.stt], tuChoiDon: ['TV', (q, r) => 'Từ chối người mới ' + r.ingame],
   xinNghi: ['TV', (q, r) => 'Ghi ' + r.ingame + ' xin nghỉ tới ' + ngan(r.den)], nhacItDi: ['TV', (q, r) => 'Nhắc người ít hoạt động, Bot gửi ' + r.gui],

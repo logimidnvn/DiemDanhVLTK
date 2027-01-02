@@ -83,3 +83,5 @@ b.ok{color:var(--ok)}b.gan{color:#9a5100}b.het{color:var(--r)}
 .bl-th{font-size:16px;line-height:23px;font-weight:700;margin:0 0 2px}.bl-hs{margin:0 0 6px}.bl-hs>div{display:flex;justify-content:space-between;gap:14px;padding:10px 0;border-top:1px solid var(--l);font-size:15px;line-height:22px}.bl-hs>div:first-child{border-top:0}.bl-hs dt{flex:none;max-width:45%;color:var(--m)}.bl-hs dd{margin:0;font-weight:700;text-align:right;overflow-wrap:anywhere}
 .dm-cb{margin:0;padding-left:20px;display:grid;gap:8px;font-size:15px;line-height:22px}.dm-cb li::marker{color:var(--r)}
 #pbm{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:14px;padding:8px 8px 8px 18px;border-radius:16px;background:var(--i);color:#fff;font-size:15px;font-weight:600;white-space:nowrap;box-shadow:0 8px 24px rgba(16,24,52,.25)}#pbm button{min-height:44px;padding:0 16px;border:0;border-radius:11px;background:#fff;color:var(--p);font-size:15px;font-weight:700;cursor:pointer}
+
+.fm .fm-the+.kh-phu{margin:12px 0 4px}
