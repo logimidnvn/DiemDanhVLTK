@@ -115,3 +115,4 @@ body:has(.smon) #info .gt-p{margin-top:12px;font-size:14px;line-height:20px;colo
 .nha{display:grid;gap:14px;margin-top:6px}.nha button{display:flex;align-items:center;gap:14px;width:100%;min-height:92px;padding:14px 14px 14px 16px;border:1.5px solid #c9953e;border-radius:14px;background:#7a1a13;color:#fbe6ad;font:inherit;text-align:left;cursor:pointer;box-shadow:inset 0 0 0 4px #7a1a13,inset 0 0 0 5px rgba(201,149,62,.55)}
 .nha i{--ic:#7a1a13;flex:none;display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:#f3d78f;color:#7a1a13}.nha i svg{--ic:#f3d78f}.nha span{flex:1;min-width:0}.nha b,.nha small{display:block}.nha b{font:700 22px/1.25 'Philosopher',serif}.nha small{margin-top:2px;font-size:14px;line-height:20px;color:#f0d9a4}.nha button>svg{flex:none}.nha button:active{transform:translateY(1px)}
 .nha button:focus-visible{outline:3px solid #2e1d0e;outline-offset:2px}
+.kh-dau h2{min-height:33px}
