@@ -320,4 +320,16 @@ async function goNoi(q) {
   return { ok: true, stt };
 }
 
-module.exports = { layHeSoCong, soVeLai, soMoi, goNoi, sinhMa, dsThanhVien, themTV, napDanhSach, xoaDanhSach, suaTV, dsVaiTro, themVaiTro, suaVaiTro, xoaVaiTro, capMa };
+/** Go lien ket Zalo cua ca bang: nguoi dang o, nguoi da roi va don dang cho. Giu nguyen ma, cong, luong */
+async function goHetNoi(q) {
+  const goc = dbio.db().collection('guilds').doc(q.guild), co = s => s.docs.filter(d => d.data().Zalo_User_ID || d.data().Zalo_Chat_ID);
+  const tv = co(await goc.collection('thanh_vien').get()), don = co(await goc.collection('don_moi').get()), ds = tv.concat(don);
+  for (let i = 0; i < ds.length; i += 400) {
+    const b = dbio.db().batch();
+    ds.slice(i, i + 400).forEach(d => b.set(d.ref, tv.includes(d) ? { Zalo_User_ID: '', Zalo_Chat_ID: '', Activated_At: '' } : { Zalo_User_ID: '', Zalo_Chat_ID: '' }, { merge: true }));
+    await b.commit();
+  }
+  return { ok: true, so: tv.filter(d => d.data().Status !== 'LEFT').length, roi: tv.filter(d => d.data().Status === 'LEFT').length, don: don.length };
+}
+
+module.exports = { layHeSoCong, soVeLai, soMoi, goNoi, goHetNoi, sinhMa, dsThanhVien, themTV, napDanhSach, xoaDanhSach, suaTV, dsVaiTro, themVaiTro, suaVaiTro, xoaVaiTro, capMa };
